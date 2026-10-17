@@ -1,3 +1,4 @@
+import {covidProcedureProfiles,COVID_HOME_DETAIL} from '../cih-vaccination-procedures'
 import type { PBMenuItem } from '../../pb/components/chrome'
 import { registerMenus } from './index'
 
@@ -23,7 +24,9 @@ import { registerMenus } from './index'
 
 registerMenus('chart:demographic', (ctx) => {
   const base = ctx.base?.Action ?? []
+  const source=ctx.trainingFixture?.startsWith('cih-covid-procedure-')?Object.values(covidProcedureProfiles.get())[0]:undefined
   const extra: PBMenuItem[] = [
+    ...(source?[{label:'Create Task',key:'Ctrl+K',onSelect:()=>ctx.go.open?.('create-task',{chart:source.chart,patient:'VACCINATION TRAINING',linkedTo:'Chart - record id: '+source.chart,recordId:source.chart,detail:COVID_HOME_DETAIL,assigneeOptions:['PH COVID IMM WORKSPACE']})}]:[]),
     { label: 'Print Demographics', key: 'Ctrl+D', onSelect: () => ctx.go.open?.('print-demographics') },
     { label: 'Family Summary', key: 'Ctrl+F', onSelect: () => ctx.go.open?.('family-summary') },
     { label: 'Create Unsent Claim', key: 'Ctrl+B', onSelect: () => ctx.go.node?.('bl-unsent') },

@@ -1,4 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import { CihPdfInk, useCihPdfPenStyle, type CihPdfMark } from './cih-pdf-ink'
+import { useSessionState } from '../host/screen-windows'
+import { useOpenWindow } from './areaWindowRegistry'
 import { PBButton, PBMenuBar, pbSlug, usePBInstrumentation, type PBMenuBarEntry, type PBMenuItem } from '../pb'
 import type { DesignerRow } from '../data/designerSection'
 import type { AddressBookEntry, AddressBookMode } from '../data/addressBook'
@@ -194,7 +197,7 @@ const ZOOMS = [25, 50, 75, 100, 120, 150, 200, 300, 400]
 type Fit = 'actual' | 'page' | 'width'
 
 function viewerMenus({
-  onClose, fileName, setTool, setFit, dirty, onSave, toolbars, onToggleToolbar, onCustomize, onFields,
+  onClose, fileName, setTool, setFit, dirty, onSave, onPrint, onStyles, toolbars, onToggleToolbar, onCustomize, onFields,
 }: {
   onClose: () => void
   fileName: string
@@ -202,6 +205,8 @@ function viewerMenus({
   setFit: (fit: Fit) => void
   dirty: boolean
   onSave: () => void
+  onPrint?: () => void
+  onStyles: () => void
   toolbars: Record<string, boolean>
   onToggleToolbar: (name: string) => void
   onCustomize: () => void
@@ -240,7 +245,7 @@ function viewerMenus({
     sep,
     { label: 'Form Data', menu: [] },
     sep,
-    { label: 'Print...', key: 'Ctrl+P' },
+    { label: 'Print...', key: 'Ctrl+P', onSelect: onPrint },
     sep,
     { label: 'Document Properties...', key: 'Ctrl+D' },
     { label: 'Copy Full File Name' },
@@ -345,7 +350,7 @@ function viewerMenus({
     { label: 'Export Comments to Data File...' },
     sep,
     { label: 'Show Comments List' },
-    { label: 'Show Comments Styles Palette' },
+    { label: 'Show Comments Styles Palette', onSelect: onStyles },
   ]
   /* #13. Comment And Markup Tools' fly-out is the toolbar's row 2 (the
      catalog lesson quotes the manual: "Tools ▸ Comment And Markup Tools ▸
@@ -451,15 +456,8 @@ const NEUTRAL_ROWS: { heading?: string; fields: PageField[] }[] = [
 ]
 const FIELD_FILL = '#fbf7b8'
 
-/** the ink a signed signature field carries */
-const SIGNATURE_INK = (
-  <svg viewBox="0 0 190 24" width="190" height="22" aria-hidden="true" style={{ position: 'absolute', left: 6, top: 0, pointerEvents: 'none' }}>
-    <path d="M4 18c10-14 16 6 26-4s8-10 16-1 10 6 20-3 12 1 22-4 14 6 22 1 10-7 22-4" fill="none" stroke="#1b2f6b" strokeWidth="1.8" />
-  </svg>
-)
-
 function NeutralPage({
-  form, values, onField, onFocusField, signing = false, signed = false, onSign,
+  form, values, onField, onFocusField, signing = false,
 }: {
   form: string
   values: Record<string, string>
@@ -502,10 +500,10 @@ function NeutralPage({
                   <span
                     title={f.name}
                     data-tutorial-id="host.mois.field.viewer-signature"
-                    onMouseDown={() => { if (signing) onSign?.() }}
+                    data-yellow-field="signature"
                     style={{ position: 'relative', display: 'block', height: 20, background: FIELD_FILL, cursor: signing ? 'crosshair' : 'text' }}
                   >
-                    {signed && SIGNATURE_INK}
+                    
                   </span>
                 ) : (
                   <input
@@ -555,27 +553,37 @@ function NumberedPage({ form, fields }: { form: string; fields: DesignerRow[] })
 export const paperFormPageSize = (form: string) => (/CONTROLLED PRESCRIPTION/i.test(form) ? '8.44 x 6.00 in' : '8.50 x 11.00 in')
 
 export function MoisViewerWindow({
-  form, fields, onClose, embedded = false, fileName, pageSize,
+  form, fields, onClose, onPrint, embedded = false, illustrative = false, fileName, pageSize, neutralPage, onSourceSave, readOnly = false,
 }: {
   /** the form's name, printed as the page's title */
   form: string
   /** the Field Data Assignment rows (Designer preview): one numbered box each */
   fields?: DesignerRow[]
   onClose: () => void
+  onPrint?: () => void
   /** the chart's paper-form viewer: "(Embedded)" title and the Find bar */
   embedded?: boolean
+  /** Bounded synthetic page; never substitutes for or edits actual PDF bytes. */
+  illustrative?:boolean
   /** the PDF's file name (a chart paper form's File Name) */
   fileName?: string
   /** the status strip's page size */
   pageSize?: string
+  neutralPage?:(values:Record<string,string>,onField:(key:string,value:string)=>void)=>ReactNode
+  /** Source-only immutable reference profile; no field, ink, or Save mutations. */
+  readOnly?:boolean
+  onSourceSave?:(values:Record<string,string>,marks:CihPdfMark[])=>void|boolean
 }) {
   const host = usePBInstrumentation()
+  const openArea=useOpenWindow()
+  const [penStyle]=useCihPdfPenStyle()
+  const [penMenu,setPenMenu]=useState(false)
   const patient = usePatient()
   /* the file the document links to, when the chart export carries it (see
      the header: the page) — never for the Designer preview */
   const attachment = useChartAttachment(patient.chart, fields ? undefined : fileName)
   const pdf = attachment.status === 'ready' && attachment.attachment.kind === 'pdf' ? attachment.attachment.url : null
-  const pageKind: 'attachment' | 'neutral' | 'loading' = fields ? 'neutral' : pdf ? 'attachment'
+  const pageKind: 'attachment' | 'neutral' | 'loading' = fields || illustrative ? 'neutral' : pdf ? 'attachment'
     : attachment.status === 'loading' && chartHasAttachments(patient.chart) ? 'loading' : 'neutral'
   const [tool, setTool] = useState<string | null>(null)
   const [fit, setFit] = useState<Fit | null>('width')
@@ -583,15 +591,18 @@ export function MoisViewerWindow({
   const [maximized, setMaximized] = useState(false)
   const [picker, setPicker] = useState<AddressBookMode | 'health-issues' | null>(null)
   const [focused, setFocused] = useState<string | null>(null)
+  const [storedFields,saveFields]=useSessionState<Record<string,string>>(`cih-viewer-fields:${patient.chart}:${fileName??form}`,{})
   const [values, setValues] = useState<Record<string, string>>(() => ({
     phn: [patient.insuranceBy, patient.bchn ?? patient.insurance].filter(Boolean).join('  '),
     first: patient.first, middle: patient.middle?.slice(0, 1) ?? '', last: patient.last,
-    dob: patient.dob, street: patient.address ?? '', city: patient.city ?? '',
+    dob: patient.dob, street: patient.address ?? '', city: patient.city ?? '',...storedFields,
   }))
   /* filling, saving, signing, toolbars (see the header) */
   const [dirty, setDirty] = useState(false)
   const [saved, setSaved] = useState(false)
-  const [signed, setSigned] = useState(false)
+  const [storedInk,saveInk]=useSessionState<CihPdfMark[]>(`cih-pdf-ink:${patient.chart}:${fileName??form}`,[])
+  const [marks,setMarks]=useState<CihPdfMark[]>(storedInk)
+  const signed=marks.length>0
   const [efax, setEfax] = useState(false)
   const [customize, setCustomize] = useState(false)
   const [fieldsPane, setFieldsPane] = useState(false)
@@ -600,15 +611,16 @@ export function MoisViewerWindow({
   const [toolbars, setToolbars] = useState<Record<string, boolean>>(() => Object.fromEntries(TOOLBAR_NAMES.map((n) => [n, shownByDefault.includes(n)])))
   const toggleToolbar = (name: string) => setToolbars((t) => ({ ...t, [name]: !t[name] }))
   const srfax = useSrfaxEnabled()
-  const save = () => { if (dirty) { setDirty(false); setSaved(true) } }
+  const save = () => { if(readOnly)return; if (dirty) { if(onSourceSave?.(values,marks)===false){setSaved(false);return};saveInk(marks);saveFields(values);setDirty(false); setSaved(true) } }
   useScreenReport({
     dialog: efax ? 'send-efax' : customize ? 'customize-toolbars' : 'mois-viewer', viewerTool: tool, viewerEmbedded: embedded,
     viewerDirty: dirty, viewerSaved: saved, viewerSigned: signed, viewerToolbars: Object.values(toolbars).filter(Boolean).length,
     viewerFieldsPane: fieldsPane, viewerDocument: pageKind,
+    viewerProviderPresent:!!values.provider?.trim(),viewerCopyToPresent:!!values['copy-to']?.trim(),viewerConditionsPresent:!!values.diagnosis?.trim(),viewerSavedProviderPresent:!!storedFields.provider?.trim(),viewerSavedCopyToPresent:!!storedFields['copy-to']?.trim(),viewerSavedConditionsPresent:!!storedFields.diagnosis?.trim(), viewerInkMarks:marks.length,viewerSavedInkMarks:storedInk.length,viewerInkMoved:marks.some(m=>m.dx!==0||m.dy!==0),viewerPenBlack:penStyle.colour==='#000000',viewerPenThickness:penStyle.width,
   })
 
   const file = fileName ?? `${pbSlug(form) || 'form'}.pdf`
-  const pickTool = (slug: string) => setTool((t) => (t === slug ? null : slug))
+  const pickTool = (slug: string) => {if(readOnly&&['pencil','sign-document'].includes(slug))return;setTool((t) => (t === slug ? null : slug))}
   const fitTo = (f: Fit) => { setFit(f); setZoom(f === 'actual' ? 100 : f === 'width' ? 120 : 75) }
   const zoomBy = (dir: 1 | -1) => {
     setFit(null)
@@ -618,7 +630,7 @@ export function MoisViewerWindow({
      the cursor was last in (the manual: "clicking into the Diagnosis box
      offers Patient Health Issue"); with none, it goes nowhere */
   const fill = (text: string) => {
-    if (focused) setValues((v) => ({ ...v, [focused]: v[focused] ? `${v[focused]}\n${text}` : text }))
+    if (!readOnly && focused) {setValues((v) => ({ ...v, [focused]: v[focused] ? `${v[focused]}\n${text}` : text }));setDirty(true);setSaved(false)}
   }
   const findButton = (label: string, open: () => void) => (
     <PBButton
@@ -638,7 +650,7 @@ export function MoisViewerWindow({
     'grip',
     { slug: 'open', title: 'Open', glyph: 'open', label: 'Open...', drop: true },
     'rule',
-    { slug: 'save', title: 'Save', glyph: 'save', disabled: !dirty },
+    { slug: 'save', title: 'Save', glyph: 'save', disabled: readOnly||!dirty },
     { slug: 'print', title: 'Print', glyph: 'print' },
     { slug: 'sign-document', title: 'Sign Document', glyph: 'sign', corner: true },
     { slug: 'select-text', title: 'Select Text', glyph: 'select' },
@@ -673,6 +685,7 @@ export function MoisViewerWindow({
     if (slug === 'zoom-out') return () => zoomBy(-1)
     if (slug === 'zoom-in-tool' || slug === 'select-text' || slug === 'sign-document') return () => pickTool(slug)
     if (slug === 'save') return save
+    if (slug === 'print') return onPrint
     return undefined
   }
 
@@ -752,7 +765,7 @@ export function MoisViewerWindow({
         <div style={{ flex: 'none', display: 'flex', alignItems: 'center', background: '#fff', borderBottom: '1px solid #e2e2e2' }}>
           <Grip />
           <PBMenuBar items={viewerMenus({
-            onClose, fileName: file, setTool: (slug) => setTool(slug), setFit: fitTo, dirty, onSave: save,
+            onClose, onPrint, onStyles: () => openArea('cih-pdf-pen-styles'), fileName: file, setTool: (slug) => {if(readOnly&&['pencil','sign-document'].includes(slug))return;setTool(slug)}, setFit: fitTo, dirty, onSave: save,
             toolbars, onToggleToolbar: toggleToolbar, onCustomize: () => setCustomize(true), onFields: () => setFieldsPane((v) => !v),
           })} />
         </div>
@@ -808,7 +821,7 @@ export function MoisViewerWindow({
 
         {/* toolbar row 2: comment and markup */}
         {toolbars['Comment And Markup Toolbar'] && (
-        <div style={band}>
+        <div style={band} onContextMenu={e=>{if((e.target as Element).closest('[data-tutorial-id="host.mois.command.viewer-pencil"]')){e.preventDefault();setPenMenu(true)}}}>
           <Grip />
           {MARKUP.map((t, i) => (
             <span key={t.slug} style={{ display: 'contents' }}>
@@ -866,7 +879,7 @@ export function MoisViewerWindow({
             ...(pageKind === 'neutral' ? null : { display: 'flex', padding: 0, overflow: 'hidden' }),
           }}
         >
-          {pdf ? (
+          {pageKind === 'attachment' && pdf ? (
             /* the stored PDF itself; the fragment hides the browser's own
                toolbar and side panes and carries this viewer's zoom */
             <object
@@ -882,32 +895,34 @@ export function MoisViewerWindow({
           ) : pageKind === 'neutral' && (
           <div
             style={{
-              width: 760, margin: '0 auto', background: '#fff', zoom: zoom / 120,
+              position:'relative', minHeight:600, width: 760, margin: '0 auto', background: '#fff', zoom: zoom / 120,
               boxShadow: '0 0 0 1px #8a8a8a, 2px 2px 3px rgba(0,0,0,.25)', padding: '14px 24px 28px',
               color: '#000', fontFamily: 'Arial, Helvetica, sans-serif',
             }}
           >
-            {fields
+            {neutralPage?neutralPage(values,(key,value)=>{if(readOnly)return;setValues(v=>({...v,[key]:value}));setDirty(true);setSaved(false)}):fields
               ? <NumberedPage form={form} fields={fields} />
               : (
                 <>
-                  <p>This page is a placeholder. Load a real chart export with its attachment files to view the actual document.</p>
+                  <p>This is a generic training page. Its fields are illustrative. Load a chart export attachment to inspect the actual PDF.</p>
                   <NeutralPage
                     form={form}
                     values={values}
-                    onField={(n, v) => { setValues((x) => ({ ...x, [n]: v })); setDirty(true); setSaved(false) }}
+                    onField={(n, v) => { if(readOnly)return; setValues((x) => ({ ...x, [n]: v })); setDirty(true); setSaved(false) }}
                     onFocusField={setFocused}
-                    signing={tool === 'sign-document' || tool === 'pencil'}
+                    signing={!readOnly&&(tool === 'sign-document' || tool === 'pencil')}
                     signed={signed}
-                    onSign={() => { setSigned(true); setDirty(true); setSaved(false) }}
+                    onSign={() => {}}
                   />
                 </>
               )}
+            <CihPdfInk marks={marks} setMarks={next=>{if(!readOnly)setMarks(next)}} enabled={!readOnly&&(tool==='sign-document'||tool==='pencil')} colour={penStyle.colour} width={penStyle.width} onDirty={()=>{if(readOnly)return;setDirty(true);setSaved(false)}}/>
           </div>
           )}
         </div>
         </div>
 
+        {penMenu&&<div style={{position:'absolute',top:110,left:210,zIndex:10,background:'#eee',border:'1px solid #777',padding:3}}><PBButton command="cih-pdf-show-styles" onClick={()=>{setPenMenu(false);openArea('cih-pdf-pen-styles')}}>Show Comments Styles Palette</PBButton></div>}
         <ViewerBottomToolbar
           show={{ options: !!toolbars['Document Options Toolbar'], navigation: !!toolbars['Pages Navigation Toolbar'], layout: !!toolbars['Pages Layout Toolbar'], launch: !!toolbars['Launch Toolbar'] }}
           fieldsPane={fieldsPane}

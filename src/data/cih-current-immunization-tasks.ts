@@ -1,0 +1,17 @@
+import {createStore} from './sessionStore'
+import {workspaceExtras} from './workspaceExtras'
+import {seedCensusEncounter,censusInitialEncounterSession,recordCensusEncounterSession} from './cih-census-encounters'
+import {CURRENT_IMM_TASK_UNSUCCESSFUL as UNSUCCESSFUL,CURRENT_IMM_TASK_SUCCESS as SUCCESS} from './cih-current-immunization-task-contract'
+import {workspaceStore} from './workspaceStore'
+import {cihTaskMarks} from './cih-workspace-session'
+import {CURRENT_USER} from './tasks'
+import type {ScreenReport} from '../host/screen-state'
+import {CURRENT_IMM_TASK_CHART as CHART,CURRENT_IMM_TASK_FIXTURES as FIXTURES,CURRENT_IMM_TASK_GIVEN as GIVEN,type CurrentImmTaskKind} from './cih-current-immunization-task-contract'
+export const currentImmunizationTasks=createStore(()=>({kind:null as CurrentImmTaskKind|null}))
+export function enableCurrentImmunizationTasks(fixture:string){const kind=FIXTURES[fixture as keyof typeof FIXTURES]??null;currentImmunizationTasks.set({kind});if(kind==='phone'){seedCensusEncounter(CHART,'source','SUPPLIED ADMINISTRATIVE CONTACT DOCUMENTATION');const given=censusInitialEncounterSession(CHART);if(given)recordCensusEncounterSession(CHART,{...given,notes:{}})}}
+export function currentImmunizationTaskKind(chart:string){return chart===CHART?currentImmunizationTasks.get().kind:null}
+export function currentImmunizationTaskDirectory(chart:string){return currentImmunizationTaskKind(chart)==='phone'?[GIVEN.phone.user]:[]}
+/** Called only by the actual native Create Task save; source context is a fictional local case, not a real account. */
+export function currentImmunizationTaskMetadata(chart:string){const kind=currentImmunizationTaskKind(chart);if(!kind)return{};const g=GIVEN[kind];return{cihKey:g.id,cihCurrentImmTask:kind,cihSourcePage:g.page,cihSourceVersion:g.version}}
+export function currentImmunizationTask(chart:string){const kind=currentImmunizationTaskKind(chart);if(!kind)return undefined;const g=GIVEN[kind],rows=workspaceStore.get().tasks.filter(t=>t.chart===chart&&t.cihCurrentImmTask===kind),r=rows[0];return rows.length===1&&r?.cihKey===g.id&&r.cihSourcePage===g.page&&r.cihSourceVersion===g.version&&r.p==='M'&&r.user===g.user&&r.team===g.team&&r.task===g.task&&r.group===g.group&&r.detail===g.detail&&r.due===g.due&&r.created==='2026.09.18'&&r.createdBy===CURRENT_USER.name&&!r.linkedTo&&!r.recordId&&!r.cihArchived?r:undefined}
+export function currentImmunizationTaskOutcomes(chart:string):ScreenReport{const kind=currentImmunizationTaskKind(chart);if(!kind)return{};const r=currentImmunizationTask(chart),marks=cihTaskMarks('ws-task-inbox',r??{}),follow=kind==='phone'&&!!r&&(workspaceExtras.get().followUps[String(r.cihKey)]??[]).filter(n=>n.note===UNSUCCESSFUL&&n.date==='2026.09.18'&&n.author===CURRENT_USER.name).length===1,success=kind==='phone'&&!!r&&censusInitialEncounterSession(CHART)?.saved.filter(e=>e.id==='500001').length===1&&(censusInitialEncounterSession(CHART)?.notes['500001']??[]).filter(n=>n.text===SUCCESS).length===1;return{currentImmunizationTaskSaved:!!r,currentImmunizationTaskRetained:!!r,currentImmunizationTaskAckSaved:!!r&&marks.ack===true,currentImmunizationTaskCompletedSaved:kind==='phone'&&!!r&&follow&&success&&marks.ack===true&&marks.comp===true,currentImmunizationTaskFollowUpSaved:follow,currentImmunizationTaskSuccessfulContactDocumented:success,currentImmunizationTaskOriginalId:r?.cihKey??'',currentImmunizationTaskExternalDelivered:false,currentImmunizationTaskActualPhoneCall:false,currentImmunizationTaskPanoramaUpdated:false}}

@@ -1,10 +1,21 @@
+import {usePatient} from '../data/patient-context'
+import {isDowntime563} from '../data/cih-downtime563-source'
+import {Downtime563TaskParameters} from './CihDowntime563'
+import {harbourTaskPrintArgs} from '../data/cih-harbour-task-source'
+import {teladoc256,teladoc256Rows,teladoc256Reassign} from '../data/cih-teladoc256-source'
+import {TELADOC256_ORG} from '../data/cih-teladoc256-contract'
+import {programme251Followup,programme251FollowupRows,programme251ReassignResult} from '../data/cih-programme251-followup-source'
+import {isClericalSource} from '../data/cih-clerical-phase-two'
+import {CihRncResultAttachments} from './CihRncResultAttachments'
+import {movedMeasureRows,movedMeasureRowKey,movedMeasureSnapshot} from '../data/cih-moved-measures'
+import {cihReportMove} from '../data/cih-report-move'
 import { useEffect, useState, type ReactNode } from 'react'
 import { basketFolderById, type BasketRow } from '../data/basket'
 import { MOIS_TODAY } from '../data/patients'
 import { argStr } from '../data/text'
 import { CURRENT_USER, TASK_GROUPS, USER_GROUPS, WORKSPACE_USERS, taskScreenByNode } from '../data/tasks'
 import { taskListRows } from '../data/workspaceLists'
-import { basketKey, useWorkspaceStore, workspaceStore } from '../data/workspaceStore'
+import { useWorkspaceStore, workspaceStore } from '../data/workspaceStore'
 import { workspaceExtras } from '../data/workspaceExtras'
 import {
   PBCheckbox, PBDataWindow, PBInput, PBRadio, PBSelect, PBTextArea, pbSlug,
@@ -117,28 +128,36 @@ const SEARCH_ROWS = [
 ]
 
 function ForwardItemsDialog({ args, close }: AreaWindowProps) {
-  const mode = args.mode === 'copy' ? 'copy' : 'reassign'
+  cihReportMove.use()
+  const teladocResult=teladoc256.use().kind==='result';const programmeResult=programme251Followup.use().kind==='witset-result'
+  const [sourceOperation,setSourceOperation]=useState<'copy'|'reassign'>(args.mode==='copy'?'copy':'reassign')
+  const mode = isClericalSource()?sourceOperation:args.mode === 'copy' ? 'copy' : 'reassign'
   const Mode = mode === 'copy' ? 'Copy' : 'Reassign'
   const folder = basketFolderById(argStr(args.folder))
   const ws = useWorkspaceStore()
-  const rows: BasketRow[] = (folder?.rows ?? []).filter((r) => !ws.reassigned.includes(basketKey(folder!.id, String(r.patient))))
+  const rows: BasketRow[] = teladocResult?(teladoc256Rows(folder?.id??'')??[]):programmeResult?(programme251FollowupRows(folder?.id??'')??[]):[...movedMeasureRows(folder?.id??''),...(folder?.rows ?? [])].filter((r) => !ws.reassigned.includes(movedMeasureRowKey(folder!.id,r)))
   const picked = useTickSet()
   const [note, setNote] = useState('')
   const [stage, setStage] = useState<'list' | 'users' | 'confirm'>('list')
   const users = useTickSet<string>()
   const [cur, setCur] = useState(0)
   const [userCur, setUserCur] = useState(0)
+  const [providerSearch,setProviderSearch]=useState('')
+  const visibleUsers=(teladocResult?[{name:TELADOC256_ORG,role:'Supplied recipient',type:'ORG. ROLE',members:'',status:'A'}]:programmeResult?[{name:'VST 1 WIT',role:'Supplied recipient',type:'ORG. ROLE',members:'',status:'A'}]:SEARCH_ROWS).filter(user=>!providerSearch||user.name.toUpperCase().includes(providerSearch.toUpperCase()))
   /* the picker and the confirmation are this window's own stages; the frame
      reports them as host.screen.window, and how many rows (or users) are
      ticked as host.screen.picked */
   useScreenReport({
+    ...movedMeasureSnapshot(),
     window: stage === 'users' ? 'search-window' : stage === 'confirm' ? `confirm-${mode === 'copy' ? 'copying' : 'reassignment'}` : '',
     picked: stage === 'users' ? users.size : picked.size,
   })
   if (!folder) return null
 
   const finish = () => {
-    const keys = [...picked.ticked].map((i) => basketKey(folder.id, String(rows[i]!.patient)))
+    if(teladocResult){if(mode==='reassign'&&teladoc256Reassign([...picked.ticked].map(index=>String(rows[index]?.recordId??'')),[...users.ticked],note))close();return}
+    if(programmeResult){if(mode==='reassign'&&programme251ReassignResult([...picked.ticked].map(index=>String(rows[index]?.recordId??'')),[...users.ticked],note))close();return}
+    const keys = [...picked.ticked].map((i) => movedMeasureRowKey(folder.id,rows[i]!))
     if (mode === 'reassign') workspaceStore.reassign(keys)
     /* the note and the users go into each record's Acknowledgement History
        (1802768 `3d36d71e…` REASSIGNED, `315269da…` COPIED) */
@@ -162,7 +181,7 @@ function ForwardItemsDialog({ args, close }: AreaWindowProps) {
 
   return (
     <>
-      <WorkspaceDialogFrame id={mode === 'copy' ? 'copy-items' : 'reassign-items'} title={`${Mode} Items`} width={960} height={600} onClose={close} controls={false}>
+      <WorkspaceDialogFrame id={mode === 'copy' ? 'copy-items' : 'reassign-items'} title={isClericalSource()?'Reassign Items For Acknowledgement':`${Mode} Items`} width={960} height={600} onClose={close} controls={false}>
         <div style={{ margin: '10px 10px 0', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', border: '1px solid #a0a0a0', background: '#fff' }}>
           <FormBand>{Mode} Items</FormBand>
           <div style={{ display: 'flex', flex: '1 1 auto', minHeight: 0 }}>
@@ -189,7 +208,7 @@ function ForwardItemsDialog({ args, close }: AreaWindowProps) {
           <PBTextArea value={note} onChange={(e) => setNote(e.target.value)} style={{ flex: '1 1 auto', height: 34, resize: 'none' }} data-tutorial-id="host.mois.field.forward-note" />
         </div>
         <DialogFooter gap={6} padding="10px 0">
-          <DialogButton id={`forward-${mode}`} width={84} disabled={!picked.size} onClick={() => setStage('users')} isDefault>{Mode} Items</DialogButton>
+          {isClericalSource()?<><DialogButton id="forward-copy" width={150} disabled={!picked.size} onClick={()=>{setSourceOperation('copy');setStage('users')}}>Reassign By Copying</DialogButton><DialogButton id="forward-reassign" width={150} disabled={!picked.size} onClick={()=>{setSourceOperation('reassign');setStage('users')}} isDefault>Reassign By Moving</DialogButton></>:<DialogButton id={`forward-${mode}`} width={84} disabled={!picked.size} onClick={() => setStage('users')} isDefault>{Mode} Items</DialogButton>}
           <DialogButton id="forward-cancel" width={84} onClick={close}>Cancel</DialogButton>
         </DialogFooter>
       </WorkspaceDialogFrame>
@@ -204,7 +223,7 @@ function ForwardItemsDialog({ args, close }: AreaWindowProps) {
           )}
           criteria={{
             layout: 'grid',
-            fields: [{ label: 'Name:' }, { label: 'Group:' }, { label: 'Provider:' }],
+            fields: [{ label: 'Name:',value:providerSearch,onChange:setProviderSearch,anchor:'host.mois.field.forward-provider-search' }, { label: 'Group:' }, { label: 'Provider:' }],
             membersOf: { options: USER_GROUPS },
             include: [
               { label: 'Users', checked: true }, { label: 'Providers', checked: true },
@@ -215,7 +234,7 @@ function ForwardItemsDialog({ args, close }: AreaWindowProps) {
           }}
           gridBox={{ margin: '4px 8px 0', display: 'flex', flex: '1 1 auto', minHeight: 0 }}
           grid={{
-            rows: SEARCH_ROWS,
+            rows: visibleUsers,
             current: userCur,
             onCurrentChange: setUserCur,
             rowTutorialId: (u) => `host.mois.row.user-${pbSlug(u.name.split(',')[0]!)}`,
@@ -277,7 +296,8 @@ function ForwardItemsDialog({ args, close }: AreaWindowProps) {
    ------------------------------------------------------------------------ */
 type AttachmentRow = { date: string; author: string; docType: string; venue: string; authorType: string; authorRole: string; note: string; s: string; m: string; clip: string }
 
-function BasketAttachmentsDialog({ args, close, open }: AreaWindowProps) {
+function BasketAttachmentsDialog(props:AreaWindowProps){return props.args.chart==='900167'&&props.args.rowKey==='ws-measures:moved-measure-source-sti-result-1'?<CihRncResultAttachments close={props.close}/>:<GenericBasketAttachmentsDialog {...props}/>}
+function GenericBasketAttachmentsDialog({ args, close, open }: AreaWindowProps) {
   const [rows, setRows] = useState<AttachmentRow[]>(() => [{
     date: '2026.03.11', author: 'ENDOSCOPY, UHNBC', docType: 'CONSULTATION', venue: 'HOSPITAL',
     authorType: 'SPECIALIST', authorRole: 'PRIMARY PROVIDER', note: '', s: '', m: '', clip: '1',
@@ -382,7 +402,8 @@ function ConfirmTaskFromMessage({ args, close }: AreaWindowProps) {
 const DATE_MEANINGS = ['Due Date', 'Acknowledged Date', 'Created Date', 'Completed Date']
 const HAS_BEEN = ['All Records', 'Has Been', 'Has Not Been']
 
-function ReportTaskListDialog({ args, close, open }: AreaWindowProps) {
+function ReportTaskListDialog(props:AreaWindowProps){const chart=usePatient().chart;return isDowntime563(chart)&&props.args.kind!=='message'?<Downtime563TaskParameters {...props}/>:<DefaultReportTaskListDialog {...props}/>}
+function DefaultReportTaskListDialog({ args, close, open }: AreaWindowProps) {
   const messages = args.kind === 'message'
   const [ack, setAck] = useState(HAS_BEEN[0]!)
   const [comp, setComp] = useState(HAS_BEEN[0]!)
@@ -456,9 +477,9 @@ export function taskListPrintArgs(node: string, ws: ReturnType<typeof workspaceS
 function PrintTaskListWindow({ args, open }: AreaWindowProps) {
   const ws = useWorkspaceStore()
   useEffect(() => {
-    open('print-preview', taskListPrintArgs(argStr(args.node) || 'ws-task-inbox', ws, {
+    open('print-preview', harbourTaskPrintArgs(taskListPrintArgs(argStr(args.node) || 'ws-task-inbox', ws, {
       ack: argStr(args.ack) || undefined, comp: argStr(args.comp) || undefined,
-    }))
+    })))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return null

@@ -1,0 +1,7 @@
+import {cihRcdSource,RCD_ORDER} from './cih-rcd-source'
+import {cihRows} from '../screens/cih-demographics-session'
+import {cihEncounterMetadata,elapsedEncounterMinutes} from './cihEncounterMetadata'
+import type {EncounterSession} from '../host/encounterArea'
+export const RCD_CONTACT_REASON='RCD CONTACT TRACING (RCD21)'
+export const RCD_CONTACT_NOTE='Clinician-supplied completed contact tracing for this fictional contact. ACT22 and Tentative certainty are supplied documentation facts, not a diagnosis or a treatment decision.'
+export function rcdContactSnapshot(chart:string,session:EncounterSession):Record<string,boolean|number|string>{if(cihRcdSource.get()[chart]?.role!=='coordinator')return {};const encounter=session.saved.find(e=>e.id==='500001'),metadata=cihEncounterMetadata(chart,'500001'),events=cihRows(chart,'service_event',[],true),episodes=cihRows(chart,'chart_service',[],true);return {cihRcdContactEncounterSaved:encounter?.reason===RCD_CONTACT_REASON&&encounter.code==='R'&&encounter.mode==='TL'&&!!metadata&&elapsedEncounterMinutes(metadata)==='15',cihRcdContactActivitySaved:events.some(e=>e.id_encounter==='500001'&&e.cih_event_code==='ACT22'&&e.str_phase==='One Time'&&episodes.some(ep=>ep.id_chart_service===e.id_chart_service&&ep.cih_episode_code==='PH01'&&ep.str_note===RCD_CONTACT_NOTE)&&JSON.parse(e.cih_health_issues??'[]').some((i:{code?:string;certainty?:string})=>i.code==='105629000'&&i.certainty==='Tentative')&&JSON.parse(e.cih_linked_orders??'[]').some((o:{id?:string})=>o.id===RCD_ORDER))}}

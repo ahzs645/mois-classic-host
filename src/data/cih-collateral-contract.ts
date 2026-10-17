@@ -1,0 +1,6 @@
+export const COLLATERAL_SOURCE_CHART='900242'
+export const COLLATERAL_SOURCE_FIXTURE='cih-collateral-encounter-source'
+export const COLLATERAL_SOURCE_ROLE='COLLATERAL GATHERING'
+export const COLLATERAL_SOURCE_ACTOR='TECHNICAL SUPPORT'
+export const COLLATERAL_SOURCE_REASON='continuity of care'
+export const COLLATERAL_SOURCE_NOTE='Supplied fictional access purpose: review the administrative continuity-of-care handoff requested by the fictional covering team. No direct client contact, clinical findings, care delivery, authorization grant or external disclosure is recorded.'

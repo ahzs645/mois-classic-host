@@ -52,6 +52,7 @@ export type GroupPatient = {
   /** Clone Group Booking's Include / Bill MSP's Exclude ticks */
   include?: boolean
   exclude?: boolean
+  payor?: 'MSP'|'Other'
 }
 
 export type GroupOther = { name: string; note: string; reserved: boolean; include?: boolean }
@@ -64,7 +65,7 @@ export type GroupVisitState = {
   room: string
   resource: string
   /** Prepare for Meeting: the notes written to every attendee's encounter */
-  notes: { mode: string; text: string; at: string }[]
+  notes: { mode: string; text: string; at: string; templateName?:string; complete?:boolean; charts?:string[] }[]
   nameTags: string
   claimed: boolean
 }
@@ -156,6 +157,17 @@ export const schedulerExtras = {
     return id
   },
 
+  /** Edit series metadata and membership atomically, retaining its identity and every other series. */
+  updateSeries(id: string, patch: Partial<Omit<Series, 'id'>>) {
+    const original = state().series.find(series => series.id === id)
+    if (!original) return
+    const updated = { ...original, ...patch, id }
+    const seriesOf = { ...state().seriesOf }
+    for (const key of original.keys) if (seriesOf[key] === id) delete seriesOf[key]
+    for (const key of updated.keys) seriesOf[key] = id
+    set({ series: state().series.map(series => series.id === id ? updated : series), seriesOf, last: 'series-updated' })
+  },
+
   /** rows deleted out of a series leave it; an emptied series goes */
   removeFromSeries(keys: string[]) {
     const seriesOf = { ...state().seriesOf }
@@ -178,11 +190,21 @@ export const schedulerExtras = {
     set({ currentVisit: v })
   },
 
+  /** Preserve group membership when a saved synthetic group session is edited. */
+  updateVisit(key: string, patch: Partial<GroupVisitRow>) {
+    const original = state().addedVisits.find(visit => groupKeyOf(visit) === key)
+    if (!original) return
+    const updated = { ...original, ...patch }, nextKey = groupKeyOf(updated)
+    const groups = { ...state().groups }
+    if (groups[key] && nextKey !== key) { groups[nextKey] = groups[key]; delete groups[key] }
+    set({ addedVisits: state().addedVisits.map(visit => groupKeyOf(visit) === key ? updated : visit), groups })
+  },
+
   removeVisit(key: string) { set({ removedVisits: [...state().removedVisits, key], last: 'group-visit-deleted' }) },
 
   addVisit(v: GroupVisitRow, lists?: Partial<GroupVisitState>, base?: GroupVisitState) {
     const groups = lists && base ? { ...state().groups, [groupKeyOf(v)]: { ...base, ...lists } } : state().groups
-    set({ addedVisits: [v, ...state().addedVisits], groups })
+    set({ addedVisits: [v, ...state().addedVisits.filter(visit => groupKeyOf(visit) !== groupKeyOf(v))], removedVisits: state().removedVisits.filter(key => key !== groupKeyOf(v)), groups })
   },
 
   daybookForm(provider: string, offset: number): DaybookFormState {

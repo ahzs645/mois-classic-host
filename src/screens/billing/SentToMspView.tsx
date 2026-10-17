@@ -1,3 +1,4 @@
+import {currentBilling252SentRows} from '../../data/cih-billing252-review-source'
 import { useState } from 'react'
 import { PBCommandRow, PBMessageBox, PBTextArea, PBViewHeader } from '../../pb'
 import { useBillingCommands } from '../../data/billingCommands'
@@ -84,7 +85,7 @@ export function SentMspView({ onPrompt }: { onPrompt?: (prompt: 'recon' | 'chart
   const sent = useSentClaims()
   const unsent = useUnsentClaims(roster)
   const openWindow = useOpenWindow()
-  const base = picked ?? fallback
+  const base = picked ?? currentBilling252SentRows()[0] ?? fallback
   const c = sent.rows.find((r) => r.id === base.id) ?? base
   const edit = sent.edit(c.id)
   const who = sentClaimPatient(c)

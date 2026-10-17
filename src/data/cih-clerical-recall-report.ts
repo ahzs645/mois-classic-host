@@ -1,0 +1,15 @@
+import type {Patient} from './patients'
+import {publishCihSavedRecalls,cihSavedRecallStore} from './cih-saved-recalls'
+import type {ReportSpec,RSContext} from './reportSpecs/types'
+import {CLERICAL_RECALL_PATIENTS} from './cih-source-roster-contract'
+export {CLERICAL_RECALL_PATIENTS} from './cih-source-roster-contract'
+export function clericalRecallPatient(chart:string){return CLERICAL_RECALL_PATIENTS.find(p=>p.chart===chart)}
+export function seedClericalRecalls(){for(const [i,patient]of CLERICAL_RECALL_PATIENTS.entries())publishCihSavedRecalls(patient.chart,[{key:'clerical-pap-'+i,code:'PAP',note:'Provided fictional Pap recall; no clinical interval inferred.',due:'2026.09.'+String(20+i).padStart(2,'0'),stop:'',repeat:'',repeatUnit:'Month(s)',stopWhen:'No End',grace:'0',triggers:'Patient Arrival',saved:'saved'}])}
+function rows(ctx:RSContext){return CLERICAL_RECALL_PATIENTS.flatMap(patient=>(cihSavedRecallStore.get()[patient.chart]?.saved??[]).filter(row=>row.code==='PAP'&&(!ctx.val('statuses')||ctx.val('statuses').split(',').includes(patient.status))&&(!ctx.val('provider')||ctx.like(ctx.val('provider'),'TRAINING PRIMARY TEAM'))&&(!ctx.val('dueFrom')||(row.due??'')>=ctx.val('dueFrom'))&&(!ctx.val('dueTo')||(row.due??'')<=ctx.val('dueTo'))&&(!ctx.val('code')||ctx.val('code')===row.code)&&(ctx.val('recallStatus')==='All Recalls'||(ctx.val('recallStatus')==='Completed Recalls'?row.stop==='Y':row.stop!=='Y'))).map(row=>[patient.chart,patient.last+', '+patient.first,row.due??'',row.code??'',row.stop==='Y'?'Completed':'Due','TRAINING PRIMARY TEAM']))}
+export const cihClericalRecallReport:ReportSpec={folder:'Recalls / Reminders',name:'Recall List',id:'clerical-recall-list',width:580,height:550,labelW:95,provenance:'17536522 archived2016 PhaseII body and18295859/18294359 script',inferred:'The source supplies labels and behavior but no parameter-window image; layout is a bounded adaptation using native Report Options controls. PAP is the supplied literal training label; no vendor identifier is invented.',fields:[
+ {kind:'section',label:'Report Options:'},{kind:'text',id:'statuses',label:'Statuses:',value:'A',w:240},{kind:'text',id:'provider',label:'Provider:',w:330},
+ {kind:'range',id:'due',label:'Due Date:',w:114},{kind:'select',id:'code',label:'Code:',options:['','PAP'],w:130},
+ {kind:'select',id:'recallStatus',label:'Status:',options:['All Recalls','Due Recalls','Completed Recalls'],value:'All Recalls',w:190},{kind:'select',id:'grouping',label:'Grouping:',options:['By Provider','By Patient'],value:'By Patient',w:180},
+ {kind:'section',label:'CSV Output:'},{kind:'radio',id:'output',options:['Report','Excel','Chart Navigator'],value:'Report',outputs:{Excel:'excel','Chart Navigator':'navigator'}},
+ {kind:'section',label:'Service Option:'},{kind:'check',id:'autoStop',text:'Automatically stop printed recalls',disabled:true,hint:'Source DO NOT select; disabled as an explicit local training safeguard.'},
+ ],output:{title:'RECALL LIST — FICTIONAL SEPTEMBER2026',head:['CHART','PATIENT','DUE DATE','CODE','STATUS','PROVIDER'],cols:[12,26,14,10,10,26],rows,chartCol:0}}

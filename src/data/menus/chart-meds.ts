@@ -41,7 +41,7 @@ function rxAction(ctx: MenuContext): PBMenuItem[] {
     { label: 'Add to Long Term Medication', key: 'Ctrl+U', onSelect: open(ctx, 'rx-add-to-long-term') },
     { label: 'Add to Favourite Medications', onSelect: open(ctx, 'add-to-favourites') },
     { label: 'Select from Favourite Medication', key: 'Shift+F4', onSelect: open(ctx, 'favourite-medication-list') },
-    { label: 'Link to Encounter' },
+    { label: 'Link to Encounter',...(['cih-rnc-orderer-source','cih-rnc-receiver-source','cih-sti-index-source','cih-sti-contact-source'].includes(ctx.trainingFixture??'')?{onSelect:open(ctx,'cih-sti-rx-encounter')}:{}) },
     { sep: true },
     { label: 'View Prescription Print Log', onSelect: open(ctx, 'prescription-history') },
     { label: 'Void Prescription', onSelect: open(ctx, 'void-prescription') },

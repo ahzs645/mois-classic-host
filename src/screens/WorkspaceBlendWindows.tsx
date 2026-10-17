@@ -1,3 +1,13 @@
+import{call291,isCall291}from '../data/cih-callcentre291-source'
+import{CALL291_INBOX_ROLE}from '../data/cih-callcentre291-contract'
+import {isNhvc119} from '../data/cih-nhvc119-source'
+import {NHVC119_ORG} from '../data/cih-nhvc119-contract'
+import {isSourceBehaviour,sourceBehaviour} from '../data/cih-source-behaviour'
+import {SOURCE_ORG_ROLE} from '../data/cih-source-behaviour-contract'
+import {postCovidDirectory} from '../data/cih-postcovid-source'
+import {usePatient} from '../data/patient-context'
+import {cihRcdSource} from '../data/cih-rcd-source'
+import {RCD_ROLE} from '../data/cih-rcd-workspace'
 import { useState } from 'react'
 import { daysFromToday } from '../data/clock'
 import { MOIS_TODAY } from '../data/patients'
@@ -5,7 +15,7 @@ import { CURRENT_USER } from '../data/tasks'
 import { useWorkspaceExtras, workspaceExtras, type Workgroup } from '../data/workspaceExtras'
 import { useWorkspaceStore, workspaceStore, type WorkspaceBlend } from '../data/workspaceStore'
 import { useScreenReport } from '../host/screen-state'
-import { PBCheckbox, PBDataWindow, PBInput, PBRadio, PBSelect, pbSlug } from '../pb'
+import { PBCheckbox, PBDataWindow, PBInput, PBMessageBox, PBRadio, PBSelect, pbSlug } from '../pb'
 import { registerAreaWindow, type AreaWindowProps } from './areaWindowRegistry'
 import { toggled, useTickSet } from './listKit'
 import { DialogButton, FormBand, WorkspaceDialogFrame } from './WorkspaceDialogFrame'
@@ -130,12 +140,15 @@ type Stage = '' | 'manage' | 'workgroup' | 'membership' | 'orgs'
 function ChangeWorkspaceDialog({ args, close }: AreaWindowProps) {
   const ws = useWorkspaceStore()
   const extras = useWorkspaceExtras()
-  const rows = shareRows(extras.workgroups, extras.memberships)
+  const sourceChart=usePatient().chart
+  const callCentreSource=isCall291(sourceChart)&&call291.get().kind.startsWith('shared-')
+  const rows:ShareRow[] = callCentreSource?[{name:CURRENT_USER.name,initials:CURRENT_USER.login,until:'',access:ALL,reason:'ME',kind:'SHARES'},{name:CALL291_INBOX_ROLE,initials:'',until:'',access:'/ Messages',reason:'',kind:'MEMBERSHIPS'}]:[...(isNhvc119(sourceChart)?[{name:NHVC119_ORG,initials:'',until:'',access:ALL,reason:'SUPPLIED FICTIONAL SOURCE MEMBERSHIP',kind:'MEMBERSHIPS' as const}]:[]),...(isSourceBehaviour(sourceChart)&&sourceBehaviour.get().kind==='orgrole'?[{name:SOURCE_ORG_ROLE,initials:'',until:'',access:ALL,reason:'SUPPLIED FICTIONAL ROLE MEMBERSHIP',kind:'MEMBERSHIPS' as const}]:[]),...shareRows(extras.workgroups, extras.memberships),...postCovidDirectory(sourceChart).filter(r=>r.kind==='role'||r.kind==='organization').map(r=>({name:r.name,initials:'',until:'',access:ALL,reason:'SUPPLIED LOCAL TRAINING MEMBERSHIP',kind:'MEMBERSHIPS' as const})),...(cihRcdSource.get()[sourceChart]?.role==='coordinator'?[{name:RCD_ROLE,initials:'',until:'',access:ALL,reason:'SUPPLIED LOCAL TRAINING MEMBERSHIP',kind:'MEMBERSHIPS' as const}]:[])]
   const [picked, setPicked] = useState<Set<string>>(() => new Set(
     ws.blend === 'own' || ws.blend === 'blend-with-me' ? [CURRENT_USER.name, ...ws.sharedWith] : ws.sharedWith,
   ))
   const [cur, setCur] = useState(0)
   const [asDefault, setAsDefault] = useState(false)
+  const [deletePending,setDeletePending] = useState(false)
   const [stage, setStage] = useState<Stage>(() => {
     const s = args.stage
     /* "If this is the first Workgroup you've created, MOIS will open
@@ -151,7 +164,7 @@ function ChangeWorkspaceDialog({ args, close }: AreaWindowProps) {
     window: stage === 'manage' ? 'manage-workgroups' : stage === 'workgroup' ? 'create-edit-workgroup'
       : stage === 'membership' ? 'create-temporary-membership' : stage === 'orgs' ? 'org-role-list' : '',
     picked: picked.size,
-    workgroups: extras.workgroups.length,
+    workgroups: extras.workgroups.length, workspaceDefaultSaved:extras.defaultBlend!==null, workgroupDeletePending:deletePending,...(deletePending?{dialog:'cih-workgroup-delete'}:{}),
   })
 
   const toggle = (row: ShareRow, on: boolean) => setPicked((s) => {
@@ -181,9 +194,7 @@ function ChangeWorkspaceDialog({ args, close }: AreaWindowProps) {
     const w = extras.workgroups.find((x) => x.name === chosen)
     if (!w) return
     if (choice === 'modify') { setEditing(w); setStage('workgroup'); return }
-    workspaceExtras.deleteWorkgroup(w.name)
-    setPicked((s) => toggled(s, w.name, false))
-    setStage('')
+    setDeletePending(true)
   }
 
   return (
@@ -215,7 +226,7 @@ function ChangeWorkspaceDialog({ args, close }: AreaWindowProps) {
                   { key: 'initials', header: 'Initials', width: 70, render: (u) => <span style={u.inactive ? { color: '#e00000' } : undefined}>{u.initials}</span> },
                   { key: 'until', header: 'Shared Until', width: 86 },
                   { key: 'access', header: 'Your Accessibility', width: 160 },
-                  { key: 'reason', header: 'Reason', width: 80, render: (u) => <span style={{ color: '#8a8a8a' }}>{u.reason}</span> },
+                  ...(callCentreSource?[]:[{ key: 'reason', header: 'Reason', width: 80, render: (u:ShareRow) => <span style={{ color: '#8a8a8a' }}>{u.reason}</span> }]),
                 ]}
               />
             </div>
@@ -237,7 +248,7 @@ function ChangeWorkspaceDialog({ args, close }: AreaWindowProps) {
           </div>
         </div>
         <div className="pb-row" style={{ gap: 8, padding: '10px 12px', flex: 'none' }}>
-          <PBCheckbox label="Save as Default" checked={asDefault} onChange={setAsDefault} tutorialId="host.mois.check.ws-save-as-default" />
+          <span data-tutorial-id="host.mois.field.cih-ws-save-as-default"><PBCheckbox label="Save as Default" checked={asDefault} onChange={setAsDefault} tutorialId="host.mois.check.ws-save-as-default" /></span>
           <span style={{ flex: '1 1 auto' }} />
           <DialogButton id="ws-continue" onClick={proceed} isDefault>Continue</DialogButton>
           <DialogButton id="ws-cancel" onClick={close}>Cancel</DialogButton>
@@ -270,11 +281,13 @@ function ChangeWorkspaceDialog({ args, close }: AreaWindowProps) {
         </WorkspaceDialogFrame>
       )}
 
+      {deletePending && <PBMessageBox zIndex={98} title="Delete Workgroup" icon="question" tutorialId="host.mois.dialog.cih-workgroup-delete" buttons={[{label:'Yes',value:'yes',command:'cih-workgroup-delete-yes'},{label:'No',value:'no',command:'cih-workgroup-delete-no'}]} onClose={answer=>{if(answer==='yes'){workspaceExtras.deleteWorkgroup(chosen);setPicked(values=>toggled(values,chosen,false));setStage('')}setDeletePending(false)}}>Delete the selected workgroup?</PBMessageBox>}
       {stage === 'workgroup' && editing && (
         <WorkgroupEditor
           initial={editing}
           onSave={(w) => {
             workspaceExtras.saveWorkgroup(w.name, w.users, editing.name || undefined)
+            setChosen(w.name)
             setEditing(null)
             setStage('')
           }}

@@ -1,0 +1,9 @@
+export const HFC251_TEAM_ORDER_FIXTURE='cih-programme-hfc-team-order-watch-source'
+export const HFC251_TEAM='HFC PRG'
+export const HFC251_SOURCE_ROLES=['HFC MOA PRG','HFC NURSE 1 PRG','HFC NURSE 2 PRG','HFC NURSE 3 PRG','HFC NURSE CR PRG'] as const
+export const HFC251_REQUESTED_NURSE='HFC NURSE 2 PRG'
+export const HFC251_EDUCATION_QUALIFIER='CHRONIC DISEASE AND CONDITION MANAGEMENT — Education Only'
+export const HFC251_WAITLIST_NOTE='The responsible fictional team supplies Education Only and unknown priority, so retain Routine. Scheduling capacity is not currently available; the team expressly requests Waitlisted while awaiting the provided administrative opening. This is a supplied scheduling disposition, not clinical triage or an eligibility decision.'
+export const HFC251_WATCH_SUBJECT='WATCH FOR PROVIDED SUMMARY'
+export const HFC251_WATCH_DETAIL='Watch for the supplied external administrative summary for this exact retained PC03 Order. No clinical result, test selection, urgency, interpretation or actual external receipt is inferred.'
+export const HFC251_TEAM_ORDER_PATHS=['programme251HfcExactTeamOrderSaved','programme251HfcNurseWatchTaskSaved'] as const

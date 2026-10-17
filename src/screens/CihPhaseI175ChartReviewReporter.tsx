@@ -1,0 +1,11 @@
+import {phaseIISummarySurfaces} from '../data/cih-phaseii-summary-surfaces'
+import {usePatient} from '../data/patient-context'
+import {usePatientEdits} from '../data/patient-edits'
+import {useChartExport} from '../data/chart-records'
+import {useCarePlanRecords} from '../data/carePlanRecords'
+import {useChartSession} from '../data/chartSession'
+import {useCihRows} from './cih-demographics-session'
+import {carePlanSummaryRows} from '../data/summarySettings'
+import {phaseI175ChartReview,phaseI175ChartReviewOutcomes} from '../data/cih-phasei175-chart-review'
+import {useScreenReport} from '../host/screen-state'
+export function CihPhaseI175ChartReviewReporter(){const chart=usePatient().chart;phaseI175ChartReview.use();phaseIISummarySurfaces.use();usePatientEdits(chart);useCarePlanRecords(chart);useCihRows(chart,'connection',[]);const session=useChartSession(chart),data=useChartExport();useScreenReport(phaseI175ChartReviewOutcomes(chart,carePlanSummaryRows(data,chart,session.tags)));return null}

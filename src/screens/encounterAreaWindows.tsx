@@ -1,3 +1,8 @@
+import {isMeasures70457124} from '../data/cih-measures-70457124-source'
+import {localMeasureRecords,measureReportRecord} from '../data/cih-moved-measures'
+import {usePatient} from '../data/patient-context'
+import {useScreenReport} from '../host/screen-state'
+import {cihSourceMeasureSlots,cihSourceMeasureOutcomes} from '../data/cih-source-measure-panels'
 import { useEffect, useState } from 'react'
 import { useChartRecords } from '../data/chart-records'
 import { type MeasureTemplate } from '../data/measures'
@@ -64,15 +69,17 @@ function EncounterLinkService({ close }: AreaWindowProps) {
    "If the template is entered from the Measures folder, the measurements will
    pull from records with today's date" (303070). */
 function MeasurementTemplate({ close }: AreaWindowProps) {
-  const { update } = useEncounterSession()
+  const sourcePatient=usePatient()
+  const { session,update } = useEncounterSession()
   const measures = useChartRecords('measure')
   const [template, setTemplate] = useState<MeasureTemplate | null>(null)
+  useScreenReport(cihSourceMeasureOutcomes(sourcePatient.chart,session.measureRows))
   if (!template) return <MeasureTemplateSelectionDialog onOpen={setTemplate} onClose={close} />
   const today = toSlashes(MOIS_TODAY)
   return (
     <MeasureTemplateGridDialog
       title={template.name}
-      slots={template.name === defaultMeasureTemplate.name ? defaultMeasureTemplate.slots : []}
+      slots={template.name === defaultMeasureTemplate.name ? defaultMeasureTemplate.slots : cihSourceMeasureSlots(sourcePatient.chart,template.name)}
       initial={Object.fromEntries(measures
         .filter((r) => (r.dtm_collect_date ?? '').startsWith(today))
         .map((r) => [r.str_code ?? '', { value: r.str_value ?? '', flag: r.str_abnormal ?? '' }]))}
@@ -97,7 +104,10 @@ function MeasurementGraph({ args, close }: AreaWindowProps) {
   const { session } = useEncounterSession()
   const measures = useChartRecords('measure')
   const code = typeof args.code === 'string' && args.code ? args.code : session.measureSelected?.code ?? ''
-  const graph = graphForCode(measures, code)
+  const graphChart=usePatient().chart
+  const actual=isMeasures70457124(graphChart)?[...localMeasureRecords(graphChart),...session.measureRows.filter(row=>row.chart===graphChart).map(row=>measureReportRecord(graphChart,row)),...measures].filter((row,index,all)=>all.findIndex(candidate=>candidate.id_measure===row.id_measure)===index):measures
+  const graph = graphForCode(actual, code)
+  useScreenReport(isMeasures70457124(graphChart)?{sourceMeasureGraphOpen:!!graph,sourceMeasureGraphPointCount:graph?.series.reduce((count,series)=>count+series.points.length,0)??0}:{})
   if (!graph) {
     /* MOIS refuses a measure whose values are not numeric, or one with no
        value, collected date, DoB or gender (302837 "Graphing"); the message

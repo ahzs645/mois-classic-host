@@ -1,0 +1,11 @@
+import {useGoalRecords} from '../data/goalRecords'
+import {cprpGoalDischarge,cprpGoalDischargeOutcomes} from '../data/cih-cprp-goal-discharge'
+import {useEncounterSession} from '../host/encounterArea'
+import {usePatient} from '../data/patient-context'
+import {useScreenReport} from '../host/screen-state'
+import {cprpSource,cprpSourceOutcomes} from '../data/cih-cprp-source'
+import {useCihOrderSession} from '../data/cih-order-records'
+import {useCihDocumentAttachments} from '../data/cih-document-attachments'
+import {useCihOrderWorkflowChildren} from '../data/cih-order-workflow'
+import {useCihRows} from './cih-demographics-session'
+export function CihCprpSourceReporter(){const chart=usePatient().chart;useGoalRecords(chart);cprpGoalDischarge.use();cprpSource.use();useCihOrderSession();useCihDocumentAttachments();useCihOrderWorkflowChildren();useCihRows(chart,'connection',[]);useScreenReport({...cprpSourceOutcomes(chart,useEncounterSession().session),...cprpGoalDischargeOutcomes(chart)});return null}

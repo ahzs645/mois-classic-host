@@ -20,6 +20,7 @@
    2070139 `5dc6ad4f…` (SHARED CARE PLAN, editable header, Type drop-down).
    ========================================================================= */
 import type { MoisChartExport, MoisRecord } from './charts'
+import type { CihLetterRecordBlock } from './cih-letter-records'
 import type { ChartPatient } from './patient-context'
 import { MOIS_TODAY, toDashes } from './clock'
 import { DESKTOP_PROVIDER_DEFAULT, SESSION_USER } from './session'
@@ -51,6 +52,7 @@ export type LetterFlowState = {
   orderId: string | null
   /** Letter Setup's Selected count per section, at Continue */
   selected: Record<string, number>
+  recordSelections?:Record<string,CihLetterRecordBlock[]>
   author: string
   recipient: string
   /** the Care Plan Snapshot's note, which a shared care plan carries */
@@ -175,7 +177,7 @@ export function letterHeader(doc: LetterDocId, data: MoisChartExport | null, flo
     case 'information-request':
       return {
         title: 'INFORMATION REQUEST',
-        left: left.map((f) => (f.label === 'Attending:' ? { ...f, value: DESKTOP_PROVIDER } : f)),
+        left: left.map((f) => (f.label === 'Attending:' ? { ...f, value: flow.template==='PATIENT SUMMARY FOR WDNY CLINIC'?flow.author:DESKTOP_PROVIDER } : f)),
         right: [
           { label: 'Type:', value: 'INFORMATION REQUEST' }, { label: 'Code:', value: '<Not Coded>' },
           { label: 'Service Event:', value: '' }, { label: 'Copies To:', value: '' },

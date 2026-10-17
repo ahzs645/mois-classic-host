@@ -22,7 +22,7 @@ export const selectFormRows: FormListRow[] = [
   { type: 'ATTACHMENT', name: 'ABC STAMP FORM', version: '1.0.0' },
   { type: 'ATTACHMENT', name: 'ADULT ASSESSMENT (19 AND OLDER NOT PRENATAL OR PC', version: '1.0.0' },
   { type: 'ATTACHMENT', name: "AHMAD'S BEST FORM", version: '1.0.0' },
-  { type: 'ATTACHMENT', name: 'DENTAL - SILVER DIAMINE FLUORIDE', version: '1.0.0' },
+  { presetKey:'dental-screen',type: 'ATTACHMENT', name: 'DENTAL - SILVER DIAMINE FLUORIDE', version: '1.0.0' },
   { type: 'ATTACHMENT', name: 'FULL CHART VALIDATION LAB', version: '1.0.0' },
   { type: 'ATTACHMENT', name: 'INITIAL CLIENT ASSESSMENT FOR HOME BASED SERVICES', version: '1.2.0' },
   { type: 'ATTACHMENT', name: "LISA'S FAVOURITE ABC STAMP FORM", version: '1.0.0' },

@@ -1,3 +1,6 @@
+import {isProviderNamingSource,providerNamingOutcomes} from '../data/cih-provider-naming-source'
+import {usePatient} from '../data/patient-context'
+import {resourceNamingOutcomes} from '../data/cih-resource-naming'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -290,6 +293,8 @@ export function ClinicListView({ node, onClose }: { node: string; onClose?: () =
 }
 
 function ClinicListGrid({ node, onClose }: { node: string; onClose?: () => void }) {
+  const sourceNaming=isProviderNamingSource(usePatient().chart)&&node==='ad-provider-list'
+  const [providerNameSearch,setProviderNameSearch]=useState('')
   const view: ClinicListSpec | undefined = clinicListSpec(node)
   const [cur, setCur] = useState(0)
   const [tab, setTab] = useState('')
@@ -298,9 +303,12 @@ function ClinicListGrid({ node, onClose }: { node: string; onClose?: () => void 
   const win = useScreenWindow()
   const [converted] = useSessionState<ConvertedProviders>(CONVERTED_PROVIDERS_KEY, {})
   const [, setCurrentProvider] = useSessionState<string>(CURRENT_PROVIDER_KEY, '')
-  const rows = view ? sessionRows(view, converted, base) : []
+  const unfilteredRows = view ? sessionRows(view, converted, base) : []
+  const rows=sourceNaming&&providerNameSearch?unfilteredRows.filter(row=>String(row.name??'').toUpperCase().includes(providerNameSearch.toUpperCase())):unfilteredRows
   const currentRow = rows[cur < rows.length ? cur : 0]
   useScreenReport({
+    ...(node==='ad-resource-list'?resourceNamingOutcomes(rows):{}),
+    ...(sourceNaming?{...providerNamingOutcomes('900234',unfilteredRows),sourceProviderSearchMatches:rows.length}:{}),
     rows: rows.length,
     ...(node === 'ad-provider-list' ? { providerUserAssociated: Boolean(currentRow?.userProfile), providerBillingNumbersBlank: !currentRow?.pract && !currentRow?.payee } : {}),
     row: view && currentRow ? `${view.anchorPrefix}-${pbSlug(String(currentRow[view.anchorKey] ?? ''))}` : null,
@@ -330,7 +338,7 @@ function ClinicListGrid({ node, onClose }: { node: string; onClose?: () => void 
     ? view.columns.map((c, i) => {
       const box = view.filter?.kind === 'columns' ? view.filter.boxes.find((b) => b.col === i) : undefined
       return box
-        ? <PBInput key={c.key} w={box.w} data-tutorial-id={`host.mois.field.filter-${pbSlug(c.key)}`} />
+        ? <PBInput key={c.key} w={box.w} {...(sourceNaming&&c.key==='name'?{value:providerNameSearch,onChange:(event:React.ChangeEvent<HTMLInputElement>)=>{setProviderNameSearch(event.target.value);setCur(0)}}:{})} data-tutorial-id={`host.mois.field.filter-${pbSlug(c.key)}`} />
         : null
     })
     : undefined

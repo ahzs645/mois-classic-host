@@ -9,7 +9,7 @@ import type { Patient } from '../../data/patients'
 import { DESKTOP_PROVIDER_DEFAULT } from '../../data/session'
 import { argStr as str } from '../../data/text'
 import {
-  currentRow, dayRows, offsetOfStamp, schedulerStore, stampOf, useSchedulerStore, type DayRow,
+  currentRow, dayRows, offsetOfStamp, schedulerStore, stampOf, useSchedulerStore, type DayRow, type SchedulerState,
 } from '../../data/schedulerStore'
 import { groupKeyOf, schedulerExtras, useSchedulerExtras } from '../../data/schedulerExtras'
 import { useScreenReport } from '../../host/screen-state'
@@ -19,6 +19,7 @@ import { DialogButton, WorkspaceDialogFrame } from '../WorkspaceDialogFrame'
 import { RaisedMessageBox } from '../RaisedMessageBox'
 import { CaptionGroup, FormLine, NAVY } from '../formKit'
 import { useTickSet, SelectAllPair } from '../listKit'
+import { ExistingSeriesMenu, selectedGroupSeries } from './ExistingSeriesWindows'
 import { DAYS, MONTHS } from './SchedulerDialog'
 
 /* ============================================================================
@@ -154,6 +155,25 @@ export function seriesDates(r: Recurrence): string[] {
   return out
 }
 
+/** CIH 84884916 / 90739664: provider and patient overlap checks before confirmation. */
+export type SeriesConflict = { kind: string; provider: string; patient: string; date: string; time: string; code: string; slots: string; status: string; reason: string; loc: string }
+export function seriesConflicts(state: SchedulerState, providers: string[], charts: string[], dates: string[], hour: string, minute: string, slots: string): SeriesConflict[] {
+  const start = Number(hour) * 60 + Number(minute || 0)
+  const end = start + Number(slots) * 5
+  const owners = [...new Set([...providers, ...daybookProviders.map(p => p.provider), ...state.added.map(p => p.provider)])]
+  return dates.flatMap(date => owners.flatMap(provider => dayRows(state, provider, offsetOfStamp(date)).flatMap(row => {
+    if (['C', 'R'].includes(row.as)) return []
+    const bookedStart = Number(row.hr) * 60 + Number(row.mn)
+    if (start >= bookedStart + Number(row.n) * 5 || end <= bookedStart) return []
+    const providerConflict = providers.includes(provider)
+    const patientConflict = !!row.chart && charts.includes(row.chart)
+    if (!providerConflict && !patientConflict) return []
+    return [{ kind: providerConflict && patientConflict ? 'Both' : providerConflict ? 'Provider' : 'Patient', provider,
+      patient: [row.last, row.first].filter(Boolean).join(','), date, time: `${row.hr}:${row.mn}`, code: row.code,
+      slots: row.n, status: row.as, reason: row.reason, loc: row.loc }]
+  })))
+}
+
 /* --- the kit's framed group box with a navy caption ------------------------- */
 function Group({ title, children, style, id }: { title: ReactNode; children: ReactNode; style?: CSSProperties; id?: string }) {
   return (
@@ -212,7 +232,7 @@ function CreateAppointmentSeries({ args, close }: AreaWindowProps) {
     yearMonth: startDay?.getUTCMonth() ?? 0, yearDay: startDay?.getUTCDate() ?? 1,
     start: startStamp, endMode: 'by', endBy: '', endAfter: 10,
   }))
-  const [stage, setStage] = useState<'' | 'lookup' | 'provider' | 'confirm' | 'required'>('')
+  const [stage, setStage] = useState<'' | 'lookup' | 'provider' | 'confirm' | 'required' | 'conflicts'>('')
   const [lookupFor, setLookupFor] = useState<'patient' | 'group'>('patient')
   const r = (patch: Partial<Recurrence>) => setRec((x) => ({ ...x, ...patch }))
 
@@ -237,31 +257,39 @@ function CreateAppointmentSeries({ args, close }: AreaWindowProps) {
 
   const dates = useMemo(() => seriesDates(rec), [rec])
   const who = kind === 'patient' ? (patient ? [patient] : []) : patients
-  const missing = !hr.trim() || !slots.trim() || !code.trim() || !who.length
+  // CIH 84884916: Group Bookings without Clients explicitly allows an empty Patient(s) list.
+  const missing = !hr.trim() || !slots.trim() || !code.trim() || !providers.length || (kind === 'patient' && !who.length)
     || (rec.endMode === 'by' ? !rec.endBy.trim() : !rec.endAfter)
     || (rec.pattern === 'Weekly' && !rec.weekdays.length)
 
+  const conflicts = useMemo(() => seriesConflicts(sched, providers, who.map(p => p.chart), dates, hr, mn, slots), [sched, providers, who, dates, hr, mn, slots])
   useScreenReport({
-    window: stage === 'lookup' ? 'advanced-lookup-service'
+    window: stage === 'conflicts' ? 'appointment-conflicts' : stage === 'lookup' ? 'advanced-lookup-service'
       : stage === 'confirm' ? 'new-appointment-series-confirmation'
         : stage === 'required' ? 'required-fields' : '',
     seriesType: kind,
     pattern: pbSlug(rec.pattern),
-    patients: who.length,
+    patients: who.length, providers: providers.length, occurrences: dates.length,
+    durationMinutes: (Number(slots) || 0) * 5, conflicts: conflicts.length,
+    savedSeries: useSchedulerExtras().series.length,
   })
 
   const proceed = () => {
-    setStage(missing || !dates.length ? 'required' : 'confirm')
+    setStage(missing || !dates.length ? 'required' : conflicts.length ? 'conflicts' : 'confirm')
   }
 
   const create = () => {
     const provider = providers[0] ?? here.provider
-    const items = dates.flatMap((stamp) => who.map((p) => ({
-      provider,
+    // A patient series reserves every chosen Provider(s). An unassigned group
+    // reserves a chartless placeholder; it must never create a fictitious patient.
+    const attendees = who.length ? who : [{ chart: '', first: 'GROUP_VISIT', last: 'SERIES' }]
+    const owners = kind === 'patient' ? providers : [provider]
+    const items = dates.flatMap((stamp) => owners.flatMap((owner) => attendees.map((p) => ({
+      provider: owner,
       offset: offsetOfStamp(stamp),
       draft: { hr, mn, slots, chart: p.chart, reason, first: p.first, last: p.last, code },
       extra: { mode, ...(loc ? { loc } : {}), resource, room },
-    })))
+    }))))
     const keys = schedulerStore.bookMany(items, kind === 'group' ? 'group-series-booked' : 'series-booked')
     const offsets = Object.fromEntries(keys.map((k, i) => [k, items[i]!.offset]))
     schedulerExtras.addSeries({
@@ -394,19 +422,19 @@ function CreateAppointmentSeries({ args, close }: AreaWindowProps) {
                 {code && <span style={{ width: 14, height: 12, background: VISIT_CODE_FILL[code] ?? visitCodeRows.find((v) => v.code === code)?.fill ?? '#ddd', border: '1px solid #666' }} />}
               </Line>
               <Line label="Visit Mode:">
-                <PBSelect w={60} options={['DE', 'TL', 'VC', 'IN']} value={mode} onChange={(e) => setMode(e.target.value)} />
+                <PBSelect w={60} options={['DE', 'TL', 'VC', 'IN']} value={mode} onChange={(e) => setMode(e.target.value)} data-tutorial-id="host.mois.field.series-visit-mode" />
               </Line>
               <Line label="Visit Reason:">
                 <PBInput w={236} value={reason} onChange={(e) => setReason(e.target.value)} data-tutorial-id="host.mois.field.series-visit-reason" />
                 <button className="pb-inputgroup__btn pb-inputgroup__btn--dots" type="button">…</button>
               </Line>
               <Line label="Service Location:">
-                <PBSelect w={236} options={LOCATIONS} value={loc} onChange={(e) => setLoc(e.target.value)} />
+                <PBSelect w={236} options={LOCATIONS} value={loc} onChange={(e) => setLoc(e.target.value)} data-tutorial-id="host.mois.field.series-service-location" />
               </Line>
               <Line label="Resource:">
-                <PBSelect w={236} options={['', ...RESOURCES]} value={resource} onChange={(e) => setResource(e.target.value)} />
+                <PBSelect w={236} options={['', ...RESOURCES]} value={resource} onChange={(e) => setResource(e.target.value)} data-tutorial-id="host.mois.field.series-resource" />
               </Line>
-              <Line label="Room:"><PBInput w={74} value={room} onChange={(e) => setRoom(e.target.value)} /></Line>
+              <Line label="Room:"><PBInput w={74} value={room} onChange={(e) => setRoom(e.target.value)} data-tutorial-id="host.mois.field.series-room" /></Line>
             </Group>
 
             <Group title="Recurrence Pattern" id="host.mois.group.series-recurrence">
@@ -448,7 +476,7 @@ function CreateAppointmentSeries({ args, close }: AreaWindowProps) {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       <span className="pb-row" style={{ gap: 6 }}>
                         <PBRadio name="series-monthly" label="Day" checked={rec.monthMode === 'day'} onChange={() => r({ monthMode: 'day' })} />
-                        <PBInput w={34} align="center" value={String(rec.monthDay)} onChange={(e) => r({ monthDay: Number(e.target.value) || 1 })} />
+                        <PBInput w={34} align="center" value={String(rec.monthDay)} onChange={(e) => r({ monthDay: Number(e.target.value) || 1 })} data-tutorial-id="host.mois.field.series-month-day" />
                         of every <PBInput w={34} align="center" value={String(rec.every)} onChange={(e) => r({ every: Number(e.target.value) || 1 })} /> month(s)
                       </span>
                       <span className="pb-row" style={{ gap: 6 }}>
@@ -472,7 +500,7 @@ function CreateAppointmentSeries({ args, close }: AreaWindowProps) {
             <Group title="Duration of Series" id="host.mois.group.series-duration">
               <div style={{ display: 'grid', gridTemplateColumns: 'auto 96px auto auto auto', columnGap: 8, rowGap: 4, alignItems: 'center' }}>
                 <span>Start:</span>
-                <PBInput w={90} align="center" value={rec.start} onChange={(e) => r({ start: e.target.value })} />
+                <PBInput w={90} align="center" value={rec.start} onChange={(e) => r({ start: e.target.value })} data-tutorial-id="host.mois.field.series-start" />
                 <PBRadio name="series-end" label="End By" checked={rec.endMode === 'by'} onChange={() => r({ endMode: 'by' })} tutorialId="host.mois.field.series-end-by-mode" />
                 <PBInput w={86} align="center" value={rec.endBy} onChange={(e) => r({ endBy: e.target.value })} style={rec.endMode === 'by' ? reqStyle(rec.endBy) : undefined} disabled={rec.endMode !== 'by'} data-tutorial-id="host.mois.field.series-end-by" />
                 <span />
@@ -513,6 +541,25 @@ function CreateAppointmentSeries({ args, close }: AreaWindowProps) {
         </RaisedMessageBox>
       )}
 
+      {stage === 'conflicts' && (
+        <WorkspaceDialogFrame id="appointment-conflicts" title="Appointment Conflicts" width={994} height={630} onClose={() => setStage('')} controls={false} zIndex={92}>
+          <div className="pb-row" style={{ padding: '7px 18px 7px', gap: 16 }}><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 3 L30 28 H2 Z" fill="#f4c400" stroke="#8a6d00" /><rect x="14.6" y="11" width="2.8" height="10" fill="#000" /><rect x="14.6" y="23" width="2.8" height="2.8" fill="#000" /></svg><span>The appointment series conflicts with the following appointments or slots:</span></div>
+          <div style={{ margin: '0 16px', flex: '1 1 auto', minHeight: 0, display: 'flex' }} data-tutorial-id="host.mois.field.series-conflicts">
+            <PBDataWindow gutter={false} current={-1} rows={conflicts} rowFill={() => '#e8e8e8'} columns={[
+              { key: 'kind', header: 'Conflicts with', width: 88 }, { key: 'provider', header: 'Provider', width: 146 },
+              { key: 'patient', header: 'Patient', width: 139 }, { key: 'date', header: 'Date', width: 75 },
+              { key: 'time', header: 'Time', width: 50 }, { key: 'code', header: 'Code', width: 40 },
+              { key: 'slots', header: '#', width: 25 }, { key: 'status', header: 'Status', width: 38 },
+              { key: 'reason', header: 'Visit Reason', width: 205 }, { key: 'loc', header: 'Service Location', width: 146 },
+            ]} />
+          </div>
+          <div className="pb-row" style={{ padding: '16px 0 20px', gap: 8, justifyContent: 'center' }}>
+            <DialogButton id="series-ignore-conflicts" width={140} onClick={() => setStage('confirm')}>Ignore Conflicts, Continue</DialogButton>
+            <DialogButton id="series-conflicts-try-again" width={140} onClick={() => setStage('')}>Cancel, Try Again</DialogButton>
+          </div>
+        </WorkspaceDialogFrame>
+      )}
+
       {stage === 'confirm' && (
         <WorkspaceDialogFrame id="new-appointment-series-confirmation" title="New Appointment Series Confirmation" width={506} height={400} onClose={() => setStage('')} controls={false} zIndex={92}>
           <div style={{ display: 'flex', gap: 30, padding: '20px 20px 0', flex: '1 1 auto' }}>
@@ -539,7 +586,7 @@ function CreateAppointmentSeries({ args, close }: AreaWindowProps) {
               </span>
               <span style={{ gridColumn: 'span 2' }}>Total Number of Appointments</span>
               <span className="pb-row" style={{ gap: 10, gridColumn: 'span 2' }}>
-                <ConfirmBox w={50}>{String(dates.length * (kind === 'group' ? 1 : who.length))}</ConfirmBox>
+                <ConfirmBox w={50}>{String(dates.length * (kind === 'group' ? 1 : providers.length))}</ConfirmBox>
                 {dates.length > 30 && <b data-tutorial-id="host.mois.field.series-warning">Warning: You are creating more than 30 appointments</b>}
               </span>
               <span style={{ gridColumn: 'span 2' }}>Appointments with:</span>
@@ -753,6 +800,12 @@ export const isSeriesRow = (key: string) => !!schedulerExtras.get().seriesOf[key
 /** used by the Group Visit List to key its lists */
 export { groupKeyOf }
 
-registerAreaWindow('appointment-series', CreateAppointmentSeries)
+function AppointmentSeriesLauncher(props: AreaWindowProps) {
+  const [create, setCreate] = useState(false)
+  const id = props.args.kind === 'group' ? selectedGroupSeries() : currentSeriesId()
+  if (id && !create) return <ExistingSeriesMenu id={id} close={props.close} create={() => setCreate(true)} />
+  return <CreateAppointmentSeries {...props} />
+}
+registerAreaWindow('appointment-series', AppointmentSeriesLauncher)
 registerAreaWindow('delete-recurring-appointment', DeleteRecurringAppointment)
 registerAreaWindow('appointment-series-delete', AppointmentSeriesDelete)

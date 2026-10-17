@@ -1,3 +1,524 @@
+import {configureOffice23035Source,OFFICE23035_FIXTURE} from '../data/cih-office23035-source'
+import {enableClericalMonth} from '../data/cih-clerical2016-month-source'
+import {CLERICAL_MONTH_FIXTURE,CLERICAL_MONTH_MHC,CLERICAL_MONTH_START} from '../data/cih-clerical2016-month-contract'
+import {CihClericalMonthReporter} from '../screens/CihClericalMonthReporter'
+import {CihPhaseI175ChartReviewReporter} from '../screens/CihPhaseI175ChartReviewReporter'
+import {enablePhaseI175ChartReview,isPhaseI175ChartReview} from '../data/cih-phasei175-chart-review'
+import {CihCheatsheet2018PreferenceReporter} from '../screens/CihCheatsheet2018PreferenceReporter'
+import {enableCheat2018Preference} from '../data/cih-cheatsheet2018-preference-source'
+import {CihIce2026Reporter} from '../screens/CihIce2026Reporter'
+import {enableIce2026} from '../data/cih-ice2026-source'
+import {enableMhkFinite} from '../data/cih-mhk-finite-source'
+import {CihMhkFiniteReporter} from '../screens/CihMhkFiniteReporter'
+import {PAPER2023_FIXTURE,PAPER2023_FOREIGN_FIXTURE} from '../data/cih-paper-recovery2023-contract'
+import {enablePaperRecovery2023} from '../data/cih-paper-recovery2023-source'
+import {CihPaperRecovery2023Reporter} from '../screens/CihPaperRecovery2023'
+import {enableCovid704} from '../data/cih-covid704-template'
+import {enableRoi660} from '../data/cih-roi660-recall-source'
+import {enableCurrentPreviousAefi} from '../data/cih-current-aefi-previous-documentary'
+import {CihCurrentPreviousAefiReporter} from '../screens/CihCurrentPreviousAefiReporter'
+import {enableCurrentImmHistoryDocument} from '../data/cih-current-immunization-history-document'
+import {CihCurrentImmHistoryDocumentReporter} from '../screens/CihCurrentImmHistoryDocumentReporter'
+import {enableCurrentImmDocumentaryTask} from '../data/cih-current-immunization-documentary-task'
+import {CihCurrentImmDocumentaryTaskReporter} from '../screens/CihCurrentImmDocumentaryTaskReporter'
+import {PREF322_FIXTURE} from '../data/cih-preference322-contract'
+import {enablePreference322} from '../data/cih-preference322-source'
+import {CihPreference322Reporter} from '../screens/CihPreference322'
+import {POST563_FIXTURE,POST563_PEER_FIXTURE} from '../data/cih-downtime563-post-contact-contract'
+import {enablePost563} from '../data/cih-downtime563-post-contact'
+import {CihDowntime563PostContactReporter} from '../screens/CihDowntime563PostContact'
+import {REC563_FIXTURE,REC563_PEER_FIXTURE} from '../data/cih-downtime563-recovery-contract'
+import {enableRecovery563} from '../data/cih-downtime563-recovery'
+import {CihDowntime563RecoveryReporter} from '../screens/CihDowntime563Recovery'
+import {DT563_FIXTURE,DT563_ROLE,DT563_DATE} from '../data/cih-downtime563-contract'
+import {enableDowntime563} from '../data/cih-downtime563-source'
+import {CihDowntime563Reporter} from '../screens/CihDowntime563'
+import{enableDental280}from'../data/cih-dental280-reaction'
+import{DENTAL280_FIXTURE}from'../data/cih-dental280-reaction-contract'
+import {SLIDE182_FIXTURE,SLIDE182_PROVIDER,SLIDE182_OFFSET} from '../data/cih-scheduler-slide182-contract'
+import {enableSlide182} from '../data/cih-scheduler-slide182'
+import {CihSchedulerSlide182Reporter} from '../screens/CihSchedulerSlide182'
+import {SOURCE770_FIXTURES} from '../data/cih-source770-contract'
+import {enableSource770} from '../data/cih-source770'
+import {CihSource770Reporter} from '../screens/CihSource770'
+import{CALL292_FIXTURES}from '../data/cih-callcentre292-contract'
+import{enableCall292}from '../data/cih-callcentre292-source'
+import{CihCallCentre292Reporter}from '../screens/CihCallCentre292'
+import {enableSource755} from '../data/cih-source755'
+import {SOURCE755_CASES} from '../data/cih-source755-contract'
+import {enableCovid810Conflict} from '../data/cih-covid810-conflict-source'
+import {COVID810_CONFLICT_FIXTURE} from '../data/cih-covid810-conflict-contract'
+import {COVID2020_ROUTE_FIXTURES} from '../data/cih-covid2020-routes-contract'
+import {enableCovid2020Route} from '../data/cih-covid2020-routes-source'
+import {CihCovid2020Routes} from '../screens/CihCovid2020Routes'
+import {COVID810_FIXTURES} from '../data/cih-covid810-contract'
+import {enableCovid810} from '../data/cih-covid810-source'
+import {CihCovid810Materials} from '../screens/CihCovid810Materials'
+import {enableInfluenza171} from '../data/cih-influenza171-source'
+import {INFLUENZA171_FIXTURES} from '../data/cih-influenza171-contract'
+import {CihNhvsuc132Followup,CihNhvsuc132FollowupReporter} from '../screens/CihNhvsuc132Followup'
+import {COVID2020_OLDER_FIXTURES} from '../data/cih-covid2020-older-contract'
+import {enableOlderCovid} from '../data/cih-covid2020-older-source'
+import {CihCovid2020Older} from '../screens/CihCovid2020Older'
+import{FAMILY287_FIXTURE}from'../data/cih-historical-family287-contract'
+import{family287Profile}from'../data/cih-historical-family287'
+import{CihHistoricalFamily287Bridge}from '../screens/CihHistoricalFamily287Bridge'
+import{TRAINING287_FIXTURE,PNR288_FIXTURE}from'../data/cih-historical-training287-contract'
+import{CihHistoricalTraining287Bridge}from '../screens/CihHistoricalTraining287'
+import {CALL291_FIXTURES}from '../data/cih-callcentre291-contract'
+import {enableCall291,isCall291}from '../data/cih-callcentre291-source'
+import {CihCallCentre291,CihCallCentre291Reporter}from '../screens/CihCallCentre291'
+import {CALL290_FIXTURES}from '../data/cih-callcentre290-contract'
+import {enableCall290}from '../data/cih-callcentre290-source'
+import {CihCallCentre290Reporter}from '../screens/CihCallCentre290Reporter'
+import {HISTORICAL_RESOURCE286_FIXTURE} from '../data/cih-historical-resource286-contract'
+import {enableHistoricalResource286} from '../data/cih-historical-resource286-source'
+import {CihHistoricalResource286Reporter} from '../screens/CihHistoricalResource286Reporter'
+import {enableNhvsuc132Paper} from '../data/cih-nhvsuc132-paper'
+import {CihNhvsuc132Paper,CihNhvsuc132PaperReporter} from '../screens/CihNhvsuc132Paper'
+import {NHVSUC132_FIXTURES} from '../data/cih-nhvsuc132-contract'
+import {nhvsuc132,enableNhvsuc132} from '../data/cih-nhvsuc132-source'
+import {CihNhvsuc132,CihNhvsuc132Reporter} from '../screens/CihNhvsuc132'
+import {ADMIN110_FIXTURES} from '../data/cih-admin110-contract'
+import {enableAdmin110,isAdmin110,openAdmin110Task} from '../data/cih-admin110-source'
+import {CihAdmin110Reporter,CihAdmin110Documents,CihAdmin110EmailMarker} from '../screens/CihAdmin110'
+import {OVERVIEW615_FIXTURES} from '../data/cih-overview615-contract'
+import {enableOverview615} from '../data/cih-overview615-source'
+import {CihOverview615,CihOverview615Reporter} from '../screens/CihOverview615'
+import {enableFamily2020} from '../data/cih-covid2020-family-source'
+import {CihCovid2020FamilyReporter} from '../screens/CihCovid2020FamilyReporter'
+import {enablePostCovid222Demographic} from '../data/cih-postcovid222-demographic'
+import {CihPostCovid222DemographicReporter} from '../screens/CihPostCovid222DemographicReporter'
+import {datedNhvcDefinition} from '../data/cih-nhvc-dated-contract'
+import {CihNhvcDatedOrders} from '../screens/CihNhvcDatedOrders'
+import {CHEAT265_RESIDUAL_FIXTURES} from '../data/cih-cheatsites265-residual-contract'
+import {enableCheat265Residual} from '../data/cih-cheatsites265-residual-source'
+import {enableSnippet182} from '../data/cih-snippet182-source'
+import {CihSnippet182Source} from '../screens/CihSnippet182Source'
+import {TB_CURRENT_CONSENT_PAPER_FIXTURE} from '../data/cih-tb-current-consent-paper-contract'
+import {seedTbCurrentConsentPaper} from '../data/cih-tb-current-consent-paper'
+import {CihTbCurrentConsentPaperBridge} from '../screens/CihTbCurrentConsentPaperBridge'
+import {CihPostpartumOriginsReporter} from '../screens/CihPostpartumOriginsReporter'
+import {enablePostpartumOrigins,isPostpartumOrigin,postpartumOriginOutcomes,postpartumOrigins} from '../data/cih-postpartum-origins'
+import {POSTPARTUM_ORIGIN_FIXTURES} from '../data/cih-postpartum-origins-contract'
+import {CihNhvcExposureOrders} from '../screens/CihNhvcExposureOrders'
+import {TB_CURRENT_FOLLOWUP_FIXTURE} from '../data/cih-tb-current-followup-contract'
+import {CihTbCurrentFollowupBridge} from '../screens/CihTbCurrentFollowupBridge'
+import {enablePerinatalContinuity,isPerinatalContinuity} from '../data/cih-perinatal-continuity'
+import {CihPerinatalContinuityReporter,CihPerinatalContinuityPanel} from '../screens/CihPerinatalContinuity'
+import {TB_CURRENT_ADDITIONAL_LETTER_FIXTURE} from '../data/cih-tb-current-additional-letters-contract'
+import {CHEAT265_FINAL_FIXTURES} from '../data/cih-cheatsites265-final-contract'
+import {enableCheat265Final} from '../data/cih-cheatsites265-final-source'
+import {TB_CURRENT_DEMOGRAPHIC_FIXTURE} from '../data/cih-tb-current-demographics-contract'
+import {enableTbCurrentDemographics} from '../data/cih-tb-current-demographics'
+import {CihTbCurrentDemographicBridge} from '../screens/CihTbCurrentDemographicBridge'
+import {NHVC119_FIXTURES} from '../data/cih-nhvc119-contract'
+import {nhvc119,enableNhvc119} from '../data/cih-nhvc119-source'
+import {CihNhvc119Reporter} from '../screens/CihNhvc119Windows'
+import {enablePostpartumDocumentation} from '../data/cih-postpartum-documentation'
+import {CihPostpartumDocumentationReporter} from '../screens/CihPostpartumDocumentationReporter'
+import {TB_CURRENT_DOT_FIXTURE} from '../data/cih-tb-current-dot-contract'
+import {seedColon251Complement} from '../data/cih-programme251-colon-complements-source'
+import {enableMinimumHccUnknown} from '../data/cih-minimum-hcc-unknown'
+import {MINIMUM_HCC_UNKNOWN_FIXTURE,MINIMUM_HCC_UNKNOWN_DATE} from '../data/cih-minimum-hcc-unknown-contract'
+import {enablePostpartumBooking} from '../data/cih-postpartum-booking'
+import {CihPostpartumBookingReporter} from '../screens/CihPostpartumBookingReporter'
+import {TB_CURRENT_NON_TB_FIXTURE} from '../data/cih-tb-current-nontb-contract'
+import {CHEAT265_NURSE_FIXTURE} from '../data/cih-cheatsites265-nurse-contract'
+import {enableCheat265Nurse} from '../data/cih-cheatsites265-nurse-source'
+import {enableRoleLocatorSource} from '../data/cih-account-role-locator'
+import {ROLE_LOCATOR_FIXTURE} from '../data/cih-account-role-locator-contract'
+import {TB_CURRENT_COMM_FIXTURES,TB_CURRENT_TEMPORARY_FIXTURE} from '../data/cih-tb-current-communication-contract'
+import {CHEAT265_REFERRAL_FIXTURES} from '../data/cih-cheatsites265-referral-contract'
+import {cheat265Referral,enableCheat265Referral} from '../data/cih-cheatsites265-referral-source'
+import {CihCheat265ReferralReporter} from '../screens/CihCheatsites265Referral'
+import {enableE2e267} from '../data/cih-e2e267-source'
+import {CihE2e267Reporter} from '../screens/CihE2e267Tools'
+import {CHEAT265_PGSCAN_FIXTURE} from '../data/cih-cheatsites265-pgscan-contract'
+import {enableCheat265PgScan} from '../data/cih-cheatsites265-pgscan-source'
+import {CONSISTENT269_FIXTURE} from '../data/cih-consistent269-contract'
+import {enableConsistent269} from '../data/cih-consistent269-source'
+import {CihConsistent269Reporter} from '../screens/CihConsistent269Reporter'
+import {CHEAT265_REDIRECT_FIXTURES} from '../data/cih-cheatsites265-redirect-contract'
+import {enableCheat265Redirect} from '../data/cih-cheatsites265-redirect-source'
+import '../screens/CihCheatsites265Redirect'
+import {CHEAT265_URGENT_FIXTURES} from '../data/cih-cheatsites265-urgent-contract'
+import {enableCheat265Urgent} from '../data/cih-cheatsites265-urgent-source'
+import {CHEAT265_GAT_FIXTURE} from '../data/cih-cheatsites265-gat-contract'
+import {enableCheat265Gat} from '../data/cih-cheatsites265-gat-source'
+import {enablePanel268} from '../data/cih-historical-panel268'
+import {CihHfc251LtmReporter} from '../screens/CihHfc251Ltm'
+import {MHSU266_FIXTURES} from '../data/cih-mhsu266-contract'
+import {enableMhsu266,isMhsu266} from '../data/cih-mhsu266-source'
+import {CihMhsu266Reporter} from '../screens/CihMhsu266Reporter'
+import {enableImaging262} from '../data/cih-imaging262-source'
+import {CihImaging262Reporter} from '../screens/CihImaging262Source'
+import {CHEAT265_ASSIGN_FIXTURES} from '../data/cih-cheatsites265-contract'
+import {enableCheat265} from '../data/cih-cheatsites265-source'
+import {CihCheatsites265Reporter} from '../screens/CihCheatsites265'
+import {HFC251_FAMILY_FIXTURE,HFC251_FAMILY_EXAMPLES} from '../data/cih-programme251-hfc-family-contract'
+import {CihHfc251FamilyReporter} from '../screens/CihHfc251Family'
+import {CihHfc251SnapshotReporter} from '../screens/CihHfc251Snapshot'
+import {enablePostCovid261Reports} from '../data/cih-postcovid261-reports'
+import {CihPostCovid261Reporter} from '../screens/CihPostCovid261Reports'
+import {MAR264_FIXTURES} from '../data/cih-mar264-contract'
+import {enableMar264} from '../data/cih-mar264-source'
+import {CihMar264Reporter} from '../screens/CihMar264Reporter'
+import {CihHfc251LetterReporter} from '../screens/CihHfc251Letter'
+import {isHfc251Letter,seedHfc251Letter} from '../data/cih-programme251-hfc-letter-source'
+import {enableCtaFinal} from '../data/cih-cta-final-source'
+import {CihCtaFinalReporter} from '../screens/CihCtaFinalSource'
+import {enableRxLtm263Life} from '../data/cih-rx-ltm263-lifecycle'
+import {OFFICE82_FIXTURE} from '../data/cih-office82-medication-condition-contract'
+import {initializeOffice82} from '../data/cih-office82-medication-condition'
+import {enableRxLtm263} from '../data/cih-rx-ltm263-source'
+import {SRSP259_FIXTURE,SRSP259_UNKNOWN_FIXTURE} from '../data/cih-srsp259-contract'
+import {enableSrsp259} from '../data/cih-srsp259-source'
+import {enableTb2017RxChange} from '../data/cih-tb2017-rx-change'
+import {TB2024_RX_CHANGE_FIXTURE} from '../data/cih-tb2024-rx-change-contract'
+import {TB2017_RX_CHANGE_FIXTURE} from '../data/cih-tb2017-rx-change-contract'
+import {enableHarbourFax,isHarbourFax} from '../data/cih-harbour-fax-source'
+import {CihHarbourFaxReporter} from '../screens/CihHarbourFaxWindows'
+import {enableHarbourRefill} from '../data/cih-harbour-refill-source'
+import {CihHarbourRefillReporter} from '../screens/CihHarbourRefillReporter'
+import {enableHarbourRoi} from '../data/cih-harbour-roi-source'
+import {CihHarbourRoiReporter} from '../screens/CihHarbourRoiWindows'
+import {enableHarbourCoding} from '../data/cih-harbour-coding-source'
+import {CihHarbourCodingReporter} from '../screens/CihHarbourCodingReporter'
+import {enableHarbourWcb} from '../data/cih-harbour-wcb-source'
+import {CihHarbourWcbReporter} from '../screens/CihHarbourWcbReporter'
+import {enableHarbourIcbc} from '../data/cih-harbour-icbc-source'
+import {CihHarbourIcbcReporter} from '../screens/CihHarbourIcbcReporter'
+import {enableHarbourFinance} from '../data/cih-harbour-finance-source'
+import {CihHarbourFinanceReporter} from '../screens/CihHarbourFinanceReporter'
+import {enableHarbourNoCharge} from '../data/cih-harbour-nocharge-source'
+import {HARBOUR_NOCHARGE_FIXTURE} from '../data/cih-harbour-nocharge-contract'
+import {CihHarbourNoChargeReporter} from '../screens/CihHarbourNoChargeReporter'
+import {enableHarbourNoShow} from '../data/cih-harbour-noshow-source'
+import {CihHarbourNoShowReporter} from '../screens/CihHarbourNoShowReporter'
+import {enableHarbourConnection} from '../data/cih-harbour-connection-source'
+import {CihHarbourConnectionReporter} from '../screens/CihHarbourConnectionReporter'
+import {enableHarbourClinical} from '../data/cih-harbour-clinical-source'
+import {CihHarbourClinicalReporter} from '../screens/CihHarbourClinicalReporter'
+import {enableHarbourOrder} from '../data/cih-harbour-order-source'
+import {HARBOUR_ORDER_FIXTURES} from '../data/cih-harbour-order-contract'
+import {CihHarbourOrderReporter} from '../screens/CihHarbourOrderWindows'
+import {enableHarbourTask} from '../data/cih-harbour-task-source'
+import {CihHarbourTaskReporter} from '../screens/CihHarbourTaskReporter'
+import {enableHarbourScheduling} from '../data/cih-harbour-scheduling-source'
+import {HARBOUR_SCHEDULING_FIXTURES} from '../data/cih-harbour-contract'
+import {CihHarbourBookingReporter} from '../screens/CihHarbourBookingReporter'
+import {enableHistoricalDaybook} from '../data/cih-historical-daybook-source'
+import {HISTORICAL_DAYBOOK_FIXTURE,HISTORICAL_PREPARE_FIXTURE,HISTORICAL_DAYBOOK_DATE,HISTORICAL_DAYBOOK_PROVIDER} from '../data/cih-historical-daybook-contract'
+import {CihHistoricalDaybookReporter} from '../screens/CihHistoricalDaybookReporter'
+import {enableHistoricalInvoiceExtras} from '../data/cih-historical-invoice-extras-source'
+import '../screens/CihCurrentMarCreationWindows'
+import '../screens/CihMaternity257LabWindows'
+import {enableLeadershipShifts} from '../data/cih-leadership-shifts-source'
+import {LEADERSHIP_ORDER_FIXTURE,LEADERSHIP_ORDER_CHART} from '../data/cih-leadership-order-contract'
+import {enableLeadershipOrder,leadershipOrderTaskTarget} from '../data/cih-leadership-order-source'
+import {enableCurrentMarCreation} from '../data/cih-current-mar-creation'
+import {enableLeadershipBacklog} from '../data/cih-leadership-backlog-source'
+import {enableLeadershipWorkspace} from '../data/cih-leadership-workspace-source'
+import {enableMaternity257} from '../data/cih-maternity257-source'
+import {MATERNITY257_FIXTURES} from '../data/cih-maternity257-contract'
+import {CihMaternity257Reporter} from '../screens/CihMaternity257Reporter'
+import {enableLeadershipNotifications,recordLeadershipReminderPopup} from '../data/cih-leadership-notification-source'
+import {CLERICAL_CARETEAM_FIXTURE} from '../data/cih-clerical-careteam-contract'
+import {enableClericalCareTeam} from '../data/cih-clerical-careteam-source'
+import {enableTb2017Communication} from '../data/cih-tb2017-communication'
+import {TB2017_COMM_FIXTURES} from '../data/cih-tb2017-communication-contract'
+import {enableTb2017CdHub} from '../data/cih-tb2017-cdhub'
+import {HISTORICAL_INVOICE_FIXTURES} from '../data/cih-historical-invoice-contract'
+import {enableHistoricalInvoice} from '../data/cih-historical-invoice-source'
+import {CihHistoricalInvoiceReporter} from '../screens/CihHistoricalInvoiceReporter'
+import {enableTb2017Dot} from '../data/cih-tb2017-dot'
+import {TB2017_DOT_FIXTURES} from '../data/cih-tb2017-dot-contract'
+import {CLERICAL_VISIT_FIXTURE} from '../data/cih-clerical-visit-recall-contract'
+import {seedClericalVisitRecall,recordClericalVisitPopup} from '../data/cih-clerical-visit-recall-source'
+import {enableTeladoc256} from '../data/cih-teladoc256-source'
+import {TELADOC256_FIXTURES} from '../data/cih-teladoc256-contract'
+import {CihTeladoc256AccountsReporter} from '../screens/CihTeladoc256Accounts'
+import {CihTeladoc256Reporter} from '../screens/CihTeladoc256'
+import {enableBilling252Admin} from '../data/cih-billing252-admin-source'
+import {CihBilling252AdminReporter} from '../screens/CihBilling252Admin'
+import {enableTb2017SideEffects} from '../data/cih-tb2017-side-effects'
+import {TB2017_SIDE_EFFECT_FIXTURES} from '../data/cih-tb2017-side-effects-contract'
+import {seedRoot40ConditionParent} from '../data/cih-root40-condition-papers'
+import {enableSrh253} from '../data/cih-srh253-source'
+import {SRH253_FIXTURES} from '../data/cih-srh253-contract'
+import {clericalHuddle,seedClericalHuddle} from '../data/cih-clerical-huddle-source'
+import {HUDDLE_FIXTURE} from '../data/cih-clerical-huddle-contract'
+import {enableBilling252Review} from '../data/cih-billing252-review-source'
+import {CihBilling252ReviewReporter} from '../screens/CihBilling252Review'
+import {IPT_MOIS_FIXTURES} from '../data/cih-ipt-contract'
+import {seedIptMois} from '../data/cih-ipt-source'
+import {CihIptSourceReporter} from '../screens/CihIptSourceWindows'
+import {seedClericalTransfer,CLERICAL_TRANSFER_FIXTURE} from '../data/cih-clerical-transfer-source'
+import {enableBilling252,billing252} from '../data/cih-billing252-source'
+import {BILLING252_FIXTURES} from '../data/cih-billing252-contract'
+import {CihBilling252Reporter} from '../screens/CihBilling252Source'
+import {enableTb2017Treatment} from '../data/cih-tb2017-treatment'
+import {TB2024_TREATMENT_FIXTURES} from '../data/cih-tb2024-treatment-contract'
+import {tbCurrentTreatmentNotice} from '../data/cih-tb2024-treatment-notice'
+import {TB2017_TREATMENT_FIXTURES} from '../data/cih-tb2017-treatment-contract'
+import {enableTb2017MedicationChange,TB2017_MED_CHANGE_FIXTURE} from '../data/cih-tb2017-medication-change'
+import {seedClericalPap} from '../data/cih-clerical-pap-source'
+import {CihClericalChainReporter} from '../screens/CihClericalChainReporter'
+import {CLERICAL_ATTACH_FIXTURE,CLERICAL_PAP_FIXTURE} from '../data/cih-clerical-chain-contract'
+import {seedClericalAttachSource} from '../data/cih-clerical-attachment-source'
+import {enableProgramme251Followup} from '../data/cih-programme251-followup-source'
+import {CihProgramme251FollowupReporter} from '../screens/CihProgramme251Followup'
+import {enableCtbFinal} from '../data/cih-ctb-final-source'
+import {CTB_FINAL_FIXTURES} from '../data/cih-ctb-final-contract'
+import {CihCtbFinalReporter} from '../screens/CihCtbFinalSource'
+import {CihProgramme251PathReporter} from '../screens/CihProgramme251PathConsult'
+import {isPath251} from '../data/cih-programme251-path-source'
+import {enableProgramme251} from '../data/cih-programme251-source'
+import {PROGRAMME251_FIXTURES} from '../data/cih-programme251-contract'
+import {CihProgramme251Reporter} from '../screens/CihProgramme251Source'
+import {TB2017_FIXTURES,enableTb2017Source} from '../data/cih-tb2017-source'
+import {CihTb2017DueLetterReporter} from '../screens/CihTb2017DueLetter'
+import {enableSummaryRefresh} from '../data/cih-summary-refresh-source'
+import {CihRoot40HandoffPanel} from '../screens/CihRoot40HandoffPanel'
+import {enableCurrentMarSource,CURRENT_MAR_FIXTURES} from '../data/cih-current-mar-source'
+import {ROOT40_TB_FIXTURE,ROOT40_TB_PARENT_FIXTURES,ROOT40_CCM_FIXTURES} from '../data/cih-root40-handoff-contract'
+import {enableRoot40Tb,enableRoot40Ccm,root40CcmKind} from '../data/cih-root40-handoff-source'
+import {CihPhaseI175B12RecallReporter} from '../screens/CihPhaseI175B12RecallReporter'
+import '../screens/CihPhaseI175B12RecallWindow'
+import {enablePhaseI175B12Recall} from '../data/cih-phasei175-b12-recall'
+import {PHASEI175_B12_RECALL_FIXTURE} from '../data/cih-phasei175-b12-recall-contract'
+import {CihPhaseI175PreferenceReporter} from '../screens/CihPhaseI175PreferenceReporter'
+import '../screens/CihPhaseI175PreferenceReminder'
+import {enablePhaseI175Preferences} from '../data/cih-phasei175-preferences'
+import {CihPhaseI175AefiReporter} from '../screens/CihPhaseI175AefiReporter'
+import {enablePhaseI175Aefi,isPhaseI175Aefi} from '../data/cih-phasei175-aefi'
+import {PHASEI175_AEFI_FIXTURES} from '../data/cih-phasei175-aefi-contract'
+import {CihPhaseI175AdminReporter} from '../screens/CihPhaseI175AdminReporter'
+import {enablePhaseI175Admin} from '../data/cih-phasei175-admin'
+import {PHASEI175_ADMIN_FIXTURES} from '../data/cih-phasei175-admin-contract'
+import {CihPhaseI175ReactionReporter} from '../screens/CihPhaseI175ReactionReporter'
+import {enablePhaseI175Reactions} from '../data/cih-phasei175-reactions'
+import {CihPhaseI175MeasureReporter} from '../screens/CihPhaseI175MeasureReporter'
+import '../screens/CihPhaseI175HtnPreview'
+import {enablePhaseI175Measures} from '../data/cih-phasei175-measures'
+import {PHASEI175_MEASURE_FIXTURE} from '../data/cih-phasei175-measure-contract'
+import {CihPhaseI175Reporter} from '../screens/CihPhaseI175Reporter'
+import {enablePhaseI175Mar,PHASEI175_MAR_FIXTURES} from '../data/cih-phasei175-mar'
+import {enablePhaseI175Notes,isPhaseI175Note} from '../data/cih-phasei175-notes'
+import {PHASEI175_NOTE_FIXTURES} from '../data/cih-phasei175-note-contract'
+import {CihHccLocalSubmitReporter} from '../screens/CihHccLocalSubmitReporter'
+import {enableHccLocalSubmit} from '../data/cih-hcc-local-submit'
+import {HCC_LOCAL_SUBMIT_FIXTURE} from '../data/cih-hcc-local-submit-contract'
+import {enablePhaseI175} from '../data/cih-phasei175-source'
+import {PHASEI175_FIXTURES,PHASEI175_SCHEDULE_CHART} from '../data/cih-phasei175-contract'
+import {CihPhaseI175SharingReporter} from '../screens/CihPhaseI175SharingReporter'
+import {enablePhaseI175Sharing} from '../data/cih-phasei175-sharing'
+import {CihCurrentAefiReturnReporter} from '../screens/CihCurrentAefiReturnReporter'
+import {CihMha2023CapturedReporter} from '../screens/CihMha2023CapturedReporter'
+import {CihCapturedPreferenceVariantReporter} from '../screens/CihCapturedPreferenceVariantReporter'
+import {enableCapturedPreferenceVariant} from '../data/cih-captured-preference-variants'
+import {enableMha2023Captured} from '../data/cih-mha2023-captured-source'
+import {enableCurrentAefiReturn,openCurrentAefiReturn} from '../data/cih-current-aefi-return'
+import {CURRENT_AEFI_RETURN_FIXTURE} from '../data/cih-current-aefi-return-contract'
+import {CihCurrentImmunizationTaskReporter} from '../screens/CihCurrentImmunizationTaskReporter'
+import {enableCurrentImmunizationTasks} from '../data/cih-current-immunization-tasks'
+import {CihPhaseI175OrderReporter} from '../screens/CihPhaseI175OrderReporter'
+import {enablePhaseI175Orders} from '../data/cih-phasei175-orders'
+import {PHASEI175_ORDER_FIXTURES} from '../data/cih-phasei175-order-contract'
+import {CihPhaseI175MessageReporter} from '../screens/CihPhaseI175MessageReporter'
+import {enablePhaseI175Message,phaseI175MessageProfile,phaseI175MessageOrigin,recordPhaseI175MessageOpen} from '../data/cih-phasei175-message'
+import {CihPhaseI175JointReporter} from '../screens/CihPhaseI175JointReporter'
+import {enablePhaseI175Joint} from '../data/cih-phasei175-joint'
+import {CihHistoricalJoReporter} from '../screens/CihHistoricalJoReporter'
+import {enableMhaLeaveSource} from '../data/cih-mha-leave-source'
+import {ORG_CONVERSION_FIXTURE} from '../data/cih-org-conversion-contract'
+import {enableOrgConversion} from '../data/cih-org-conversion-source'
+import {CihOrgConversionSource} from '../screens/CihOrgConversionSource'
+import '../screens/CihPnrSourceForm'
+import {enablePnrSource,PNR_SOURCE_FIXTURE} from '../data/cih-pnr-source'
+import {CihCollateralSourceReporter} from '../screens/CihCollateralSourceReporter'
+import {COLLATERAL_SOURCE_FIXTURE,enableCollateralSource,collateralSourceOutcomes} from '../data/cih-collateral-source'
+import {enableAai2014Complement,AAI2014_FIXTURES} from '../data/cih-aai2014-complements'
+import {TOPS_FIXTURES} from '../data/cih-tops-contract'
+import {enableTopsSource} from '../data/cih-tops-source'
+import {CihTopsReporter} from '../screens/CihTopsSource'
+import {NHVC_SOP_FIXTURES,enableNhvcSopSource} from '../data/cih-nhvc-sop-source'
+import {addSections,updateSection} from '../data/summarySettings'
+import {CihRenalSourceReportReporter} from '../screens/CihRenalSourceReportReporter'
+import {SOURCE_MEASURE_NAV_FIXTURES} from '../data/cih-measures70457124-navigation-contract'
+import {seedSourceMeasureNavigation} from '../data/cih-measures-70457124-navigation'
+import {SourceMoca247RuntimeContext,CihSourceMoca247Reporter} from '../screens/CihSourceMoca247'
+import {CihSourceMeasureNavigationReporter} from '../screens/CihSourceMeasureNavigation247'
+import {SOURCE_MEASURES_FIXTURE} from '../data/cih-measures-70457124-contract'
+import {seedMeasures70457124} from '../data/cih-measures-70457124-source'
+import {CihMeasures70457124Reporter} from '../screens/CihMeasures70457124Reporter'
+import {seedCprpSource} from '../data/cih-cprp-source'
+import {CPRP_FIXTURES} from '../data/cih-cprp-source-contract'
+import {CihCprpSourceReporter} from '../screens/CihCprpSourceReporter'
+import {SCP2017_FIXTURE} from '../data/cih-scp2017-contract'
+import {enableSourceBehaviour,sourceBehaviour} from '../data/cih-source-behaviour'
+import {SOURCE_BEHAVIOUR_FIXTURES} from '../data/cih-source-behaviour-contract'
+import {CihSourceBehaviourReporter} from '../screens/CihSourceBehaviour'
+import {seedKidneySource} from '../data/cih-kidney-source'
+import {KIDNEY_FIXTURES} from '../data/cih-kidney-source-contract'
+import {CihKidneySourceReporter} from '../screens/CihKidneySource'
+import {enableMergePractice} from '../data/cih-merge-practice-source'
+import {MERGE_PRACTICE_FIXTURE} from '../data/cih-merge-practice-contract'
+import {CihMergePracticeBridge} from '../screens/CihMergePracticeBridge'
+import {HISTORICAL_RECALL_FIXTURES} from '../data/cih-historical-recall-contract'
+import {historicalRecall2013} from '../data/cih-historical-recalls'
+import {HISTORICAL_MAR_COMPLEMENT_FIXTURES} from '../data/cih-historical-mar-contract'
+import {historicalMarComplements} from '../data/cih-historical-mar-complements'
+import {seedWellnessPaperFiles} from '../data/cih-wellness-paper-source'
+import {WellnessPaperRuntimeContext,CihWellnessPaperReporter} from '../screens/CihWellnessPaperWindows'
+import {enableWellnessSource} from '../data/cih-wellness-source'
+import {WELLNESS_FIXTURES} from '../data/cih-wellness-contract'
+import {CihWellnessSourceReporter} from '../screens/CihWellnessSourceReporter'
+import {aefiManagerProfile} from '../data/cih-aefi-manager-outgoing'
+import {CihAefiManagerBridge} from '../screens/CihAefiManagerOutgoing'
+import {enableSourceFaxMoisFollowup,SOURCE_FAX_MOIS_FIXTURES} from '../data/cih-sendfax-mois-followup'
+import {CihSendfaxMoisFollowupReporter} from '../screens/CihSendfaxMoisFollowupReporter'
+import {enablePerinatalNpConnection} from '../data/cih-perinatal-connection-source'
+import {CihPerinatalConnectionReporter} from '../screens/CihPerinatalConnectionSource'
+import {enableCdxSource,cdxQualitySource} from '../data/cih-cdx-quality-source'
+import {CihCdxQualityReporter,CihCdxInbound,CihCdxNavigator,CihCdxDocument,CihCdxWorkspace} from '../screens/CihCdxQualitySource'
+import {configureCiiOoj} from '../data/cih-cii-ooj-source'
+import {CihCiiOojBridge} from '../screens/CihCiiOojSource'
+import {configureCiiPcpSource} from '../data/cih-cii-pcp-source'
+import {CihCiiPcpSourceBridge,CihCiiPcpSavedDocuments} from '../screens/CihCiiPcpSourceWindows'
+import {seedPhaseIILegacyAliases} from '../data/cih-phaseii-legacy-demographic'
+import {seedIntake157Plan} from '../data/cih-intake157-plan'
+import {CihIntake157PlanReporter} from '../screens/CihIntake157PlanReporter'
+import {seedCareContactRoi} from '../data/cih-care-contact-roi'
+import {CihCareContactRoiReporter} from '../screens/CihCareContactRoiReporter'
+import {mhkStructuralShortcut} from './cih-mhk-shortcut'
+import {censusInitialEncounterSession,recordCensusEncounterSession} from '../data/cih-census-encounters'
+import {TB_COMPLEMENT_FIXTURES,enableTbScreeningComplement} from '../data/cih-tb-screening-complements'
+import {CihTbScreeningComplementBridge} from '../screens/CihTbScreeningComplementBridge'
+import {aefiAnalystProfile} from '../data/cih-aefi-analyst-handoff'
+import {CihAefiAnalystBridge} from '../screens/CihAefiAnalystBridge'
+import {renewal2016Profile} from '../data/cih-renewal2016-source'
+import {aefiHistoricalDetailsProfile} from '../data/cih-aefi-historical-details'
+import {CihAefiHistoricalDetailsBridge} from '../screens/CihAefiHistoricalDetailsBridge'
+import {CihArchivedLabListReporter} from '../screens/CihArchivedLabListSurface'
+import {birth2014Profile} from '../data/cih-birth2014-source'
+import {CihBirth2014Bridge,CihBirth2014Conditions} from '../screens/CihBirth2014Windows'
+import {POSTCOVID_FIXTURES} from '../data/cih-postcovid-contract'
+import {seedPostCovidSource,disablePostCovidSource,isPostCovidSource} from '../data/cih-postcovid-source'
+import {CihPostCovidSourceReporter} from '../screens/CihPostCovidSourceReporter'
+import {CihPostCovidDocumentsPanel} from '../screens/CihPostCovidSourceWindows'
+import {CIH_ARCHIVED_LAB_FIXTURES} from '../data/cih-archived-labs-contract'
+import {seedCihArchivedLabs} from '../data/cih-archived-labs'
+import {CihArchivedLabReporter} from '../screens/CihArchivedLabExchange'
+import {CihNhvcAssessmentOrders} from '../screens/CihNhvcAssessmentOrders'
+import {enableCihPhaseIICompositions} from '../data/cih-phaseii-compositions'
+import {enableTbRecommendationSource,disableTbRecommendationSource,TB_CURRENT_CONSULT_FIXTURE,cihTbRecommendations,tbRecommendationOutcomes,type TbRecommendationScenario} from '../data/cih-tb-recommendation-followups'
+import {CihNhvcWelcomeSource} from '../screens/CihNhvcWelcomeSource'
+import {seedCihCcmExistingElectronicConsent} from '../data/cih-ccm-consent-source'
+import {CihCovidRegistrationStation} from '../screens/CihCovidRegistrationStation'
+import {seedCovidStation,STATION_PROVIDER,STATION_OFFSET} from '../data/cih-covid-station'
+import {seedCihCtbRouting} from '../data/cih-ccm-ctb-routing-source'
+import type {CihCtbRouteValue} from '../data/cih-ccm-ctb-routing-contract'
+import {enableMhkScheduling,mhkScheduling,mhkSchedulingSnapshot,type MhkSchedulingCase} from '../data/cih-mhk-scheduling'
+import {seedCihCcmExistingService} from '../data/cih-ccm-service-source'
+import {enableCihMhsu2017} from '../data/cih-mhsu-2017-source'
+import {seedCihCcmReceivedPcr} from '../data/cih-ccm-measure-source'
+import {seedAefiRecommendationReturn,aefiReturnEnabled,aefiReturnOutcomes} from '../data/cih-aefi-recommendation-return'
+import {sourceFax,sourceFaxOutcomes,enableSourceFax,type SourceFaxRole} from '../data/cih-sendfax-source'
+import {seedCihCcmSiblingHistory} from '../data/cih-ccm-sibling-source'
+import {enableMhkSource,type MhkSourceScenario} from '../data/cih-mhk-source'
+import {enablePrenatalDraftF4} from '../data/cih-prenatal-draft-f4'
+import {CihPerinatalDraftF4Source} from '../screens/CihPerinatalDraftF4'
+import {CihSeasonalMar2014} from '../screens/CihSeasonalMar2014'
+import {resetSeasonalMar} from '../data/cih-seasonal-mar-source'
+import {CihPhoneAlertSource} from '../screens/CihPhoneAlertSource'
+import {CIH_PROGRAMME_FIXTURES,seedCihProgramme} from '../data/cih-programme-source'
+import {enableCare52,isCare52} from '../data/cih-careplan52-source'
+import {enableIcyOpsReports} from '../data/cih-icy-operational-reports'
+import {CihProgrammeSourceReporter} from '../screens/CihProgrammeSourceReporter'
+import {seedCovidProcedure,type CovidProcedureKind} from '../data/cih-vaccination-procedures'
+import {CihVaccinationProcedureTools} from '../screens/CihVaccinationProcedures'
+import {enableTbCurrentInitial,isTbCurrentInitial} from '../data/cih-tb-current-initial'
+import {CihTbCurrentInitialConditions} from '../screens/CihTbCurrentInitialConditions'
+import {seedTbContactSource} from '../data/cih-tb-contact-tracing'
+import {CihTbIndexConditions} from '../screens/CihTbIndexConditions'
+import {enableClericalPhaseTwo} from '../data/cih-clerical-phase-two'
+import {enableCihIptNotificationSource} from '../data/cih-ipt-notification-source'
+import {CihIptNotificationReporter} from '../screens/CihIptNotificationSource'
+import {enableNhvcResultsSource,type NhvcResultCase} from '../data/cih-nhvc-results-source'
+import {seedBpmhComplement,clearBpmhComplement,type BpmhComplementKind} from '../data/cih-nhvc-bpmh-complements'
+import {seedNhvcBpmh} from '../data/cih-nhvc-bpmh'
+import {CihNhvcBpmhTools} from '../screens/CihNhvcBpmh'
+import {enableInactivationSource,type InactivationCase} from '../data/cih-inactivation-source'
+import {seedNhvcGuide,type NhvcGuideKind} from '../data/cih-nhvc-guides'
+import {CihNhvcGuideTools} from '../screens/CihNhvcGuideTools'
+import {seedCihRcdRetain} from '../data/cih-rcd-source-forms'
+import {seedTbAdherence} from '../data/cih-tb-adherence'
+import {enablePrenatalVc} from '../data/cih-prenatal-vc'
+import {CihPrenatalVcSource} from '../screens/CihPrenatalVc'
+import {CihPowerChartCarePlanReporter} from '../screens/CihPowerChartCarePlanSource'
+import {enableCihPowerChartCarePlanSource} from '../data/cih-powerchart-careplan-source'
+import '../screens/CihCdxTeamSource'
+import {enableCihCdxTeamSource} from '../data/cih-cdx-team-source'
+import {seedCovidClinic} from '../data/cih-vaccination-clinic'
+import {seedCovidHimRecords} from '../data/cih-vaccination-waitlist'
+import {CihVaccinationClinic} from '../screens/CihVaccinationClinic'
+import {CihVaccinationWaitlist} from '../screens/CihVaccinationWaitlist'
+import {CihWdnyDocumentsPanel} from '../screens/CihWdnyWindows'
+import {enableWdnySource,isWdnyChart,wdnySource,wdnySnapshot,wdnyShortcut} from '../data/cih-wdny-source'
+import {configureCihCcmSource,type CihCcmKind} from '../data/cih-ccm-source'
+import {seedCihHim,cihHim} from '../data/cih-him-rcd'
+import {CihCppConfigurationReport} from '../data/cih-cpp-configuration'
+import {CihWebformSourceFolder} from '../screens/CihWebformSourceFolder'
+import {CihPrenatalSourceBridge} from '../screens/CihArchivedPrenatalForm'
+import {CihAntenatalDocuments} from '../screens/CihAntenatalSource'
+import {CihAntenatalRasterDocuments} from '../screens/CihAntenatalRaster'
+import {seedCensusScanning} from '../data/cih-census-scanning'
+import {CihStiAttachmentDialog} from '../screens/CihStiForms'
+import {seedCihRcdSource} from '../data/cih-rcd-source'
+import {CihRcdSourceReporter} from '../screens/CihRcdSourceWindows'
+import {seedCihCommunication} from '../data/cih-additional-source-followups';
+import {configureCihStiCovid,type CihStiCovidKind} from '../data/cih-sti-covid-source'
+import {seedCensusClosure} from '../data/cih-census-closure'
+import {seedCensusEncounter} from '../data/cih-census-encounters'
+import {seedCihDocumentationCensus} from '../data/cih-documentation-census'
+import {CihAccessReasonAlerts} from '../screens/CihDocumentationCensus'
+import {enableCihDeterminantsSource} from '../data/cihDeterminantsSource'
+import {enableCihCoreDataset} from '../data/cih-core-datasets'
+import {cihCppSourceProfile,cihCppConfiguration} from '../data/cih-cpp-source'
+import {sourceTemplateProfile} from '../data/cih-template-media'
+import {dragTemplateMedia} from './template-media-input'
+import {levelsetStore} from '../data/cih-level-set'
+import '../screens/CihLevelsetWorksheet'
+import {CihAai2014Folder} from '../screens/CihAai2014'
+import {enableHistoricalClinical} from '../data/cihHistoricalClinicalContrasts'
+import {CihOrganizations2014Folder} from '../screens/CihOrganizations2014'
+import {resetCihOrganizations2014} from '../data/cihOrganizations2014'
+import {historicalAefiProfile} from '../data/cih-historical-immunization'
+import {CihHistoricalWaiting,CihHistoricalAlerts} from '../screens/CihHistoricalAdmin'
+import {cihHistoricalOcrSeed} from '../data/cih-historical-ocr'
+import {seedCihMultiReportSource} from '../data/cih-multi-report-source'
+import {seedCihNarrative2014} from '../data/cihNarrative2014'
+import {cihPreferenceStandardProfile} from '../data/cih-preference-source'
+import {seedCihQuickEntrySource} from '../data/cih-quick-entry-source'
+import {stopCihSavedReminder} from '../data/cih-saved-reminders'
+import {seedCihWrongNotes} from '../data/cihWrongNotes'
+import { cihOrderWorkflowProfile } from '../data/cih-order-workflow'
+import { enableCihFallsSource } from '../data/cih-source-measure-panels'
+import '../screens/CihLabRequestWindow'
+import '../screens/CihRncSerology'
+import '../screens/CihOatPapers'
+import '../screens/CihMrrSourceAudit'
+import { enableCihMrrSource } from '../data/cih-mrr-source'
+import {seedCihFullQuality,type CihQualityFamily} from '../data/cih-quality-full-source'
+import {CihFullQualityRecords} from '../screens/CihFullQualityRecords'
+import { seedCihQualityReview } from '../data/cihQualityReview'
+import { CihFamilyHistoryView } from '../screens/CihFamilyHistoryView'
+import { cihEncounterProcedureProfile } from '../data/cihEncounterMetadata'
+import '../screens/CihChrStarterDashboard'
+import '../screens/CihManualConsultWindows'
+import { seedCihManualConsultDistribution } from '../data/cihManualConsultDistribution'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MoisDesktopProvider } from '../screens/dialogKit'
 import { currentEnvironment, requestedEnvironment, setMoisEnvironment } from '../data/environment'
@@ -22,7 +543,8 @@ import {
   type CarePlanKey, type PBScaleMode, type PBTextMode, type PBTheme
 } from '../data/mois'
 import { PatientProvider } from '../data/patient-context'
-import { dueOpeningReminders } from '../data/opening-reminders'
+import { dueOpeningReminders, dueEventReminders, type OpeningReminder } from '../data/opening-reminders'
+import { stopCihSavedRecall } from '../data/cih-saved-recalls'
 import {
   DEFAULT_CHART, MOIS_TODAY, findPatient, normalizePatient,
   stepChart,
@@ -63,6 +585,22 @@ import { ClinicalReportView } from '../screens/ClinicalReportView'
 import { ClinicListView } from '../screens/ClinicListView'
 import { DayGridView } from '../screens/DayGridView'
 import { DemographicsView } from '../screens/DemographicsView'
+import { seedCihDemographics } from '../screens/cih-demographics-session'
+import { tutorialShortcut } from './keyboard-input'
+import { drawTrainingStroke } from './stroke-input'
+import { CihMoisAccessView } from '../screens/CihMoisAccessView'
+import { cihRegistrationStore, useCihRegisteredPatients } from '../data/cih-registration-session'
+import { cihFacilitySourceProfile } from '../data/cihFacilitySource'
+import { enableCihIndigenousIdentity } from '../data/cih-indigenous-identity'
+import { seedCihDentalPhoneDischarge } from '../data/cih-dental-phone-discharge'
+import { seedCihMergedForms } from '../data/cihMergedForms'
+import { seedCihAdoptionWorksheet } from '../data/cihAdoptionWorksheet'
+import { CIH_CLINICAL_PATIENTS, CIH_CLINICAL_ADDITIONAL_PATIENTS } from '../data/cih-clinical-patients'
+import { CihMoisBugReportView } from '../screens/CihMoisBugReportView'
+import { cihDocuments } from '../data/cih-document-session'
+import { CihHealthConditionsFolder } from '../screens/CihHealthConditionsFolder'
+import { CihCurrentRiskConditionsFolder } from '../screens/CihCurrentRiskConditionsFolder'
+import { CihFacilityAdmissions, seedCihFacilityAdmissions } from '../screens/cih-facility-admissions'
 import { DesignerSectionView } from '../screens/DesignerSectionView'
 import { DeterminantsView } from '../screens/DeterminantsView'
 import { EncounterWindow, type EncounterRecord } from '../screens/EncounterWindow'
@@ -97,7 +635,7 @@ import { TaskListView } from '../screens/TaskListView'
 import { UserManagementView } from '../screens/UserManagementView'
 import { WaitingListView } from '../screens/WaitingListView'
 import { WaitingListSummaryView } from '../screens/scheduler/WaitingListSummaryView'
-import { WorkspaceSummaryView } from '../screens/WorkspaceSummaryView'
+import { WorkspaceSummaryView, SourceRefreshBasketView } from '../screens/WorkspaceSummaryView'
 import { AreaWindowLayer, AreaWindowProvider, isAreaWindow } from '../screens/areaWindowRegistry'
 import { ActiveEncounterProvider } from '../screens/ActiveEncounterWindow'
 import '../screens/areaWindows.register'
@@ -109,13 +647,14 @@ import { workspaceItemCounts } from '../data/workspaceLists'
 import { setFrameNodeOpener } from './frame-nav'
 import { WorkspaceSettingsView } from '../screens/WorkspaceSettingsView'
 import { FavouriteMedicationListView } from '../screens/FavouriteMedicationListView'
-import { MOIS_CLASSIC_NO_CHART_FIXTURE, launchModeOfFixture, resolveMoisClassicFixture, type MoisClassicLaunchStart } from './manifest'
+import { MOIS_CLASSIC_NO_CHART_FIXTURE, MOIS_CLASSIC_TUTORIAL_CHART, launchModeOfFixture, resolveMoisClassicFixture, type MoisClassicLaunchStart } from './manifest'
 import { LaunchModeHost } from '../screens/LaunchModeWindows'
 import { ScreenWindowProvider, isScreenWindow, type ScreenWindow } from './screen-windows'
 import '../screens/screen-windows-register'
 import { ScreenStateProvider, mergeScreenReports, type ScreenReport, type ScreenReporter } from './screen-state'
 import { promptCurrentField, useMoisHotkeys } from './hotkeys'
 import { setFieldValue } from './field-input'
+import { anchoredControl } from './anchored-control'
 import { auditAnswerFor, currentAuditTarget, describeAuditTarget, fieldSlugOf, findControlForEntry } from './field-audit'
 import { FieldAuditLayer, type FieldAuditStep } from '../screens/FieldAuditWindows'
 import { DesktopProviderField } from '../screens/ChartBasicsWindows'
@@ -145,6 +684,8 @@ type View =
   /* 'closed': Close Window shut the sheet; the work area is empty until a
      tree node is opened again */
   | 'closed'
+  | 'cihaccess'
+  | 'cihbugreport'
   /* Administration's Prompt / Selection List, Chart Summary and Codeset
      windows (screens/AdminListsView.tsx) */
   | 'adminlist'
@@ -665,13 +1206,16 @@ function Frame({
   loadEncounterForms, encounterFormSlot,
 }: MoisClassicShellProps) {
   const start = useMemo(() => resolveMoisClassicFixture(fixture), [fixture])
+  const cihDemographics = start.id.startsWith('cih-demographics') || start.id === 'cih-facility-coded-followups' || start.id === 'cih-ipt-notification-source'
   /* an alternate launch mode hides the MDI frame until Launch Main Program */
   const [initialLaunch] = useState(() => launchModeProp ?? launchModeOfFixture(start.id))
   const [mainShown, setMainShown] = useState(!initialLaunch || initialLaunch === 'main')
   /* the roster this frame can open: the host's charts, or the training set */
+  const registeredPatients = useCihRegisteredPatients()
   const roster: Patient[] = useMemo(
-    () => (patients?.length ? patients.map(normalizePatient) : trainingRoster),
-    [patients],
+    () => [...(CIH_CLINICAL_PATIENTS[start.id] ? [CIH_CLINICAL_PATIENTS[start.id], ...(CIH_CLINICAL_ADDITIONAL_PATIENTS[start.id] ?? [])] : patients?.length ? patients.map(normalizePatient) : trainingRoster)
+      .filter(patient => !registeredPatients.some(created => created.chart === patient.chart)), ...registeredPatients],
+    [patients, registeredPatients, start.id],
   )
   const [module, setModule] = useState<string>(start.module)
   const [view, setView] = useState<View>(start.view)
@@ -720,7 +1264,7 @@ function Frame({
   /* the open chart: MOIS holds one at a time and every window reads it. The
      host may own it (so its own patient picker and this frame agree), in which
      case chartProp leads and onChartChange reports every change. */
-  const [ownChart, setOwnChart] = useState(DEFAULT_CHART)
+  const [ownChart, setOwnChart] = useState(CIH_CLINICAL_PATIENTS[start.id]?.chart ?? (start.id.startsWith('cih-') ? MOIS_CLASSIC_TUTORIAL_CHART : DEFAULT_CHART))
   const chart = chartProp ?? (findPatient(ownChart, roster) ? ownChart : roster[0]?.chart ?? ownChart)
   /* …but MOIS opens with none loaded: Patient Summary blank and every other
      chart window refused until a chart is looked up. The host's chart is only
@@ -734,10 +1278,18 @@ function Frame({
   const [reminderChart, setReminderChart] = useState<string | null>(() =>
     openChart && dueOpeningReminders(findPatient(openChart, roster), MOIS_TODAY).length ? openChart : null,
   )
+  const [reminderRows, setReminderRows] = useState<OpeningReminder[]>(() => (findPatient(openChart, roster)?.reminders ?? []).filter(row => !row.stopped && row.due <= MOIS_TODAY))
+  const [reminderVariant, setReminderVariant] = useState<'chart' | 'arrival' | 'booking'>('chart')
   const [lookupOpen, setLookupOpen] = useState(false)
   /* the Patient Chart's taskbar and toolbar utility windows */
   const [findPatientOpen, setFindPatientOpen] = useState(false)
   const [chartNavOpen, setChartNavOpen] = useState(false)
+  const [chartNavMinimized, setChartNavMinimized] = useState(false)
+  const [loadedNavigatorRows, setLoadedNavigatorRows] = useState<{ chart: string; name: string; description: string }[] | undefined>()
+  const navigatorSelection = useRef('')
+  const selectNavigatorChart = useCallback((next: string) => { navigatorSelection.current = next }, [])
+  const navigateChart = useRef<(next: string) => void>(() => {})
+  const preserveNavigator = useRef(false)
   /* the patients a Superfind found, which its Chart Navigator button loads */
   const [superfindRows, setSuperfindRows] = useState<{ chart: string; name: string; description: string }[] | undefined>()
   const [chartSearchOpen, setChartSearchOpen] = useState(false)
@@ -747,6 +1299,7 @@ function Frame({
   const [attachmentOpen, setAttachmentOpen] = useState(false)
   const [cdxDetail, setCdxDetail] = useState(false)
   const [cdxNavigator, setCdxNavigator] = useState(false)
+  const preserveCdxSourceNavigator=useRef(false)
   /* a window a screen owns (Drug Lookup, Renew, the MAR chooser…), opened
      by name — see host/screen-windows.tsx */
   const onActionRef = useRef(onAction)
@@ -755,7 +1308,7 @@ function Frame({
     onActionRef.current?.(id, payload, result, source)
   }, [])
 
-  const [screenWindow, setScreenWindow] = useState<ScreenWindow | null>(null)
+  const [screenWindow, setScreenWindow] = useState<ScreenWindow | null>(() => start.id === 'cih-pdf-attachment' ? { id: 'mois-viewer', args: { index: 0, illustrative: true, embedded: true } } : start.id === 'cih-pdf-signature' ? { id: 'mois-viewer', args: { index: 0, illustrative: true } } : null)
   const closeScreenWindow = useCallback(() => setScreenWindow(null), [])
   const openScreenWindow = useCallback((w: ScreenWindow) => {
     report_('host.mois.openUtility', { window: w.id }, undefined, 'derived')
@@ -764,7 +1317,7 @@ function Frame({
   /* a window the Workspace / Billing / Reports areas register by id (Create
      New Task, Create New Message, …) — see screens/areaWindowRegistry.ts —
      and the Workspace's session edits, fresh for every frame */
-  const [areaWindow, setAreaWindow] = useState<{ id: string; args?: Record<string, unknown> } | null>(null)
+  const [areaWindow, setAreaWindow] = useState<{ id: string; args?: Record<string, unknown> } | null>(() => start.id in IPT_MOIS_FIXTURES?{id:'cih-ipt-source'}:start.id==='cih-mhk-scheduling-report'?{id:'advanced-report-builder'}:start.id.startsWith('cih-sendfax-')?{id:'cih-sendfax-source',args:{start:start.id.endsWith('verify')?'search':start.id.endsWith('coordinator')||start.id.endsWith('nhvc')?'login':'compose'}}: ['cih-mhk-source-portal','cih-mhk-source-appointments','cih-mhk-source-labs','cih-mhk-source-existing'].includes(start.id)?{id:'cih-mhk-source-portal'}:start.id==='cih-rcd-assistant'?{id:'cih-rcd-fax-files'}:start.id==='cih-transport-source'?{id:'cih-source-folder'}:start.id.startsWith('cih-levelset-') ? {id:'cih-levelset-worksheet'} : start.id === 'cih-lab-requisition-source' ? { id: 'cih-lab-request', args: {} } : start.id === 'cih-adoption-services-cleanup' ? { id: 'cih-adoption-worksheet' } : start.id === 'cih-chr-starter' ? { id: 'cih-chr-starter-dashboard' } : ['cih-workspace-dashboard', 'cih-pmanager'].includes(start.id) ? { id: start.id } : null)
   /* Ctrl+Shift+A (host/field-audit.ts): the audit box up, the fields the
      learner registered with Yes this session, and the last field asked about
      (its dictionary entry and MOIS's answer) for a practice check */
@@ -777,8 +1330,293 @@ function Frame({
      the templates, the letter in flight, the System Settings mirror… Each
      store registers its own reset; the chart-export cache and the Webforms
      app's dynamic-form writes deliberately do not (see their modules). */
-  useState(() => resetSessionStores())
+  useState(() => {
+    resetSessionStores()
+    seedTbCurrentConsentPaper(start.id)
+    enableTbCurrentDemographics(start.id)
+    if(start.id===TB_CURRENT_DEMOGRAPHIC_FIXTURE){enableCihIndigenousIdentity(chart);seedCensusEncounter(chart,'source','TB — PROVIDED CURRENT DEMOGRAPHIC UPDATE');const given=censusInitialEncounterSession(chart);if(given)recordCensusEncounterSession(chart,{...given,saved:given.saved.map(r=>({...r,code:'R',provider:'TECHNICAL SUPPORT'}))});cihEncounterProcedureProfile.set(true)}
+    if(start.id===MINIMUM_HCC_UNKNOWN_FIXTURE)enableMinimumHccUnknown(chart,'24814655',MINIMUM_HCC_UNKNOWN_DATE)
+    if(start.id===ROLE_LOCATOR_FIXTURE)enableRoleLocatorSource()
+    enableLeadershipNotifications(start.id)
+    enableLeadershipWorkspace(start.id)
+    enableLeadershipBacklog(start.id)
+    enableLeadershipOrder(start.id)
+    enableLeadershipShifts(start.id)
+    enableClericalMonth(start.id);if(start.id===CLERICAL_MONTH_FIXTURE){setDaybookProvider(CLERICAL_MONTH_MHC);setDaybook(offsetOfStamp(CLERICAL_MONTH_START))}
+    enableTb2017RxChange(start.id);if([TB2017_RX_CHANGE_FIXTURE,TB2024_RX_CHANGE_FIXTURE].includes(start.id))cihEncounterProcedureProfile.set(true);
+    enableTb2017Communication(start.id);if(TB2017_COMM_FIXTURES.includes(start.id)||(TB_CURRENT_COMM_FIXTURES.includes(start.id)||start.id===TB_CURRENT_TEMPORARY_FIXTURE))cihEncounterProcedureProfile.set(true);
+    enableTb2017CdHub(start.id);
+    enableTb2017Dot(start.id);if((TB2017_DOT_FIXTURES as readonly string[]).includes(start.id)||start.id===TB_CURRENT_DOT_FIXTURE)cihEncounterProcedureProfile.set(true);
+    enableTb2017SideEffects(start.id);if((TB2017_SIDE_EFFECT_FIXTURES as readonly string[]).includes(start.id))cihEncounterProcedureProfile.set(true);
+    enableSrh253(start.id);if((SRH253_FIXTURES as readonly string[]).includes(start.id))cihEncounterProcedureProfile.set(true);
+    enableTbCurrentInitial(start.id);
+    enableTb2017Treatment(start.id);tbCurrentTreatmentNotice.set(null);if(([...TB2017_TREATMENT_FIXTURES,...TB2024_TREATMENT_FIXTURES] as readonly string[]).includes(start.id))cihEncounterProcedureProfile.set(true);
+    enableTb2017MedicationChange(start.id);if(start.id===TB2017_MED_CHANGE_FIXTURE||start.id===TB_CURRENT_NON_TB_FIXTURE)cihEncounterProcedureProfile.set(true);
+    enableTb2017Source(start.id);if((TB2017_FIXTURES as readonly string[]).includes(start.id)||start.id===TB_CURRENT_ADDITIONAL_LETTER_FIXTURE)cihEncounterProcedureProfile.set(true)
+    enableAai2014Complement(start.id)
+    enableCurrentMarCreation(start.id)
+    enableCurrentMarSource(start.id);if(start.id in CURRENT_MAR_FIXTURES)seedCensusEncounter(chart,'source','SUPPLIED EXISTING MAR DOCUMENTATION')
+    enableMhaLeaveSource(start.id)
+    enablePnrSource(start.id==='cih-nhvc-prenatal-continuity'?PNR_SOURCE_FIXTURE:start.id);if(start.id===PNR_SOURCE_FIXTURE||start.id==='cih-nhvc-prenatal-continuity')cihEncounterProcedureProfile.set(true)
+    if(start.id===MERGE_PRACTICE_FIXTURE)enableMergePractice()
+    if(start.id==='cih-aefi-historical-manager-source'){aefiManagerProfile.set({enabled:true,chart,messageEvent:'',taskEvent:'',saved:null});aefiHistoricalDetailsProfile.set({enabled:true,chart})}
+    enableBilling252Admin(start.id);
+    enableBilling252Review(start.id);
+    enableBilling252(start.id);if(start.id in BILLING252_FIXTURES)cihEncounterProcedureProfile.set(true)
+    if(enableMaternity257(start.id))cihEncounterProcedureProfile.set(true);
+    enableTeladoc256(start.id);if(start.id in TELADOC256_FIXTURES)cihEncounterProcedureProfile.set(true);
+    enableProgramme251Followup(start.id);
+    enableCtaFinal(start.id);enableProgramme251(start.id);enableNhvc119(start.id);if(start.id in NHVC119_FIXTURES)cihEncounterProcedureProfile.set(true);seedColon251Complement(start.id);enableCheat265(start.id);enableCheat265Final(start.id);enableCheat265Residual(start.id);if(start.id in CHEAT265_FINAL_FIXTURES)cihEncounterProcedureProfile.set(true);enableCheat265Gat(start.id);enableCheat265Urgent(start.id);enableCheat265Redirect(start.id);enableCheat265PgScan(start.id);enableCheat265Referral(start.id);enableCheat265Nurse(start.id);seedHfc251Letter(start.id);if(start.id in PROGRAMME251_FIXTURES)cihEncounterProcedureProfile.set(true)
+    enableSummaryRefresh(start.id);
+    enableRoi660(start.id);
+    enableFamily2020(start.id);enableOlderCovid(start.id);
+    if(enableSnippet182(start.id))cihEncounterProcedureProfile.set(true)
+    if(start.id in CTB_FINAL_FIXTURES)enableCtbFinal(CTB_FINAL_FIXTURES[start.id as keyof typeof CTB_FINAL_FIXTURES]);
+    enableOrgConversion(start.id);
+    enableTopsSource(start.id);if(start.id in TOPS_FIXTURES)cihEncounterProcedureProfile.set(true)
+    enableSourceBehaviour(start.id);if(start.id in SOURCE_BEHAVIOUR_FIXTURES)cihEncounterProcedureProfile.set(true)
+    enablePerinatalNpConnection(start.id)
+    enableCdxSource(start.id)
+    if(start.id==='cih-cii-ooj-source'){configureCiiOoj(start.id);cihEncounterProcedureProfile.set(true)}
+    if(start.id==='cih-cii-pcp-notification-source'){configureCiiPcpSource(start.id);cihEncounterProcedureProfile.set(true)}
+    if(start.id in TB_COMPLEMENT_FIXTURES){const kind=TB_COMPLEMENT_FIXTURES[start.id as keyof typeof TB_COMPLEMENT_FIXTURES];enableTbScreeningComplement(chart,kind);seedCensusEncounter(chart,'source',kind==='recall'?'TST Read':kind==='noteligible'?'TST Administer — provided no test':'SUPPLIED TB SCREENING DEMOGRAPHIC UPDATE');const seeded=censusInitialEncounterSession(chart);if(seeded)recordCensusEncounterSession(chart,{...seeded,saved:seeded.saved.map(row=>({...row,code:'R',provider:'TECHNICAL SUPPORT'}))});cihEncounterProcedureProfile.set(true);if(kind==='dataentry')enableCihIndigenousIdentity(chart)}
+    if(start.id==='cih-aefi-historical-analyst-source')aefiAnalystProfile.set({enabled:true,chart})
+    initializeOffice82(start.id)
+    enableRxLtm263(start.id);enableRxLtm263Life(start.id);if(start.id.startsWith('cih-rx-ltm263-denied-'))cihCppConfiguration.set(true)
+    if(start.id==='cih-renewal-2016-source')renewal2016Profile.set({enabled:true,chart,path:'',rxIds:[],pkMounted:false,interactionMounted:false,cancelled:false})
+    if(start.id.startsWith('cih-birth2014-')){birth2014Profile.set({enabled:true});cihEncounterProcedureProfile.set(true)}
+    if(start.id==='cih-covid-registration-station'){seedCovidStation(chart);setDaybookProvider(STATION_PROVIDER);setDaybook(STATION_OFFSET)}
+    if(start.id.startsWith('cih-sendfax-'))enableSourceFax((start.id.endsWith('coordinator')?'coordinator':start.id.endsWith('nhvc')?'nhvc':'user') as SourceFaxRole)
+    seedKidneySource(start.id)
+    if(start.id===SOURCE_MEASURES_FIXTURE||SOURCE_MEASURE_NAV_FIXTURES.includes(start.id)){seedMeasures70457124(chart);if(SOURCE_MEASURE_NAV_FIXTURES.includes(start.id))seedSourceMeasureNavigation(chart,start.id.endsWith('-history')?'history':'search');seedCensusEncounter(chart,'source','SUPPLIED MEASURES DOCUMENTATION — NO NEW ASSESSMENT');cihEncounterProcedureProfile.set(true)}
+    seedCprpSource(start.id);if(start.id in CPRP_FIXTURES)cihEncounterProcedureProfile.set(true)
+    if(start.id===COLLATERAL_SOURCE_FIXTURE){enableCollateralSource();cihEncounterProcedureProfile.set(true)}
+    if(start.id===ROOT40_TB_FIXTURE||start.id in ROOT40_TB_PARENT_FIXTURES){enableRoot40Tb(chart);seedRoot40ConditionParent(chart,start.id)}
+    if(start.id in ROOT40_CCM_FIXTURES){enableRoot40Ccm(chart,ROOT40_CCM_FIXTURES[start.id]);cihEncounterProcedureProfile.set(true)}
+    seedIptMois(start.id);enableWellnessSource(start.id);if(start.id==='cih-wellness-paper-bindings')seedWellnessPaperFiles();if(start.id in WELLNESS_FIXTURES)cihEncounterProcedureProfile.set(true)
+    if(start.id in NHVC_SOP_FIXTURES){enableNhvcSopSource(chart);cihEncounterProcedureProfile.set(true)}
+    enableSourceFaxMoisFollowup(start.id);if(start.id in SOURCE_FAX_MOIS_FIXTURES)cihEncounterProcedureProfile.set(true)
+    enableMhkFinite(start.id)
+    if(start.id.startsWith('cih-mhk-source-'))enableMhkSource(start.id.slice('cih-mhk-source-'.length) as MhkSourceScenario)
+    if(start.id.startsWith('cih-mhk-scheduling-'))enableMhkScheduling(start.id.slice('cih-mhk-scheduling-'.length) as MhkSchedulingCase)
+    if(start.id.startsWith('cih-covid-procedure-')){const kind=start.id.slice('cih-covid-procedure-'.length) as CovidProcedureKind;seedCovidClinic(chart,kind==='reference-community'||kind.startsWith('community-')?'community':'call-centre');seedCovidProcedure(chart,kind);if(start.id in COVID810_FIXTURES||start.id===COVID810_CONFLICT_FIXTURE){seedCensusEncounter(chart,'source','SUPPLIED COMMUNITY COVID CLINIC BOOKING');const empty=censusInitialEncounterSession(chart)!;recordCensusEncounterSession(chart,{...empty,saved:[]});cihEncounterProcedureProfile.set(true)}}
+    if(['cih-nhvc-interrai-source','cih-nhvc-displaced-source'].includes(start.id)){seedCensusEncounter(chart,'source','SUPPLIED EXISTING ADMINISTRATIVE RECORD — NO ASSESSMENT');cihEncounterProcedureProfile.set(true)}
+    if(start.id.startsWith('cih-nhvc-bpmh-complement-')){seedCensusEncounter(chart,'source','SUPPLIED BPMH ADMINISTRATIVE CONTACT');clearBpmhComplement(chart);seedBpmhComplement(chart,start.id.slice('cih-nhvc-bpmh-complement-'.length) as BpmhComplementKind);cihEncounterProcedureProfile.set(true)}
+    if(start.id==='cih-nhvc-bpmh-source'){clearBpmhComplement(chart);seedCensusEncounter(chart,'source','SUPPLIED BPMH ADMINISTRATIVE DOCUMENTATION');seedNhvcBpmh(chart);cihEncounterProcedureProfile.set(true)}
+    if(start.id.startsWith('cih-nhvc-guide-')){seedCensusEncounter(chart,'source','SUPPLIED NHVC ADMINISTRATIVE CONTACT');seedNhvcGuide(chart,start.id.slice('cih-nhvc-guide-'.length) as NhvcGuideKind);cihEncounterProcedureProfile.set(true)}
+    if(start.id==='cih-perinatal-draft-prenatal'||start.id==='cih-perinatal-draft-postpartum'||start.id==='cih-perinatal-draft-newborn'){enablePrenatalDraftF4(chart,start.id.endsWith('-postpartum')?'postpartum':start.id.endsWith('-newborn')?'newborn':'prenatal');seedCensusEncounter(chart,'source','INCOMPLETE DRAFT — source F4 template only');cihEncounterProcedureProfile.set(true)}
+    if(start.id==='cih-prenatal-vc-source'){enablePrenatalVc(chart);seedCensusEncounter(chart,'source','Telephone Assessment - Prenatal');cihEncounterProcedureProfile.set(true)}
+    if(start.id==='cih-ipt-notification-source')enableCihIptNotificationSource(chart)
+    if(start.id==='cih-cdx-team-source')enableCihCdxTeamSource(chart)
+    if(start.id==='cih-powerchart-careplan-source')enableCihPowerChartCarePlanSource(chart)
+    if(start.id==='cih-covid-clinic-call-centre'||start.id==='cih-covid-clinic-community')seedCovidClinic(chart,start.id==='cih-covid-clinic-community'?'community':'call-centre')
+    if(start.id==='cih-covid-him-source')seedCovidHimRecords(chart)
+    if(['cih-rcd-him-source','cih-rcd-him-excluded-source'].includes(start.id)){seedCihHim();cihEncounterProcedureProfile.set(true)}
+    if(start.id===CLERICAL_ATTACH_FIXTURE)seedClericalAttachSource()
+    if(start.id===CLERICAL_PAP_FIXTURE)seedClericalPap()
+    if(start.id===CLERICAL_TRANSFER_FIXTURE)seedClericalTransfer()
+    if(start.id===HUDDLE_FIXTURE)seedClericalHuddle()
+    if(start.id===PREF322_FIXTURE){enablePreference322();cihEncounterProcedureProfile.set(true)}
+    if(start.id===PAPER2023_FIXTURE||start.id===PAPER2023_FOREIGN_FIXTURE)enablePaperRecovery2023()
+    if(start.id===POST563_FIXTURE||start.id===POST563_PEER_FIXTURE)enablePost563()
+    if(start.id===REC563_FIXTURE||start.id===REC563_PEER_FIXTURE)enableRecovery563()
+    if(start.id===DT563_FIXTURE){enableDowntime563();setDaybookProvider(DT563_ROLE);setDaybook(offsetOfStamp(DT563_DATE))}
+    if(start.id===SLIDE182_FIXTURE){enableSlide182();setDaybookProvider(SLIDE182_PROVIDER);setDaybook(SLIDE182_OFFSET)}
+    if(SOURCE770_FIXTURES.includes(start.id))enableSource770(start.id)
+    if(start.id in CALL292_FIXTURES)enableCall292(start.id)
+    if(start.id in CALL291_FIXTURES)enableCall291(start.id)
+    if(start.id in CALL290_FIXTURES)enableCall290(start.id)
+    if(start.id===DENTAL280_FIXTURE)enableDental280()
+    if(start.id in SOURCE755_CASES){enableSource755(start.id);cihEncounterProcedureProfile.set(true)}
+    if(start.id===HISTORICAL_RESOURCE286_FIXTURE)enableHistoricalResource286()
+    if([TRAINING287_FIXTURE,PNR288_FIXTURE].includes(start.id))cihEncounterProcedureProfile.set(true)
+    family287Profile.set(start.id===FAMILY287_FIXTURE)
+    if(start.id===CLERICAL_VISIT_FIXTURE)seedClericalVisitRecall()
+    if(start.id===CLERICAL_CARETEAM_FIXTURE)enableClericalCareTeam()
+    if(HISTORICAL_INVOICE_FIXTURES[start.id])enableHistoricalInvoice(HISTORICAL_INVOICE_FIXTURES[start.id]!)
+    enableHistoricalInvoiceExtras(start.id)
+    enableHarbourTask(start.id)
+    enableHarbourOrder(start.id)
+    enableHarbourClinical(start.id)
+    enableHarbourConnection(start.id)
+    enableHarbourNoShow(start.id)
+    enableHarbourNoCharge(start.id)
+    enableHarbourFinance(start.id)
+    enableHarbourIcbc(start.id)
+    enableHarbourWcb(start.id)
+    enableHarbourCoding(start.id)
+    enableHarbourRoi(start.id)
+    enableHarbourRefill(start.id)
+    enableHarbourFax(start.id)
+    enablePostpartumBooking(start.id)
+    enablePostpartumDocumentation(start.id==='cih-nhvc-postpartum-continuity'?'cih-nhvc-postpartum-own-documentation':start.id)
+    enablePerinatalContinuity(start.id)
+    enablePostpartumOrigins(start.id)
+    if(start.id in POSTPARTUM_ORIGIN_FIXTURES)cihEncounterProcedureProfile.set(true)
+    if(HARBOUR_SCHEDULING_FIXTURES[start.id]){enableHarbourScheduling(HARBOUR_SCHEDULING_FIXTURES[start.id]!);cihEncounterProcedureProfile.set(true)}
+    if([HISTORICAL_DAYBOOK_FIXTURE,HISTORICAL_PREPARE_FIXTURE].includes(start.id)){enableHistoricalDaybook(start.id);setDaybookProvider(HISTORICAL_DAYBOOK_PROVIDER);setDaybook(offsetOfStamp(HISTORICAL_DAYBOOK_DATE))}
+    if(['cih-rcd-contact-source','cih-rcd-retain-source','cih-rcd-no-lab-source','cih-rcd-coordinator','cih-rcd-assistant','cih-rcd-assistant-old-hepc'].includes(start.id)){seedCihRcdSource(chart,['cih-rcd-contact-source','cih-rcd-retain-source','cih-rcd-coordinator','cih-rcd-no-lab-source'].includes(start.id)?'coordinator':start.id==='cih-rcd-assistant'?'assistant':'old-hepc',['cih-rcd-contact-source','cih-rcd-no-lab-source'].includes(start.id));cihEncounterProcedureProfile.set(true)}
+    if(POSTCOVID_FIXTURES[start.id]){seedPostCovidSource(POSTCOVID_FIXTURES[start.id]!);cihEncounterProcedureProfile.set(true)}else disablePostCovidSource()
+    enableNhvsuc132(start.id);enableNhvsuc132Paper(start.id)
+    enableOverview615(start.id)
+    enableAdmin110(start.id)
+    enablePostCovid222Demographic(start.id)
+    enablePostCovid261Reports(start.id)
+    enableE2e267(start.id)
+    enableImaging262(start.id)
+    enablePanel268(start.id)
+    if(start.id==='cih-intake157-plan-received')seedIntake157Plan(chart)
+    if(start.id==='cih-care-contact-roi-source')seedCareContactRoi()
+    if(CIH_ARCHIVED_LAB_FIXTURES[start.id])seedCihArchivedLabs(CIH_ARCHIVED_LAB_FIXTURES[start.id]!)
+    if(CIH_PROGRAMME_FIXTURES[start.id]){const p=CIH_PROGRAMME_FIXTURES[start.id]!;seedCihProgramme(chart,p.kind,p.scenario);cihEncounterProcedureProfile.set(true)}
+    enableCare52(start.id)
+    enableIcyOpsReports(start.id)
+    enableCovid704(start.id)
+    if(start.id==='cih-rcd-retain-source')seedCihRcdRetain(chart)
+    const ccmKinds:Record<string,CihCcmKind>={'cih-ccm-ecom-not-allow':'cii','cih-ccm-ecom-already-allow':'cii','cih-ctb-route-h':'ctb','cih-ctb-route-m':'ctb','cih-ctb-route-l':'ctb','cih-ctb-route-i':'ctb','cih-ctb-route-cd':'ctb','cih-ctb-route-working':'ctb','cih-ctb-service-source':'ctb','cih-cii-source':'cii','cih-cii-final-source':'cii','cih-cn-source':'cn','cih-cn-final-source':'cn','cih-ctb-source':'ctb','cih-ctb-final-source':'ctb','cih-cta-archived-source':'cta','cih-quick-call-archived-source':'quick-call','cih-intake-admin-archived-source':'intake','cih-intake-empty-archived-source':'intake-empty'};if(ccmKinds[start.id]){configureCihCcmSource(ccmKinds[start.id]);seedCihCcmReceivedPcr();if(start.id.startsWith('cih-ccm-ecom-'))seedCihCcmExistingElectronicConsent(start.id==='cih-ccm-ecom-already-allow');if(start.id.startsWith('cih-ctb-route-')){const value=start.id.slice('cih-ctb-route-'.length);seedCihCtbRouting((value==='working'?'H':value.toUpperCase()) as CihCtbRouteValue,value==='working')}if(start.id==='cih-ctb-service-source')seedCihCcmExistingService();if(start.id.endsWith('-final-source'))seedCihCcmSiblingHistory(ccmKinds[start.id])}
+    if(start.id==='cih-mhsu-narrative-source')seedCensusEncounter(chart,'source')
+    if(start.id==='cih-communication-source')seedCihCommunication(chart)
+    if(start.id.startsWith('cih-tb-recommendation-')||start.id===TB_CURRENT_CONSULT_FIXTURE){enableTbRecommendationSource(start.id===TB_CURRENT_CONSULT_FIXTURE?'recommendations':start.id.slice('cih-tb-recommendation-'.length) as TbRecommendationScenario,start.id===TB_CURRENT_CONSULT_FIXTURE);cihEncounterProcedureProfile.set(true)}else disableTbRecommendationSource()
+    const historicalRecallKind=HISTORICAL_RECALL_FIXTURES[start.id as keyof typeof HISTORICAL_RECALL_FIXTURES]?.kind;if(historicalRecallKind)historicalRecall2013.set({chart,kind:historicalRecallKind,providedContact:historicalRecallKind==='tst-contact'});
+    if(start.id in MHSU266_FIXTURES)enableMhsu266(start.id)
+    enableCovid2020Route(start.id);
+    enableCovid810(start.id);enableCovid810Conflict(start.id);
+    enableInfluenza171(start.id);if(start.id in INFLUENZA171_FIXTURES)cihEncounterProcedureProfile.set(true)
+    if(start.id in MAR264_FIXTURES){enableMar264(start.id);cihEncounterProcedureProfile.set(true)}
+    const historicalMarKind=HISTORICAL_MAR_COMPLEMENT_FIXTURES[start.id as keyof typeof HISTORICAL_MAR_COMPLEMENT_FIXTURES];if(historicalMarKind){historicalMarComplements.set({enabled:true,chart,kind:historicalMarKind,audit:[]});cihEncounterProcedureProfile.set(true)}
+    if(start.id==='cih-seasonal-mar-2014-source'){resetSeasonalMar(chart);seedCensusEncounter(chart,'source','SUPPLIED HISTORICAL SEASONAL DOCUMENTATION');cihEncounterProcedureProfile.set(true)}
+    if(start.id===SCP2017_FIXTURE){seedCensusEncounter(chart,'source','SUPPLIED2017 SURVIVORSHIP DOCUMENTATION; CLINICIAN FACTS ONLY');cihEncounterProcedureProfile.set(true);addSections(chart,[{label:'CARE TEAM MEMBERS - CONNECTIONS',type:'USER'},{label:'PROCEDURES',type:'SYSTEM'},{label:'INTERVENTIONS',type:'SYSTEM'}]);updateSection(chart,'CARE TEAM MEMBERS - CONNECTIONS',{order:'0'})}
+    if(start.id==='cih-oat-medication-source'){seedCensusEncounter(chart,'source','SUPPLIED OAT ADMINISTRATIVE DOCUMENTATION');cihEncounterProcedureProfile.set(true)}
+    enablePhaseI175B12Recall(start.id);if(start.id===PHASEI175_B12_RECALL_FIXTURE)cihEncounterProcedureProfile.set(true)
+    enablePhaseI175Preferences(start.id)
+    enablePhaseI175ChartReview(start.id)
+    enablePhaseI175Aefi(start.id);if(start.id in PHASEI175_AEFI_FIXTURES){seedCensusEncounter(chart,'source','SUPPLIED INCOMPLETE GOLDEN AEFI — ADMINISTRATIVE ENCOUNTER ONLY');cihEncounterProcedureProfile.set(true)}
+    enablePhaseI175Admin(start.id);if(start.id in PHASEI175_ADMIN_FIXTURES)cihEncounterProcedureProfile.set(true)
+    enablePhaseI175Reactions(start.id)
+    enablePhaseI175Measures(start.id);if(start.id===PHASEI175_MEASURE_FIXTURE)cihEncounterProcedureProfile.set(true)
+    enablePhaseI175Notes(start.id);if(PHASEI175_NOTE_FIXTURES.some(id=>id===start.id))cihEncounterProcedureProfile.set(true)
+    enableHccLocalSubmit(start.id)
+    enablePhaseI175Mar(start.id);if(start.id in PHASEI175_MAR_FIXTURES)cihEncounterProcedureProfile.set(true)
+    // Joint/TR profile uses native chart-based Encounter creation, never the
+    // generic forced source profile that could link chartless bookings.
+    enablePhaseI175Joint(start.id)
+    enableMha2023Captured(start.id)
+    enableCapturedPreferenceVariant(start.id)
+    enableCheat2018Preference(start.id)
+    enableIce2026(start.id)
+    enableCurrentAefiReturn(start.id);if(start.id===CURRENT_AEFI_RETURN_FIXTURE)cihEncounterProcedureProfile.set(true)
+    enableCurrentPreviousAefi(start.id);
+    enableCurrentImmHistoryDocument(start.id);
+    enableCurrentImmDocumentaryTask(start.id);
+    enableCurrentImmunizationTasks(start.id);if(start.id==='cih-current-immunization-reminder-phone-task')cihEncounterProcedureProfile.set(true)
+    enablePhaseI175Orders(start.id)
+    enablePhaseI175Message(start.id)
+    enablePhaseI175Sharing(start.id)
+    if(PHASEI175_FIXTURES.some(id=>id===start.id)){enablePhaseI175(start.id);cihEncounterProcedureProfile.set(true)}
+    if(start.id==='cih-phaseii-compositions'){enableCihPhaseIICompositions(chart);seedPhaseIILegacyAliases(chart);cihEncounterProcedureProfile.set(true)}
+    if(start.id==='cih-mhsu-historical-2017')enableCihMhsu2017(chart)
+    if(start.id==='cih-tb-contact-tracing-source')seedTbContactSource(chart)
+    if(start.id==='cih-tb-medication-source'){seedTbAdherence(chart);cihEncounterProcedureProfile.set(true)}
+    if(start.id==='cih-cpp-configuration')cihCppConfiguration.set(true)
+    if(start.id==='cih-cpp-source'){cihCppSourceProfile.set({enabled:true,owner:true,actor:'TRAINING PRESCRIBER'});cihDocuments.set(state=>({...state,files:[...state.files,{name:'CPP-COPY-TRAINING.pdf',folder:'OneDrive' as const,pages:1,owner:'TRAINING',rotation:0,attached:false}]}))}
+    if(start.id==='cih-template-media-source')sourceTemplateProfile.set({enabled:true})
+    if(start.id==='cih-levelset-empty-services')levelsetStore.set(s=>({...s,emptyServices:true}))
+    if(start.id.startsWith('cih-bbe-2014-'))enableHistoricalClinical('bbe2014',chart,start.id.endsWith('-other'))
+    if(start.id.startsWith('cih-mbe-2014-'))enableHistoricalClinical('mbe2014',chart,start.id.endsWith('-other'))
+    if(start.id==='cih-reaction-2020-source')enableHistoricalClinical('reaction2020',chart)
+    if(start.id==='cih-virtual-2020-source')enableHistoricalClinical('virtual2020',chart)
+    resetCihOrganizations2014()
+    configureOffice23035Source(start.id===OFFICE23035_FIXTURE?chart:null)
+    const stiKinds:Record<string,CihStiCovidKind>={'cih-rnc-orderer-source':'rnc-orderer','cih-rnc-receiver-source':'rnc-receiver','cih-sti-index-source':'sti-index','cih-sti-contact-source':'sti-contact','cih-covid-swab-source':'covid','cih-covid-swab-oct14-70476114-source':'covid','cih-covid-pediatric-booking-source':'covid'}
+    if(stiKinds[start.id]){configureCihStiCovid(chart,stiKinds[start.id]!,start.id==='cih-covid-swab-oct14-70476114-source'?'70476114':'70476465');cihEncounterProcedureProfile.set(true)}
+    if(start.id==='cih-determinants-source')enableCihDeterminantsSource(chart)
+    if(start.id===SRSP259_FIXTURE||start.id===SRSP259_UNKNOWN_FIXTURE)enableSrsp259(chart,start.id===SRSP259_UNKNOWN_FIXTURE)
+    if(start.id==='cih-hcc-historical-page1')cihEncounterProcedureProfile.set(true)
+    if(start.id===HCC_LOCAL_SUBMIT_FIXTURE||start.id==='cih-core-mhsu'||start.id==='cih-core-hcc'){enableCihCoreDataset(chart,start.id==='cih-core-mhsu'?'mhsu':'hcc');enableCihDeterminantsSource(chart)}
+    if(start.id.startsWith('cih-aefi-historical-recommendation-'))seedAefiRecommendationReturn(chart,start.id.endsWith('-risk')?'risk':'precaution')
+    if(start.id.startsWith('cih-aefi-historical-details-'))aefiHistoricalDetailsProfile.set({enabled:true,chart})
+    if(start.id.startsWith('cih-aefi-historical-'))historicalAefiProfile.set({enabled:true,reviewer:start.id==='cih-aefi-historical-reviewer',duplicateBlocked:false})
+    if(['cih-archived-prenatal-source','cih-antenatal-source','cih-antenatal-july2022-captured-raster','cih-baby-current-v2-incomplete-draft','cih-maternal-current-v2-incomplete-draft','cih-antenatal-raster-peer','cih-webforms-source'].includes(start.id))seedCensusEncounter(chart,'source','Supplied fictional '+start.id+' administrative documentation')
+    if(start.id==='cih-wdny-source')enableWdnySource()
+    if(start.id==='cih-clerical-phase-two')enableClericalPhaseTwo()
+    if(start.id.startsWith('cih-nhvc-results-'))enableNhvcResultsSource(start.id.slice('cih-nhvc-results-'.length) as NhvcResultCase)
+    if(start.id.startsWith('cih-inactivation-'))enableInactivationSource(start.id.slice('cih-inactivation-'.length) as InactivationCase)
+    if(start.id==='cih-census-student-source')seedCihDocumentationCensus('student',chart)
+    if(start.id==='cih-census-access-source')seedCihDocumentationCensus('access',chart)
+    if(start.id==='cih-census-contact-source'){seedCihDocumentationCensus('contact',chart);seedCensusEncounter(chart,'contact')}
+    if(start.id==='cih-census-scan-source'||start.id===CONSISTENT269_FIXTURE)seedCensusScanning(chart)
+    enableConsistent269(start.id)
+    if(start.id==='cih-census-death-source'){seedCihDocumentationCensus('death',chart);seedCensusEncounter(chart,'death');seedCensusClosure(chart)}
+    if(start.id==='cih-historical-documentation')cihHistoricalOcrSeed()
+    if(start.id==='cih-multi-report-source')seedCihMultiReportSource()
+    if(start.id==='cih-preference-standard-source')cihPreferenceStandardProfile.set({enabled:true,deletionPrevented:false})
+    if(start.id==='cih-quick-entry-source')seedCihQuickEntrySource()
+    if(start.id==='cih-medication-document-source')cihDocuments.set(state=>({...state,files:[...state.files,...['BPMH-PAPER-TRAINING.pdf','ALLERGY-PAPER-TRAINING.pdf','INJECTION-RX-TRAINING.pdf','INJECTION-MATCHED-RX-TRAINING.pdf'].map(name=>({name,folder:'OneDrive' as const,pages:1,owner:'TRAINING',rotation:0,attached:false}))]}))
+    if(start.id==='cih-preference-document-source')cihDocuments.set(state=>({...state,files:[...state.files,...['RISK-SUPPORT-TRAINING.pdf','ROI-SUPPORT-TRAINING.pdf'].map(name=>({name,folder:'OneDrive' as const,pages:1,owner:'TRAINING',rotation:0,attached:false}))]}))
+    if (start.id === 'cih-measures-source') cihDocuments.set(state=>({...state,files:[...state.files,{name:'ASQ-PAPER-TRAINING.pdf',folder:'OneDrive',pages:1,owner:'TRAINING',rotation:0,attached:false}]}))
+    if (start.id === 'cih-facility-coded-followups') {
+      cihFacilitySourceProfile.set(true)
+      cihDocuments.set(state => ({ ...state, files: [...state.files, { name: 'FACILITY-ADMISSION-TRAINING.pdf', pages: 1, owner: 'TRAINING', rotation: 0, attached: false }] }))
+    }
+    if (start.id === 'cih-indigenous-identity') enableCihIndigenousIdentity(chart)
+    if (start.id === 'cih-mrr-source') enableCihMrrSource(chart)
+    if (start.id === 'cih-encounter-wrong-chart') seedCihWrongNotes()
+    if(start.id==='cih-narrative-2014-source')seedCihNarrative2014('900143')
+    if(start.id==='cih-narrative-2014-own-seven')seedCihNarrative2014('900143',{existing:true,created:'2026.09.11'})
+    if(start.id==='cih-narrative-2014-own-eight')seedCihNarrative2014('900143',{existing:true,created:'2026.09.10'})
+    if(start.id==='cih-narrative-2014-other-author')seedCihNarrative2014('900143',{existing:true,created:'2026.09.18',author:'other'})
+    if(start.id.startsWith('cih-narrative-2014-'))cihEncounterProcedureProfile.set(true)
+    if (start.id === 'cih-encounter-wrong-visit') seedCihWrongNotes('900130','900130')
+    if (start.id === 'cih-encounter-nonoriginal') seedCihWrongNotes('900130','900131',{author:'other'})
+    if (start.id === 'cih-encounter-attachment-denied') seedCihWrongNotes('900130','900131',{canRemoveAttachment:false})
+    if (start.id === 'cih-orders-workflow') cihOrderWorkflowProfile.set(true)
+    if (start.id === 'cih-falls-source') enableCihFallsSource(chart)
+    if (start.id === 'cih-dental-phone-discharge') seedCihDentalPhoneDischarge(chart)
+    if (start.id === 'cih-merged-encounter-forms') seedCihMergedForms(chart, '531588')
+    if (start.id === 'cih-adoption-services-cleanup') seedCihAdoptionWorksheet(chart)
+    if(start.id==='cih-quality-review-all-source')seedCihFullQuality(chart)
+    if (start.id === 'cih-quality-review') seedCihQualityReview(chart)
+    if (start.id === 'cih-quality-review-measure') seedCihQualityReview(chart, 'measure')
+    if (['cih-archived-prenatal-source','cih-antenatal-source','cih-antenatal-july2022-captured-raster','cih-baby-current-v2-incomplete-draft','cih-maternal-current-v2-incomplete-draft','cih-antenatal-raster-peer','cih-webforms-source','cih-mhsu-narrative-source','cih-census-student-source','cih-census-death-source','cih-historical-documentation','cih-measures-source', 'cih-medication-document-source', 'cih-preference-document-source', 'cih-quick-entry-source', 'cih-inbox-source', 'cih-encounter-followups', 'cih-joint-followups', 'cih-dental-case', 'cih-dental-kindergarten', 'cih-dynamic-error', 'cih-rcd-followups', 'cih-rcd-contact', 'cih-rcd-retain', 'cih-perinatal-prenatal', 'cih-perinatal-postpartum', 'cih-perinatal-newborn', 'cih-perinatal-child', 'cih-dental-phone-discharge', 'cih-clinical-infant', 'cih-rcd-child', 'cih-orders-workflow', 'cih-tst-contact-source', 'cih-partial-vaccine-source', 'cih-encounter-wrong-chart','cih-encounter-nonoriginal','cih-encounter-attachment-denied','cih-encounter-wrong-visit'].includes(start.id)) cihEncounterProcedureProfile.set(true)
+    if (start.id === 'cih-manual-consult-distribution') seedCihManualConsultDistribution()
+    if (start.id === 'cih-chr-starter') schedulerStore.book('TECHNICAL SUPPORT', 0, {
+      hr: '18', mn: '30', slots: '2', chart: '', first: '', last: '', code: 'G',
+      reason: 'HOSPITAL ROUNDS — fictional confirmed non-client-care administrative time.',
+    })
+    if (start.id === 'cih-documentation-correction') schedulerStore.book('TECHNICAL SUPPORT', 0, {
+      hr: '18', mn: '30', slots: '2', chart: '87288', first: 'PATCH', last: 'AADAMS', code: 'X',
+      reason: 'Fictional documentation correction exercise; use only the supplied scenario facts.',
+    })
+    if (start.id === 'cih-facility-coded-followups') seedCihFacilityAdmissions(chart, 'al')
+    if (cihDemographics) {
+      if(start.id!=='cih-ipt-notification-source')seedCihDemographics(chart)
+      if (start.id === 'cih-demographics-ltc-discharge') seedCihFacilityAdmissions(chart, 'ltc')
+      if (start.id === 'cih-demographics-al-discharge') seedCihFacilityAdmissions(chart, 'al')
+      if (start.id === 'cih-demographics-adh-discharge') seedCihFacilityAdmissions(chart, 'adh')
+    }
+  })
   const sched = useSchedulerStore()
+  const previousRecallScheduler = useRef(sched)
+  useEffect(() => {
+    const previous = previousRecallScheduler.current
+    previousRecallScheduler.current = sched
+    const addedKeys = new Set(previous.added.map(row => row.key))
+    const booked = sched.added.find(row => row.kind === 'booked' && !addedKeys.has(row.key))
+    const arrived = Object.entries(sched.statuses).find(([key, status]) => status === 'A' && previous.statuses[key] !== 'A')
+    const event = arrived ? 'Patient Arrival' : booked ? 'Booking Appointment' : undefined
+    const arrivalKey = arrived?.[0]
+    const addedArrival = sched.added.find(row => row.key === arrivalKey)
+    const keyParts = arrivalKey?.split('|')
+    const arrivalRow = addedArrival?.row ?? (keyParts?.length === 3 ? dayRows(sched, keyParts[0]!, Number(keyParts[1])).find(row => row.key === arrivalKey) : undefined)
+    const eventChart = arrived ? arrivalRow?.chart : booked?.row.chart
+    if (!event || !eventChart) return
+    const reminders = dueEventReminders(findPatient(eventChart, roster), event, MOIS_TODAY)
+    if (!reminders.length) return
+    recordClericalVisitPopup(eventChart,event,reminders)
+    setReminderRows(reminders)
+    setReminderVariant(event === 'Patient Arrival' ? 'arrival' : 'booking')
+    setReminderChart(eventChart)
+  }, [sched, roster])
   /* Concept Mapping's concepts start from the TRAINING export per frame
      (data/concepts.ts keeps its own store, outside data/sessionStore.ts) */
   useState(() => resetConcepts())
@@ -788,7 +1626,7 @@ function Frame({
   const [letterStep, setLetterStep] = useState<null | 'template' | 'setup' | 'writer' | 'design'>(null)
   const [carePlan, setCarePlan] = useState<CarePlanKey>('needs')
   const [section, setSection] = useState(() => chartScreens[start.node] ?? moduleScreens[start.node] ?? chartScreens.summary)
-  const [report, setReport] = useState(reportScreens.imaging)
+  const [report, setReport] = useState(() => reportScreens[start.node] ?? reportScreens.imaging)
   const [dayGrid, setDayGrid] = useState({ columns: 3, mode: 'day' as 'day' | 'week', title: 'Day View' })
   /* the last tab a screen reported; screens own their tab state, so this is
      cleared whenever the navigator moves on */
@@ -803,7 +1641,8 @@ function Frame({
       return map
     })
   }, [])
-  const screen = useMemo(() => mergeScreenReports(screenReports), [screenReports])
+  const wdnyCurrent=wdnySource.use()
+  const screen = useMemo(() => ({...mergeScreenReports(screenReports),...wdnySnapshot()}), [screenReports,wdnyCurrent])
   const rootRef = useRef<HTMLDivElement>(null)
   const desktopRef = useRef<HTMLDivElement>(null)
   /* the desktop element for MoisDesktopProvider: dialogs portal onto it on
@@ -882,6 +1721,11 @@ function Frame({
   const pickModule = useCallback((id: string) => {
     const m = MODULE_TREES[id]
     if (!m) throw new Error(`Unknown MOIS module: ${id}`)
+    if (id === 'chart' && chartNavOpen && navigatorSelection.current) {
+      preserveNavigator.current = navigatorSelection.current !== openChart
+      setChartNavMinimized(true)
+      navigateChart.current(navigatorSelection.current)
+    }
     setScreenWindow(null)
     setModule(id)
     /* with no chart loaded the Patient Chart can only show its summary */
@@ -896,12 +1740,13 @@ function Frame({
        than a generic section screen */
     else routeNode(m.first, false)
     report_('host.mois.selectModule', { module: id })
-  }, [needsChart, report_, routeNode])
+  }, [needsChart, report_, routeNode, chartNavOpen, openChart])
 
   /* autoplay opens a nested node the learner never expanded: switch to its
      module, open every ancestor, then select it exactly as a click would */
   const openNode = useCallback((id: string, recordId?: string) => {
     if (needsChart(id)) { refuseNoChart(); return }
+    if(isMhsu266(chart))mdi.instances.filter(instance=>instance.key===`encounter:${chart}:500001`).forEach(instance=>mdi.background(instance.key))
     setRecordSelection(recordId ? { chart, node: id, id: recordId } : null)
     if (id !== selectedRef.current) setScreenWindow(null)
     const owner = moduleOfNode(id)
@@ -919,7 +1764,7 @@ function Frame({
     setTab(null)
     routeNode(id, owner === 'scheduler')
     report_('host.mois.selectNode', { node: id })
-  }, [chart, module, needsChart, refuseNoChart, report_, routeNode])
+  }, [chart, module, needsChart, refuseNoChart, report_, routeNode, mdi.instances, mdi.background])
 
   const openEncounter = useCallback((row: EncounterRecord, origin?: { appointment: string }) => {
     report_('host.mois.openWindow', { kind: 'encounter', encounter: String(row.id), ...(origin ? { appointment: origin.appointment } : {}) }, undefined, 'derived')
@@ -944,14 +1789,14 @@ function Frame({
     setPrintParams(null)
     setPrintOutput(null)
     setFindPatientOpen(false)
-    setChartNavOpen(false)
+    if (!preserveNavigator.current) { setChartNavOpen(false); setChartNavMinimized(false) }
     setChartSearchOpen(false)
     setReviewOpen(false)
     setOrderLinkOpen(false)
     setTagCarePlanOpen(false)
     setAttachmentOpen(false)
     setCdxDetail(false)
-    setCdxNavigator(false)
+    if(!preserveCdxSourceNavigator.current)setCdxNavigator(false)
     setLetterStep(null)
     setAreaWindow(null)
     setScreenWindow(null)
@@ -960,28 +1805,43 @@ function Frame({
 
   /* the loaded chart, not the host's pick: with none loaded, a new pick in
      the host is only where the lookup would land */
+  const phaseIIGroupOpen = useRef<{chart:string;row:EncounterRecord}|null>(null)
   const previousChart = useRef(openChart)
   useLayoutEffect(() => {
     if (previousChart.current === openChart) return
     previousChart.current = openChart
     mdi.closeAll()
     closeDialogs()
+    preserveCdxSourceNavigator.current=false
+    preserveNavigator.current = false
     const reminders = openChart ? dueOpeningReminders(findPatient(openChart, roster), MOIS_TODAY) : []
-    setReminderChart(reminders.some((reminder) => !stoppedReminders.has(`${openChart}:${reminder.code}`)) ? openChart : null)
+    setReminderRows(reminders)
+    setReminderVariant('chart')
+    setReminderChart(reminders.some((reminder) => !stoppedReminders.has(`${openChart}:${reminder.reminderKey ?? reminder.recallKey ?? reminder.code}`)) ? openChart : null)
     setEncounterDraft(false)
-  }, [openChart, mdi.closeAll, closeDialogs, roster, stoppedReminders])
+    const groupRequest=phaseIIGroupOpen.current
+    if(start.id==='cih-phaseii-compositions'&&groupRequest?.chart===openChart){
+      phaseIIGroupOpen.current=null
+      mdi.open({kind:'encounter',key:'encounter:'+openChart+':'+groupRequest.row.id,title:'Encounter '+groupRequest.row.id,props:{encounter:groupRequest.row,loadEncounterForms,encounterFormSlot}})
+    }
+  }, [openChart, mdi.closeAll, mdi.open, closeDialogs, roster, stoppedReminders,start.id,loadEncounterForms,encounterFormSlot])
 
   /* picking a row in the Advanced Lookup Service is what changes the chart */
   const selectPatient = useCallback((next: string) => {
-    if (!findPatient(next, roster)) throw new Error(`No MOIS chart ${next} is on file.`)
+    const currentRoster = [...roster, ...cihRegistrationStore.get()]
+    if (!findPatient(next, currentRoster)) throw new Error(`No MOIS chart ${next} is on file.`)
     setOwnChart(next)
     setChartLoaded(true)
     onChartChange?.(next)
     setLookupOpen(false)
-    const reminders = dueOpeningReminders(findPatient(next, roster), MOIS_TODAY)
-    setReminderChart(reminders.some((reminder) => !stoppedReminders.has(`${next}:${reminder.code}`)) ? next : null)
+    const reminders = dueOpeningReminders(findPatient(next, currentRoster), MOIS_TODAY)
+    setReminderRows(reminders)
+    setReminderVariant('chart')
+    setReminderChart(reminders.some((reminder) => !stoppedReminders.has(`${next}:${reminder.reminderKey ?? reminder.recallKey ?? reminder.code}`)) ? next : null)
+    recordLeadershipReminderPopup(next,reminders)
     report_('host.mois.selectPatient', { chart: next })
   }, [onChartChange, report_, roster, stoppedReminders])
+  navigateChart.current = selectPatient
 
   const openLookup = useCallback(() => setLookupOpen(true), [])
 
@@ -1006,7 +1866,7 @@ function Frame({
       if (!event.isTrusted && !el.hasAttribute('data-pb-learner')) return
       const cell = el.closest('[data-tutorial-id^="host.mois.cell."]')?.getAttribute('data-tutorial-id')
       if (cell && el instanceof HTMLInputElement && el.type === 'checkbox') {
-        report_('host.mois.tickCell', { cell: cell.slice('host.mois.cell.'.length) })
+        report_('host.mois.tickCell', { cell: cell.slice('host.mois.cell.'.length),...(el.getAttribute('data-cih-shift')==='true'?{shift:true}:{}) })
         return
       }
       const field = el.closest('[data-tutorial-id^="host.mois.field."]')?.getAttribute('data-tutorial-id')
@@ -1032,11 +1892,6 @@ function Frame({
       if (group) { report_('host.mois.openFolder', { group }); return }
       const patient = slugAfter(el, 'host.mois.check.')
       if (patient) { report_('host.mois.acknowledge', { patient }); return }
-      /* a grid row chosen by hand: a dialog's own grid (the Encounter Link
-         Service's encounters) keeps its current row to itself, so the report
-         is the only thing a Practice step can see it by */
-      const row = slugAfter(el, 'host.mois.row.')
-      if (row) { report_('host.mois.selectRow', { row }); return }
       const launcher = el.closest('.pb-menubar__item')?.getAttribute('data-tutorial-id')
       if (launcher && /^host\.mois\.menu\.[a-z0-9-]+$/.test(launcher)) {
         report_('host.mois.openMenu', { menu: launcher.slice('host.mois.menu.'.length) })
@@ -1054,17 +1909,45 @@ function Frame({
       const field = slugAfter(event.target, 'host.mois.field.')
       if (field) report_('host.mois.focusField', { field }, undefined, 'derived')
     }
+    const onTextSelect=(event:Event)=>{const el=event.target;if(!event.isTrusted||!(el instanceof HTMLTextAreaElement||el instanceof HTMLInputElement)||el.selectionStart===el.selectionEnd)return;const field=slugAfter(el,'host.mois.field.');if(field)report_('host.mois.selectText',{field,start:el.selectionStart??0,end:el.selectionEnd??0})}
+    const onKey = (event: KeyboardEvent) => {
+      const field = event.target instanceof Element ? slugAfter(event.target, 'host.mois.field.') : null
+      // The captured local worksheet handles its own copy/paste and column
+      // shortcuts. Report the same real learner chords that Watch can replay,
+      // only on the actual open worksheet and its two known fields.
+      const levelsetKey = (start.id === 'cih-levelset-source' || start.id === 'cih-levelset-empty-services')
+        && event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey
+        && event.target instanceof Element && root.contains(event.target)
+        && !!event.target.closest('[data-tutorial-id="host.mois.dialog.cih-levelset-worksheet"]')
+        && ((field === 'levelset-report' && event.key.toLowerCase() === 'c')
+          || (field === 'levelset-sheet' && ['c', 'v', ' '].includes(event.key.toLowerCase())))
+      if (!event.isTrusted || (!tutorialShortcut(event.key, event.ctrlKey) && !levelsetKey&&!(isPhaseI175Aefi(String(stateRef.current.patient))&&selectedRef.current==='events'&&event.ctrlKey&&event.key.toLowerCase()==='m'&&field==='phasei175-aefi-source')&&!(start.id.startsWith('cih-mhk-scheduling-')&&stateRef.current.module==='scheduler'&&selectedRef.current==='p-daybook'&&mhkStructuralShortcut(event.key,event.ctrlKey,event.altKey,root))&&!((start.id==='cih-covid-registration-station'||start.id===SLIDE182_FIXTURE)&&event.ctrlKey&&event.key.toLowerCase()==='q')&&!(start.id==='cih-wdny-source'&&wdnyShortcut(event.key,event.ctrlKey,field)))) return
+      report_('host.mois.key', { key: event.ctrlKey && ['f', 'a'].includes(event.key.toLowerCase()) ? event.key.toLowerCase() : event.key,
+        ctrl: event.ctrlKey, alt: event.altKey, shift: event.shiftKey, ...(field ? { field } : {}) })
+    }
+    // DataWindow selects and can replace its row on mousedown, before click.
+    const onRowDown = (event: MouseEvent) => {
+      if (!event.isTrusted || event.button !== 0 || !(event.target instanceof Element)) return
+      const row = slugAfter(event.target, 'host.mois.row.')
+      if (row) report_('host.mois.selectRow', { row })
+    }
+    root.addEventListener('select',onTextSelect,true)
+    root.addEventListener('mousedown', onRowDown, true)
+    root.addEventListener('keydown', onKey, true)
     root.addEventListener('focusin', onFocus, true)
     root.addEventListener('change', onChange, true)
     root.addEventListener('click', onClick, true)
     root.addEventListener('contextmenu', onContextMenu, true)
     return () => {
+      root.removeEventListener('select',onTextSelect,true)
+      root.removeEventListener('mousedown', onRowDown, true)
+      root.removeEventListener('keydown', onKey, true)
       root.removeEventListener('focusin', onFocus, true)
       root.removeEventListener('change', onChange, true)
       root.removeEventListener('click', onClick, true)
       root.removeEventListener('contextmenu', onContextMenu, true)
     }
-  }, [report_])
+  }, [report_, openChart])
 
   /* instrumented kit controls (command rows, tabs, menus) report through here */
   /* the callback is created once; read the current node through a ref */
@@ -1126,14 +2009,14 @@ function Frame({
         : fieldAudit.step === 'register' ? 'register-table-field' : 'change-audit-report'
     )
     : noChartOpen ? 'no-chart-available'
-    : mainShown && openChart && reminderChart === openChart ? 'opening-chart-reminder'
+    : mainShown && reminderChart && reminderRows.length ? reminderVariant === 'chart' ? 'opening-chart-reminder' : `${reminderVariant}-opening-reminder`
     : areaWindow ? areaWindow.id
     : cdxNavigator ? 'record-navigator'
     : cdxDetail ? 'patient-message-detail'
     : letterStep === 'template' ? 'select-letter-template'
     : letterStep === 'setup' ? 'letter-setup'
     : letterStep === 'writer' || letterStep === 'design' ? 'letter-writer'
-    : chartNavOpen ? 'chart-navigator'
+    : chartNavOpen && !chartNavMinimized ? 'chart-navigator'
     : findPatientOpen ? 'find-patient'
     : attachmentOpen ? 'add-attachment'
     : chartSearchOpen ? 'advance-chart-search'
@@ -1149,6 +2032,9 @@ function Frame({
       : goalOpen ? 'new-goal'
         : loginOpen ? 'login'
           : typeof screen.dialog === 'string' ? screen.dialog : null
+  const sourceFaxSession=sourceFax.use()
+  const tbRecommendationSession=cihTbRecommendations.use()
+  const mhkSchedulingSession=mhkScheduling.use()
   const state = useMemo<HostRecord>(() => ({
     module,
     node: selected,
@@ -1156,8 +2042,7 @@ function Frame({
     tab,
     dialog,
     reminderStopped: (() => {
-      const due = openChart ? dueOpeningReminders(findPatient(openChart, roster), MOIS_TODAY) : []
-      return due.length > 0 && due.every((reminder) => stoppedReminders.has(`${openChart}:${reminder.code}`))
+      return reminderRows.length > 0 && reminderRows.every(reminder => stoppedReminders.has(`${reminderChart}:${reminder.reminderKey ?? reminder.recallKey ?? reminder.code}`))
     })(),
     /* '' while no chart is loaded */
     patient: openChart,
@@ -1172,7 +2057,7 @@ function Frame({
     daybook: daybookStamp(daybook),
     provider: pbSlug(daybookProvider),
     theme: theme === '' ? 'hybrid' : theme === 'pb-theme--flat' ? 'flat' : 'classic',
-    screen,
+    screen:{...screen,...(isMhsu266(chart)?{cihMhsu266EncounterStillOpen:mdi.instances.some(instance=>instance.key===`encounter:${chart}:500001`),cihMhsu266EncounterBackgroundForOrders:selected==='orders'&&mdi.instances.some(instance=>instance.key===`encounter:${chart}:500001`&&instance.background)}:{}),...sourceFaxOutcomes(),...aefiReturnOutcomes(),...mhkSchedulingSnapshot(),...tbRecommendationOutcomes(chart)},
     /* the last Ctrl+Shift+A: the dictionary entry of the field (its evidence
        ID, '' when the dictionary has none) and what MOIS answered */
     fieldAudit: { ...lastFieldAudit, registered: registeredFields.size },
@@ -1185,7 +2070,7 @@ function Frame({
       reviews: workspace.reviews.length,
       blend: workspace.blend,
     },
-  }), [lastFieldAudit, registeredFields, workspace, screen, apptRow, sched, basketAck, chart, openChart, claimPrompt, printOutput, printParams, daybook, daybookProvider, dialog, encounterDraft, invoicePaid, mdi.instances.length, module, roster, selected, stoppedReminders, tab, theme, view])
+  }), [tbRecommendationSession,mhkSchedulingSession,sourceFaxSession,lastFieldAudit, registeredFields, workspace, screen, apptRow, sched, basketAck, chart, openChart, claimPrompt, printOutput, printParams, daybook, daybookProvider, dialog, encounterDraft, invoicePaid, mdi.instances, module, roster, selected, stoppedReminders, reminderRows, reminderChart, tab, theme, view])
   const stateRef = useRef(state)
   stateRef.current = state
 
@@ -1195,12 +2080,11 @@ function Frame({
   const clickAnchor = useCallback((id: string) => {
     const root = rootRef.current
     if (!root) throw new Error('The MOIS shell is not mounted.')
-    for (const el of root.querySelectorAll<HTMLElement>('[data-tutorial-id]')) {
-      if (el.getAttribute('data-tutorial-id') === id) {
-        if (el.hasAttribute('disabled')) throw new Error(`${id} is disabled on this screen.`)
-        el.click()
-        return
-      }
+    const el = anchoredControl(root, id)
+    if (el) {
+      if (el.hasAttribute('disabled')) throw new Error(`${id} is disabled on this screen.`)
+      el.click()
+      return
     }
     throw new Error(`No MOIS control is on screen for ${id}.`)
   }, [])
@@ -1226,6 +2110,7 @@ function Frame({
      so a practice-mode click and an autoplay step open the same window. Add a
      case when you add a window; return false for an id you do not know. */
   const openWindowById = (which: string, _args?: Record<string, unknown>): boolean => {
+    if(isWdnyChart(chart)&&which==='health-maintenance-review'&&areaWindow?.id==='cih-wdny-writer'){wdnySource.set(s=>({...s,hmrOpen:true}));return true}
     // Structural route only: utility arguments may contain patient or typed text.
     if (isAreaWindow(which) || [
       'find-patient', 'chart-navigator', 'advance-chart-search', 'reviewing',
@@ -1233,12 +2118,28 @@ function Frame({
       'select-letter-template', 'letter-writer',
     ].includes(which)) report_('host.mois.openUtility', { window: which }, undefined, 'derived')
     /* the Workspace / Billing / Reports windows, by registered id */
-    if (isAreaWindow(which)) { setAreaWindow({ id: which, args: _args }); return true }
+    if (isAreaWindow(which)) { setAreaWindow({ id: which, args: phaseI175MessageProfile.get().enabled&&which==='message-list'?{..._args,onOpenChart:(messageId:string)=>{const origin=phaseI175MessageOrigin(messageId);if(!origin)return;selectPatient(origin.chart);pickModule('chart');openNode('encounters');recordPhaseI175MessageOpen(messageId)}}:aefiReturnEnabled()&&['message-list','task-reminder'].includes(which)?{..._args,onOpenChart:(target:string)=>{if(target==='900123'){selectPatient(target);openNode('summary')}}}:_args }); return true }
     /* a window a folder's screen draws itself (host/screen-windows.tsx) */
     if (isScreenWindow(which)) { openScreenWindow({ id: which, args: _args }); return true }
     switch (which) {
       case 'find-patient': setFindPatientOpen(true); return true
-      case 'chart-navigator': setChartNavOpen(true); return true
+      case 'chart-navigator': {
+        const file = _args?.navigatorFile as { kind?: unknown; identifiers?: unknown } | undefined
+        if (file && (file.kind === 'CHART' || file.kind === 'PHN') && Array.isArray(file.identifiers)) {
+          const digits = (value: string) => value.replace(/\D/g, '')
+          const rows = file.identifiers.filter((value): value is string => typeof value === 'string').flatMap(identifier => {
+            const patient = roster.find(p => file.kind === 'CHART' ? p.chart === identifier : digits(p.insurance ?? '') === digits(identifier))
+            return patient ? [{ chart: patient.chart, name: `${patient.last},${patient.first}`, description: `Loaded ${file.kind === 'CHART' ? 'Chart Number' : 'PHN'}:${identifier}` }] : []
+          })
+          setLoadedNavigatorRows(rows)
+          navigatorSelection.current = rows[0]?.chart ?? ''
+        } else if(start.id===CLERICAL_VISIT_FIXTURE&&loadedNavigatorRows){
+          // Restore this source's actual previously loaded CSV list after booking.
+          // It remains the same native Navigator, with its actual selection.
+          if(!loadedNavigatorRows.some(row=>row.chart===navigatorSelection.current))navigatorSelection.current=loadedNavigatorRows[0]?.chart??''
+        } else { setLoadedNavigatorRows(undefined); navigatorSelection.current = '' }
+        setChartNavMinimized(false); setChartNavOpen(true); return true
+      }
       case 'advance-chart-search': setChartSearchOpen(true); return true
       case 'reviewing': setReviewOpen(true); return true
       case 'order-linking-service': setOrderLinkOpen(true); return true
@@ -1287,6 +2188,43 @@ function Frame({
         return value
       }
       switch (actionId) {
+        case 'host.mois.dragField': {
+          const root=rootRef.current;if(!root||!sourceTemplateProfile.get().enabled)throw new Error('Template image drag requires the supplied source template fixture.');
+          const field=slug('field');await dragTemplateMedia(root,field,args.deltaX,args.deltaY,args.resize===true);report_('host.mois.dragField',{field,deltaX:args.deltaX as number,deltaY:args.deltaY as number,resize:args.resize===true});return undefined
+        }
+        case 'host.mois.drawStroke': {
+          const root = rootRef.current
+          if (!root) throw new Error('The MOIS shell is not mounted.')
+          const field = slug('field')
+          const count = await drawTrainingStroke(root, field, args.points)
+          report_('host.mois.drawStroke', { field, pointCount: count })
+          return undefined
+        }
+        case 'host.mois.key': {
+          const key = slug('key')
+          const ctrl = args.ctrl === true
+          const mhkKey=start.id.startsWith('cih-mhk-scheduling-')&&stateRef.current.module==='scheduler'&&selectedRef.current==='p-daybook'&&mhkStructuralShortcut(key,ctrl,args.alt===true,rootRef.current)
+          if (!tutorialShortcut(key, ctrl) && !(isPhaseI175Aefi(String(stateRef.current.patient))&&selectedRef.current==='events'&&ctrl&&key.toLowerCase()==='m'&&args.field==='phasei175-aefi-source') && !(key==='F7'&&!ctrl&&args.field==='progress-note'&&isPhaseI175Note(String(stateRef.current.patient))) && !(start.id in ROOT40_CCM_FIXTURES&&ctrl&&key.toLowerCase()==='t'&&args.field==='cih-connection-start-1'&&typeof stateRef.current.patient==='string'&&root40CcmKind(stateRef.current.patient)&&rootRef.current?.querySelector('[data-tutorial-id="host.mois.field.cih-connection-start-1"]')) && !(start.id in WELLNESS_FIXTURES&&ctrl&&key.toLowerCase()==='t'&&args.field==='appt-date'&&rootRef.current?.querySelector('[data-tutorial-id="host.mois.field.appt-date"]')) && !mhkKey && !((start.id==='cih-covid-registration-station'||start.id===SLIDE182_FIXTURE)&&ctrl&&key.toLowerCase()==='q') && !(start.id==='cih-wdny-source'&&wdnyShortcut(key,ctrl,args.field)) && !(start.id==='cih-antenatal-source'&&ctrl&&['c','v'].includes(key.toLowerCase())) && !(start.id.startsWith('cih-levelset-')&&ctrl&&['c','v',' '].includes(key.toLowerCase()))) throw new Error('Unsupported MOIS tutorial shortcut.')
+          const root = rootRef.current
+          if (!root) throw new Error('The MOIS shell is not mounted.')
+          const anchoredTarget = typeof args.field === 'string'
+            ? anchoredControl(root, `host.mois.field.${args.field}`)
+            : root.contains(document.activeElement) ? document.activeElement as HTMLElement : root
+          const nativeSourceDate = (start.id==='cih-webforms-source'||start.id in NHVC_SOP_FIXTURES||(start.id==='cih-core-hcc'||start.id===HCC_LOCAL_SUBMIT_FIXTURE)&&stateRef.current.patient==='900155'&&['dateCreated','serviceDate','dateReferralIntakeCompleted'].includes(String(args.field))) && anchoredTarget?.dataset.moisNativeDate==='true'
+          const target = nativeSourceDate ? anchoredTarget?.querySelector<HTMLInputElement>('input') ?? anchoredTarget : anchoredTarget
+          if (!target) throw new Error('The shortcut field is not on screen.')
+          target.focus()
+          const sourceMeasureKey=chart==='900247'&&stateRef.current.module==='chart'&&selectedRef.current==='measures'&&ctrl&&key.toLowerCase()==='f'
+          const nativeEvent = new KeyboardEvent('keydown', { key,...(mhkKey||sourceMeasureKey||isPhaseI175ChartReview(chart)?{code:/^F\d+$/.test(key)?key:'Key'+key.toUpperCase()}:{}), ctrlKey: ctrl, altKey: args.alt === true, shiftKey: args.shift === true, bubbles: true, cancelable: true })
+          if(nativeSourceDate&&key==='Enter')Object.defineProperties(nativeEvent,{which:{value:13},keyCode:{value:13}})
+          target.dispatchEvent(nativeEvent)
+          if(nativeSourceDate&&key==='Enter'){const release=new KeyboardEvent('keyup',{key,bubbles:true,cancelable:true});Object.defineProperties(release,{which:{value:13},keyCode:{value:13}});target.dispatchEvent(release)}
+          // A learner Tab leaves the native input; synthetic key dispatch alone
+          // does not move focus and therefore cannot commit Fluent's typed date.
+          if(nativeSourceDate&&key==='Tab')target.blur()
+          report_('host.mois.key', { key, ctrl, alt: args.alt === true, shift: args.shift === true, ...(typeof args.field === 'string' ? { field: args.field } : {}) })
+          return undefined
+        }
         case 'host.mois.selectModule': pickModule(slug('module')); return undefined
         case 'host.mois.selectNode': openNode(slug('node')); return undefined
         case 'host.mois.toggleNode': toggle(slug('node')); return undefined
@@ -1309,8 +2247,9 @@ function Frame({
              mousedown, so that is the event replayed. The row must be on
              screen — open its band first (host.mois.openFolder). */
           const id = `host.mois.row.${slug('row')}`
-          const row = [...(rootRef.current?.querySelectorAll<HTMLElement>('[data-tutorial-id]') ?? [])]
-            .find((el) => el.getAttribute('data-tutorial-id') === id)
+          // A provider may also be visible in the list behind its search dialog.
+          // Use the same foremost-window resolver as native command replay.
+          const row = rootRef.current ? anchoredControl(rootRef.current, id) : undefined
           if (!row) throw new Error(`No MOIS row is on screen for ${id}.`)
           row.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
           report_('host.mois.selectRow', { row: slug('row') })
@@ -1318,7 +2257,11 @@ function Frame({
         }
         /* the AS cell on the day book's current row, or on args.row */
         case 'host.mois.apptStatus': {
-          const row = typeof args.row === 'number' ? args.row : apptRow
+          const fresh = stateRef.current,sourceTime=typeof args.appointment==='string'?args.appointment:''
+          const sourceRows=fresh.patient===PHASEI175_SCHEDULE_CHART&&sourceTime?dayRows(schedulerStore.get(),providerOfSlug(String(fresh.provider)),offsetOfStamp(String(fresh.daybook))):null
+          const matches=sourceRows?.filter(value=>value.chart===PHASEI175_SCHEDULE_CHART&&value.hr+value.mn===sourceTime)
+          if(sourceRows&&matches?.length!==1)throw new Error('The actual source appointment must match this chart and time uniquely.')
+          const row = sourceRows&&matches?sourceRows.indexOf(matches[0]!):typeof args.row === 'number' ? args.row : apptRow
           const code = String(args.status ?? '').toUpperCase()
           if (!code) throw new Error(`${actionId}: no status given`)
           setApptRow(row)
@@ -1333,7 +2276,13 @@ function Frame({
           return undefined
         }
         /* a checkbox cell (the Chart Navigator's Exclude column) */
-        case 'host.mois.tickCell': clickAnchor(`host.mois.cell.${slug('cell')}`); return undefined
+        case 'host.mois.tickCell': {const cell=slug('cell');if(args.shift===true){const control=rootRef.current?anchoredControl(rootRef.current,`host.mois.cell.${cell}`):null;if(!(control instanceof HTMLInputElement)||control.type!=='checkbox'||!control.closest('[data-cih-range-selection="true"]'))throw new Error('Shift cell selection requires a documented source record selector.');control.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,shiftKey:true}));report_('host.mois.tickCell',{cell,shift:true})}else clickAnchor(`host.mois.cell.${cell}`);return undefined}
+        case 'host.mois.activateCell': {
+          const cell=slug('cell'),control=rootRef.current?anchoredControl(rootRef.current,`host.mois.cell.${cell}`):null
+          if(!control)throw new Error(`No MOIS cell is on screen for ${cell}.`)
+          control.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));await nextFrame()
+          control.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));return undefined
+        }
         /* a radio button or check box that is a form field rather than a
            grid cell (Teleplan's options, Export Chart(s)' Format) */
         case 'host.mois.choose': clickAnchor(`host.mois.field.${slug('field')}`); return undefined
@@ -1357,6 +2306,19 @@ function Frame({
           await nextFrame()
           row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
           report_('host.mois.activateRow', { row: slug('row') })
+          return undefined
+        }
+        case 'host.mois.rightClickField': {
+          const field = slug('field')
+          const root = rootRef.current
+          const control = root ? anchoredControl(root, `host.mois.field.${field}`) : null
+          if (!control) throw new Error('The context field is not on screen.')
+          control.focus()
+          const box = control.getBoundingClientRect()
+          control.dispatchEvent(new MouseEvent('contextmenu', {
+            bubbles: true, cancelable: true, clientX: box.left + 40, clientY: box.top + box.height / 2,
+          }))
+          report_('host.mois.rightClickField', { field })
           return undefined
         }
         /* a right-click on a grid row: the row's own popup menu drops at it */
@@ -1491,11 +2453,15 @@ function Frame({
             : [[slug('field'), args.value]]
           for (const [field, value] of entries) {
             const id = `host.mois.field.${field}`
-            const el = [...(rootRef.current?.querySelectorAll<HTMLElement>('[data-tutorial-id]') ?? [])]
-              .find((node) => node.getAttribute('data-tutorial-id') === id)
+            const root = rootRef.current
+            const anchor = root ? anchoredControl(root, id) : null
+            const el = anchor?.matches('input, textarea, select') ? anchor : anchor?.querySelector<HTMLElement>('input, textarea, select')
             if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) {
+              const editable=anchor?.matches('[contenteditable="true"]')?anchor:anchor?.querySelector<HTMLElement>('[contenteditable="true"]')
+              if(editable){editable.focus();editable.textContent=String(value??'');editable.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));editable.blur();report_('host.mois.fill',{field});await nextFrame();continue}
               throw new Error(`No MOIS field is on screen for ${id}.`)
             }
+            if(field==='progress-note'&&isPhaseI175Note(String(stateRef.current.patient))&&(el.disabled||('readOnly'in el&&el.readOnly)))throw new Error('The actual source progress note is read-only.')
             Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set?.call(el, String(value ?? ''))
             el.dispatchEvent(new Event('input', { bubbles: true }))
             el.dispatchEvent(new Event('change', { bubbles: true }))
@@ -1558,12 +2524,20 @@ function Frame({
         }
         case 'host.mois.stopReminder': {
           const index = typeof args.index === 'number' ? args.index : 0
-          const reminder = dueOpeningReminders(findPatient(chart, roster), MOIS_TODAY)[index]
+          const visibleStop = rootRef.current?.querySelector<HTMLElement>(`[data-tutorial-id="host.mois.reminder.stop.${index}"]`)
+          const visibleCheckbox = visibleStop instanceof HTMLInputElement ? visibleStop : visibleStop?.querySelector<HTMLInputElement>('input[type=checkbox]')
+          if (visibleCheckbox) {
+            if (visibleCheckbox.checked !== (args.stopped !== false)) visibleCheckbox.click()
+            return undefined
+          }
+          const reminder = reminderRows[index]
           if (!reminder) throw new Error(`${actionId}: no reminder row ${index}`)
           const stopped = args.stopped !== false
+          if (reminder.reminderKey) stopCihSavedReminder(reminderChart ?? chart,reminder.reminderKey,stopped)
+          if (reminder.recallKey) stopCihSavedRecall(reminderChart ?? chart, reminder.recallKey, MOIS_TODAY, stopped)
           setStoppedReminders((previous) => {
             const next = new Set(previous)
-            stopped ? next.add(`${chart}:${reminder.code}`) : next.delete(`${chart}:${reminder.code}`)
+            stopped ? next.add(`${reminderChart ?? chart}:${reminder.reminderKey ?? reminder.recallKey ?? reminder.code}`) : next.delete(`${reminderChart ?? chart}:${reminder.reminderKey ?? reminder.recallKey ?? reminder.code}`)
             return next
           })
           return undefined
@@ -1591,6 +2565,7 @@ function Frame({
           await nextFrame()
           const input = rootRef.current?.querySelector<HTMLInputElement>('[data-tutorial-id="host.mois.daybookfor"] input')
           if (!input) throw new Error('The Provider Day Book picker is not on screen.')
+          input.blur()
           input.focus()
           await nextFrame()
           const row = [...document.querySelectorAll<HTMLElement>('.pb-dddw__list tbody tr')]
@@ -1606,7 +2581,7 @@ function Frame({
         }
         default:
           /* the Encounter Detail Window's own menu bar and note box */
-          if (await performEncounterAction(actionId, args, { root: rootRef.current, clickAnchor, nextFrame })) return undefined
+          if (await performEncounterAction(actionId, args, { root: rootRef.current, clickAnchor, nextFrame })){if(actionId==='host.mois.selectText')report_(actionId,{field:String(args.field),...(typeof args.start==='number'&&typeof args.end==='number'?{start:args.start,end:args.end}:{})});return undefined}
           throw new Error(`This MOIS action is not available: ${actionId}`)
       }
     },
@@ -1633,7 +2608,7 @@ function Frame({
       if (found.fields.length === 0) { setPrintParams(null); setPrintOutput(found) }
       else { setPrintOutput(null); setPrintParams(found) }
     },
-    letter: (type) => startLetter(type, () => setLetterStep('template'), (id, a) => openWindowRef.current(id, a)),
+    letter: (type) => {if(type==='consult'&&isHfc251Letter(chart)){openWindowRef.current('hfc251-gp-letter-choice');return}if(type==='consult'&&isPath251(chart)){openWindowRef.current('programme251-path-encounter-choice');return}startLetter(type, () => setLetterStep('template'), (id, a) => openWindowRef.current(id, a))},
     open: (id, args) => { openWindowRef.current(id, args) },
     /* Record ▸ New / Delete / Save press the window's own button, if it has one */
     /* the window's own button, under whichever caption it carries: Long Term
@@ -1645,13 +2620,16 @@ function Frame({
       }
     },
     prompt: () => { promptCurrentField() },
-  }, { module, node: selected })
+  }, { module, node: selected, trainingFixture: start.id })
   /* MOIS's hot keys (host/hotkeys.ts): the menus' accelerators, F2 / F4 / F5
      / Shift+F2, Ctrl+1..9 tabs and Alt+letter menu access */
   useMoisHotkeys(rootRef, menu, {
     command: (slug) => {
       for (const id of [slug, ...(COMMAND_CAPTIONS[slug] ?? [])]) {
         try { clickAnchor(`host.mois.command.${id}`); return true } catch { /* not this caption */ }
+      }
+      if (slug === 'save' && module === 'workspace' && basketFolders.some(folder => folder.id === selected)) {
+        try { clickAnchor('host.mois.command.refresh'); return true } catch { /* no basket view */ }
       }
       return false
     },
@@ -1678,15 +2656,34 @@ function Frame({
 
   return (
     <PBInstrumentationProvider namespace="host.mois" onAction={onKitAction}>
+    <ScreenWindowProvider window={screenWindow} onOpen={openScreenWindow} onClose={closeScreenWindow}>
     <PatientProvider key={openChart} chart={openChart} roster={roster}>
     <ScreenStateProvider value={reportScreen}>
+    {start.id==='cih-cpp-configuration'&&<CihCppConfigurationReport/>}
+    {start.id==='cih-ipt-notification-source'&&<CihIptNotificationReporter/>}
+    {start.id==='cih-powerchart-careplan-source'&&<CihPowerChartCarePlanReporter/>}
+    <WellnessPaperRuntimeContext.Provider value={chart==='900226'?encounterFormSlot:undefined}>
+    <SourceMoca247RuntimeContext.Provider value={chart==='900247'?encounterFormSlot:undefined}>
     <AreaWindowProvider open={(id, args) => openWindowRef.current(id, args)}>
-    <ScreenWindowProvider window={screenWindow} onOpen={openScreenWindow} onClose={closeScreenWindow}>
     <ActiveEncounterProvider>
     <MoisDesktopProvider value={desktopEl}>
+    <CihClericalMonthReporter/><CihPhaseI175ChartReviewReporter/><CihPaperRecovery2023Reporter/><CihMhkFiniteReporter module={module} node={selected}/><CihPreference322Reporter/><CihDowntime563PostContactReporter node={selected} row={typeof screen.row==='string'?screen.row:''}/><CihDowntime563RecoveryReporter/><CihDowntime563Reporter/><CihSchedulerSlide182Reporter/><CihSource770Reporter/><CihAdmin110Reporter/><CihCallCentre292Reporter/><CihCallCentre291Reporter/><CihCallCentre290Reporter/><CihNhvsuc132FollowupReporter/><CihNhvsuc132PaperReporter/><CihNhvsuc132Reporter/><CihOverview615Reporter/><CihPostCovid222DemographicReporter/><CihPostpartumOriginsReporter/><CihPerinatalContinuityReporter/><CihPostpartumDocumentationReporter/><CihPostpartumBookingReporter/><CihE2e267Reporter/><CihPostCovid261Reporter/><CihImaging262Reporter/><CihMhsu266Reporter/><CihConsistent269Reporter/><CihMar264Reporter/><CihMaternity257Reporter/><CihTeladoc256AccountsReporter/><CihTeladoc256Reporter/><CihIptSourceReporter/><CihBilling252AdminReporter/><CihBilling252ReviewReporter/><CihBilling252Reporter/><CihProgramme251FollowupReporter/><CihCtbFinalReporter/><CihCollateralSourceReporter/><CihProgramme251Reporter/><CihNhvc119Reporter/><CihHfc251LetterReporter/><CihHfc251SnapshotReporter/><CihCheatsites265Reporter/><CihCheat265ReferralReporter/><CihHfc251FamilyReporter/><CihHfc251LtmReporter/><CihCtaFinalReporter/><CihProgramme251PathReporter/><CihTopsReporter/><CihSourceBehaviourReporter/><CihHistoricalJoReporter/><CihPhaseI175JointReporter/><CihCurrentAefiReturnReporter/><CihMha2023CapturedReporter/><CihCapturedPreferenceVariantReporter/><CihCheatsheet2018PreferenceReporter/><CihIce2026Reporter/><CihCurrentImmunizationTaskReporter/><CihCurrentImmDocumentaryTaskReporter/><CihCurrentImmHistoryDocumentReporter/><CihCurrentPreviousAefiReporter/><CihPhaseI175OrderReporter/><CihPhaseI175MessageReporter/><CihPhaseI175SharingReporter/><CihPhaseI175Reporter/><CihPhaseI175MeasureReporter/><CihPhaseI175ReactionReporter/><CihPhaseI175AdminReporter/><CihPhaseI175AefiReporter/><CihPhaseI175PreferenceReporter/><CihPhaseI175B12RecallReporter/><CihHccLocalSubmitReporter/><CihClericalChainReporter/><CihHistoricalInvoiceReporter/><CihHistoricalDaybookReporter/><CihHarbourBookingReporter/><CihHarbourTaskReporter/><CihHarbourOrderReporter/><CihHarbourClinicalReporter/><CihHarbourConnectionReporter/><CihHarbourNoShowReporter/><CihHarbourNoChargeReporter/><CihHarbourFinanceReporter/><CihHarbourIcbcReporter/><CihHarbourWcbReporter/><CihHarbourCodingReporter/><CihHarbourRoiReporter/><CihHarbourRefillReporter/><CihHarbourFaxReporter/><CihPerinatalConnectionReporter/><CihMergePracticeBridge/><CihCdxQualityReporter/><CihCiiOojBridge/><CihCiiPcpSourceBridge/><CihCareContactRoiReporter/><CihIntake157PlanReporter/><CihRcdSourceReporter/><CihProgrammeSourceReporter/><CihArchivedLabReporter/><CihArchivedLabListReporter/><CihPostCovidSourceReporter/><CihSendfaxMoisFollowupReporter/><CihWellnessSourceReporter/><CihWellnessPaperReporter/><CihKidneySourceReporter/><CihSourceMeasureNavigationReporter/><CihSourceMoca247Reporter/><CihMeasures70457124Reporter/><CihCprpSourceReporter/><CihRenalSourceReportReporter/>
     <div ref={rootRef} className={cx('pb-root', 'pb-host', theme, textMode, scaleMode, className)}>
       {/* host.screen.lockout: whether System Settings' LOCKOUT band has a lock set */}
       <LockoutStatusReporter />
+      <CihPrenatalSourceBridge />
+      {((TB2017_FIXTURES as readonly string[]).includes(start.id)||start.id===TB_CURRENT_ADDITIONAL_LETTER_FIXTURE)&&<CihTb2017DueLetterReporter/>}
+      {(start.id.startsWith('cih-aefi-historical-details-')||start.id==='cih-aefi-historical-manager-source')&&<CihAefiHistoricalDetailsBridge/>}
+      {start.id==='cih-aefi-historical-manager-source'&&<CihAefiManagerBridge/>}
+      {start.id==='cih-aefi-historical-analyst-source'&&<CihAefiAnalystBridge/>}
+      {start.id===TB_CURRENT_FOLLOWUP_FIXTURE&&<CihTbCurrentFollowupBridge/>}
+      {start.id===TB_CURRENT_CONSENT_PAPER_FIXTURE&&<CihTbCurrentConsentPaperBridge/>}
+      {start.id===TB_CURRENT_DEMOGRAPHIC_FIXTURE&&<CihTbCurrentDemographicBridge/>}
+      {start.id in TB_COMPLEMENT_FIXTURES&&<CihTbScreeningComplementBridge/>}
+      {start.id.startsWith('cih-birth2014-')&&<CihBirth2014Bridge/>}
+      {start.id===HISTORICAL_RESOURCE286_FIXTURE&&<CihHistoricalResource286Reporter/>}
+      {[TRAINING287_FIXTURE,PNR288_FIXTURE].includes(start.id)&&<CihHistoricalTraining287Bridge/>}
+      {start.id===FAMILY287_FIXTURE&&<CihHistoricalFamily287Bridge/>}
       <div
         className="pb-desktop"
         data-tutorial-id="host.mois.desktop"
@@ -1697,11 +2694,13 @@ function Frame({
         onPointerUp={frame.endDrag}
         onPointerCancel={frame.endDrag}
       >
+        {view === 'cihaccess' && <CihMoisAccessView />}
+        {view === 'cihbugreport' && <CihMoisBugReportView failureMode={start.id === 'cih-mois-bug-downtime'} />}
         <PBWindow
           title={currentEnvironment().title}
           /* PB windows do not reflow — they have a minimum size and the
              desktop scrolls underneath them. */
-          style={mainShown ? frame.style : { ...frame.style, display: 'none' }}
+          style={mainShown && view !== 'cihaccess' && view !== 'cihbugreport' ? frame.style : { ...frame.style, display: 'none' }}
           maximized={frame.maximized}
           onMaximize={frame.toggleMaximized}
           onMovePointerDown={frame.onMovePointerDown}
@@ -1758,6 +2757,10 @@ function Frame({
                 designer, a half-made record — vanishes when a lazy chunk lands */}
             <div key={`${chart}:${selected}`} className="pb-panel" style={{ flex: '1 1 auto', position: 'relative' }} data-tutorial-id="host.mois.workarea"
               data-node={showConfirm ? selected : undefined}>
+              {view === 'summary' && (chart==='900238'||chart==='900243') && <CihRoot40HandoffPanel/>}
+              {view === 'summary' && isPerinatalContinuity(chart) && <CihPerinatalContinuityPanel key={'perinatal-continuity:'+chart}/>}
+              {view === 'summary' && start.id.startsWith('cih-perinatal-draft-') && <CihPerinatalDraftF4Source/>}
+              {view === 'summary' && start.id==='cih-prenatal-vc-source' && <CihPrenatalVcSource/>}
               {view === 'summary' && (
                 <PatientSummaryView
                   key={chart}
@@ -1765,12 +2768,19 @@ function Frame({
                   onStepChart={(delta) => selectPatient(stepChart(chart, delta, roster))}
                   onOpenChart={(next) => { if (findPatient(next, roster)) selectPatient(next) }}
                   onOpenSection={openNode}
+                  onIptNotification={start.id==='cih-ipt-notification-source'?()=>setAreaWindow({id:'cih-ipt-notification-review'}):undefined}
+                  onPowerChartMatch={start.id==='cih-powerchart-careplan-source'?()=>setAreaWindow({id:'cih-powerchart-identity'}):undefined}
+                  onCdxRequest={start.id==='cih-cdx-team-source'?()=>setAreaWindow({id:'cih-cdx-team-source'}):undefined}
+                  onMrrReview={start.id === 'cih-mrr-source' ? () => setAreaWindow({ id: 'cih-mrr-source-audit' }) : undefined}
                 />
               )}
-              {view === 'scheduler' && (
+              {view === 'scheduler' && (start.id==='cih-covid-clinic-call-centre'||start.id==='cih-covid-clinic-community'||start.id.startsWith('cih-covid-procedure-')) && <CihVaccinationClinic/>}
+              {view === 'scheduler' && start.id==='cih-covid-registration-station' && <CihCovidRegistrationStation provider={daybookProvider} offset={daybook} onProvider={setDaybookProvider} onDate={setDaybook} onOpenChart={next=>{if(findPatient(next,roster)){if(next!==chart)selectPatient(next);openNode('summary')}}}/>}
+              {view === 'scheduler' && start.id!=='cih-covid-registration-station' && !(start.id==='cih-covid-clinic-call-centre'||start.id==='cih-covid-clinic-community'||start.id.startsWith('cih-covid-procedure-')) && (
                 <SchedulerView
                   offset={daybook}
                   onMove={moveDaybook}
+                  onDate={offset => { setDaybook(offset); setApptRow(0) }}
                   provider={daybookProvider}
                   onProvider={setDaybookProvider}
                   apptRow={apptRow}
@@ -1782,16 +2792,33 @@ function Frame({
                   onOpenNode={openNode}
                 />
               )}
-              {view === 'resourcebook' && <SchedulerView mode="resource" offset={daybook} onMove={moveDaybook} />}
-              {view === 'order' && <OrderView onAttachment={() => setServiceEventOpen(true)} />}
+              {view === 'resourcebook' && <SchedulerView chart={start.id===HISTORICAL_RESOURCE286_FIXTURE||start.id==='cih-programme-sus-resource-capacity-source'||start.id in MATERNITY257_FIXTURES||start.id in TELADOC256_FIXTURES||start.id in NHVC_SOP_FIXTURES||start.id==='cih-phaseii-compositions'||start.id in WELLNESS_FIXTURES||start.id==='cih-oat-medication-source'||start.id.startsWith('cih-nhvc-bpmh-complement-')||['cih-nhvc-interrai-source','cih-nhvc-displaced-source'].includes(start.id)?chart:undefined} mode="resource" offset={daybook} onMove={moveDaybook} onDate={offset => { setDaybook(offset); setApptRow(0) }} />}
+              {module==='chart' && start.id.startsWith('cih-covid-procedure-') && <CihVaccinationProcedureTools/>}
+              {start.id in COVID810_FIXTURES && <CihCovid810Materials/>}
+              {module==='chart' && view==='summary' && start.id==='cih-nhvc-displaced-source' && <CihNhvcWelcomeSource/>}
+              {module==='chart' && view==='summary' && start.id in NHVSUC132_FIXTURES && <><CihNhvsuc132/><CihNhvsuc132Paper/><CihNhvsuc132Followup/></>}
+              {module==='chart' && view==='summary' && start.id in OVERVIEW615_FIXTURES && <CihOverview615/>}
+              {module==='chart' && (view==='summary'||view==='order') && ['cih-nhvc-interrai-source','cih-nhvc-displaced-source'].includes(start.id) && <CihNhvcAssessmentOrders/>}
+              {module==='chart' && (view==='summary'||view==='order') && !!datedNhvcDefinition(chart) && <CihNhvcDatedOrders/>}
+              {module==='chart' && view==='summary' && start.id==='cih-covid2020-family-source' && <CihCovid2020FamilyReporter/>}
+              {module==='chart' && view==='summary' && start.id in COVID2020_ROUTE_FIXTURES && <CihCovid2020Routes/>}
+              {module==='chart' && view==='summary' && start.id in COVID2020_OLDER_FIXTURES && <CihCovid2020Older/>}
+              {module==='chart' && view==='summary' && start.id==='cih-snippet182-regional-source' && <CihSnippet182Source/>}
+              {module==='chart' && (view==='summary'||view==='order') && ['cih-nhvc-exposure-mpox','cih-nhvc-exposure-rabies','cih-nhvc-exposure-ebola'].includes(start.id) && <CihNhvcExposureOrders/>}
+              {(view === 'order'||view === 'summary'||view === 'ltm') && start.id==='cih-nhvc-bpmh-source' && <CihNhvcBpmhTools/>}
+              {(view==='order'||view==='summary'||view==='ltm')&&start.id.startsWith('cih-nhvc-bpmh-complement-')&&<CihNhvcGuideTools/>}
+      {(view === 'order'||view === 'summary') && (start.id.startsWith('cih-nhvc-guide-')||isPostpartumOrigin(chart)) && <CihNhvcGuideTools/>}
+              {view === 'order' && start.id==='cih-wdny-source' && <CihWdnyDocumentsPanel/>}
+              {view === 'order' && start.id!=='cih-quality-review-all-source' && start.id!=='cih-wdny-source' && <OrderView sourceReferralEncounter={start.id in NHVSUC132_FIXTURES?(nhvsuc132.get().referralEncounter||undefined):start.id in NHVC119_FIXTURES?(nhvc119.get().referralEncounter||undefined):start.id in CHEAT265_REFERRAL_FIXTURES?(cheat265Referral.get().encounter||undefined):start.id in BILLING252_FIXTURES?(billing252.get().referralEncounter||undefined):start.id==='cih-source-referral-assignment'?(sourceBehaviour.get().referralEncounter||undefined):undefined} sourceCommunication={start.id in CHEAT265_RESIDUAL_FIXTURES||start.id in CHEAT265_FINAL_FIXTURES||start.id in NHVC119_FIXTURES||start.id===CHEAT265_NURSE_FIXTURE||start.id in CHEAT265_REFERRAL_FIXTURES||start.id===CHEAT265_PGSCAN_FIXTURE||start.id in CHEAT265_REDIRECT_FIXTURES||start.id in CHEAT265_URGENT_FIXTURES||start.id===CHEAT265_GAT_FIXTURE||start.id in MHSU266_FIXTURES||start.id in CHEAT265_ASSIGN_FIXTURES||start.id===HARBOUR_NOCHARGE_FIXTURE||!!HARBOUR_ORDER_FIXTURES[start.id]||isHarbourFax(chart)||start.id==='cih-teladoc256-lab-cc'||start.id===LEADERSHIP_ORDER_FIXTURE||start.id in MATERNITY257_FIXTURES||start.id in BILLING252_FIXTURES||start.id in PROGRAMME251_FIXTURES||start.id in ROOT40_CCM_FIXTURES||start.id in NHVC_SOP_FIXTURES||!!WELLNESS_FIXTURES[start.id as keyof typeof WELLNESS_FIXTURES]||!!POSTCOVID_FIXTURES[start.id]||['cih-oat-medication-source','cih-rnc-orderer-source','cih-rnc-receiver-source','cih-sti-index-source','cih-sti-contact-source','cih-covid-swab-source'].includes(start.id)} sourceProfile={start.id===POST563_FIXTURE||start.id===POST563_PEER_FIXTURE?'workflow':start.id in PHASEI175_ORDER_FIXTURES?'workflow':start.id in ADMIN110_FIXTURES?'workflow':start.id in NHVSUC132_FIXTURES?'workflow':start.id in OVERVIEW615_FIXTURES?'workflow':start.id in CHEAT265_RESIDUAL_FIXTURES?'workflow':start.id in POSTPARTUM_ORIGIN_FIXTURES?'workflow':start.id in CHEAT265_FINAL_FIXTURES?'workflow':start.id in NHVC119_FIXTURES?'workflow':start.id===CHEAT265_NURSE_FIXTURE?'workflow':start.id in CHEAT265_REFERRAL_FIXTURES?'workflow':start.id===CHEAT265_PGSCAN_FIXTURE?'workflow':start.id in CHEAT265_REDIRECT_FIXTURES?'workflow':start.id in CHEAT265_URGENT_FIXTURES?'workflow':start.id===CHEAT265_GAT_FIXTURE?'workflow':start.id in MHSU266_FIXTURES?'workflow':start.id in CHEAT265_ASSIGN_FIXTURES?'workflow':start.id===HARBOUR_NOCHARGE_FIXTURE?'workflow':(HARBOUR_ORDER_FIXTURES[start.id]||isHarbourFax(chart))?'workflow':start.id==='cih-teladoc256-lab-cc'?'workflow':start.id===LEADERSHIP_ORDER_FIXTURE?'workflow':start.id in MATERNITY257_FIXTURES?'workflow':start.id in BILLING252_FIXTURES?'workflow':start.id===HUDDLE_FIXTURE?'workflow':start.id in PROGRAMME251_FIXTURES?'workflow':start.id in ROOT40_CCM_FIXTURES?'workflow':start.id in TOPS_FIXTURES?'workflow':start.id in NHVC_SOP_FIXTURES?'workflow':start.id==='cih-source-referral-assignment'?'workflow':start.id in CPRP_FIXTURES?'workflow':start.id in KIDNEY_FIXTURES?'workflow':start.id in WELLNESS_FIXTURES?'workflow':POSTCOVID_FIXTURES[start.id]?'postcovid':start.id==='cih-oat-medication-source'?'publichealth':CIH_PROGRAMME_FIXTURES[start.id]?'workflow':['cih-nhvc-interrai-source','cih-nhvc-displaced-source'].includes(start.id)?'workflow':(start.id==='cih-nhvc-bpmh-source'||start.id.startsWith('cih-nhvc-bpmh-complement-'))?'workflow':start.id.startsWith('cih-nhvc-guide-')?'workflow':start.id==='cih-covid-swab-source'?'covid':start.id==='cih-rnc-orderer-source'||start.id==='cih-rnc-receiver-source'?'rnc':(['cih-tb-requisition-source','cih-tb-full-followup-source'].includes(start.id)||start.id.startsWith('cih-tb-recommendation-'))?'tb':start.id==='cih-medication-document-source'?'medication':start.id==='cih-orders-workflow'?'workflow':start.id==='cih-falls-source'?'falls':start.id==='cih-cch-source'?'cch':start.id.startsWith('cih-rcd-')||start.id==='cih-tst-contact-source'||['cih-sti-index-source','cih-sti-contact-source'].includes(start.id) ? 'publichealth' : undefined} onAttachment={() => setServiceEventOpen(true)} />}
               {view === 'settings' && <SystemSettingsView onClose={() => setView('closed')} />}
               {view === 'userlanding' && <UserManagementLanding />}
               {view === 'providerworkload' && <ProviderWorkloadView offset={daybook} onMove={moveDaybook} onOpen={(provider) => { setDaybookProvider(provider); selectNode('p-daybook') }} />}
               {view === 'wssummary' && <WorkspaceSummaryView />}
               {view === 'wssettings' && <WorkspaceSettingsView />}
               {view === 'favmeds' && <FavouriteMedicationListView onClose={() => setView('closed')} />}
-              {view === 'reportlist' && <ReportListView />}
-              {view === 'basket' && (
+              {view === 'reportlist' && <ReportListView cih={start.id === 'cih-reporting'} />}
+              {view==='basket'&&selected==='ws-documents'&&start.id.startsWith('cih-cdx-quality-')&&<CihCdxWorkspace onOpenChart={()=>{const target=cdxQualitySource.get().target;if(target&&findPatient(target,roster)){selectPatient(target);openNode('documents')}}}/>}
+              {view === 'basket' && !(selected==='ws-documents'&&start.id.startsWith('cih-cdx-quality-')) && (
                 <BasketFolderView
                   node={selected}
                   onOpenChart={(folder) => openNode(folder ?? 'summary')}
@@ -1806,12 +2833,15 @@ function Frame({
                   onOpenChart={(next) => { if (findPatient(next, roster)) { selectPatient(next); openNode('summary') } }}
                 />
               )}
-              {view === 'cliniclist' && <ClinicListView node={selected} onClose={() => setView('closed')} />}
+              {view === 'cliniclist' && start.id===ORG_CONVERSION_FIXTURE && <CihOrgConversionSource/>}
+              {view === 'cliniclist' && start.id==='cih-organization-2014-source' && (selected==='ad-org-role-list'||selected==='ad-org-list') && <CihOrganizations2014Folder key={selected} kind={selected==='ad-org-list'?'organization':'role'}/>}
+              {view === 'cliniclist' && start.id!==ORG_CONVERSION_FIXTURE && !(start.id==='cih-organization-2014-source'&&(selected==='ad-org-role-list'||selected==='ad-org-list')) && <ClinicListView node={selected} onClose={() => setView('closed')} />}
               {view === 'designer' && <DesignerSectionView node={selected} onClose={() => setView('closed')} />}
               {view === 'usermgt' && <UserManagementView node={selected} onClose={() => setView('closed')} />}
               {view === 'adminlist' && <AdminListsView node={selected} onClose={() => setView('closed')} />}
               {view === 'quickentry' && <QuickEntryListView onClose={() => setView('closed')} />}
-              {view === 'cdxinbound' && (
+              {view==='cdxinbound'&&start.id.startsWith('cih-cdx-quality-')&&<CihCdxInbound onTearOff={()=>setCdxNavigator(true)}/>}
+              {view === 'cdxinbound' && !start.id.startsWith('cih-cdx-quality-') && (
                 <InboundMessagesView
                   onOpenDetail={() => setCdxDetail(true)}
                   onTearOff={() => setCdxNavigator(true)}
@@ -1821,11 +2851,11 @@ function Frame({
               {view === 'exchange' && (
                 <ExchangeView
                   node={selected}
-                  go={{ node: openNode, open: (id, args) => openWindowRef.current(id, args), tearOff: () => setCdxNavigator(true) }}
+                  go={{ node: openNode, open: (id, args) => openWindowRef.current(id, args), tearOff: () => setCdxNavigator(true), close:()=>setView('closed') }}
                 />
               )}
               {view === 'tasklist' && (
-                <TaskListView node={selected} onOpenChart={() => openNode('summary')} />
+                <TaskListView node={selected} onOpenChart={row=>{if(start.id===CURRENT_AEFI_RETURN_FIXTURE){if(openCurrentAefiReturn(row)){selectPatient(String(row!.chart));pickModule('chart');openNode('events')}}else if(start.id in ADMIN110_FIXTURES){if(openAdmin110Task(row)){pickModule('chart');openNode(row?.task==='PLEASE FAX LETTER'?'documents':'summary')}}else if(start.id===LEADERSHIP_ORDER_FIXTURE&&leadershipOrderTaskTarget(row)){selectPatient(LEADERSHIP_ORDER_CHART);pickModule('chart');openNode('orders')}else openNode('summary')}} />
               )}
               {view === 'unsentmsp' && <UnsentMspView onPrompt={(prompt) => { report_('host.mois.claimPrompt', { prompt }, undefined, 'derived'); setClaimPrompt(prompt) }} />}
               {view === 'sentmsp' && <SentMspView onPrompt={(prompt) => { report_('host.mois.claimPrompt', { prompt }, undefined, 'derived'); setClaimPrompt(prompt) }} />}
@@ -1837,31 +2867,54 @@ function Frame({
                   onDraft={setEncounterDraft}
                 />
               )}
-              {view === 'demographics' && <DemographicsView onLookup={openLookup} onStepChart={(delta) => selectPatient(stepChart(chart, delta, roster))} />}
+              {view === 'demographics' && (start.id==='cih-aai-2014-source'||start.id in AAI2014_FIXTURES) && <CihAai2014Folder/>}
+              {view === 'demographics' && start.id!=='cih-aai-2014-source' && !(start.id in AAI2014_FIXTURES) && <DemographicsView connectionsSource2020={start.id==='cih-clinical-followups'} onLookup={openLookup} onStepChart={(delta) => selectPatient(stepChart(chart, delta, roster))} onRegistered={patient => selectPatient(patient.chart)} onDeleted={start.id==='cih-phaseii-compositions'?()=>selectPatient('900218'):undefined} />}
               {view === 'notifications' && <NotificationView />}
-              {view === 'groupvisit' && <GroupVisitView />}
-              {view === 'careplan' && <CarePlanView screen={carePlan} />}
+              {view === 'groupvisit' && <GroupVisitView onOpenPatient={start.id==='cih-phaseii-compositions'?(target,row)=>{if(target!==chart)phaseIIGroupOpen.current={chart:target,row};selectPatient(target);pickModule('chart');openNode('encounters');if(target===chart)mdi.open({kind:'encounter',key:'encounter:'+target+':'+row.id,title:'Encounter '+row.id,props:{encounter:row,loadEncounterForms,encounterFormSlot}})}:undefined} />}
+              {view === 'careplan' && !(selected === 'risks' && (start.id==='cih-current-mar-create-risk-consent' || start.id.startsWith('cih-risk-current-') || start.id.startsWith('cih-risk-legacy-') || (start.id==='cih-aai-2014-under19'||start.id==='cih-birth2014-aai-family'))) && <CarePlanView screen={carePlan} initialRecordId={recordSelection?.chart===chart&&recordSelection.node===selected?recordSelection.id:undefined} sourceEdition={start.id==='cih-phaseii-historical-source'?'phaseii':start.id === 'cih-immunization-risk-source' ? 'immunization-2013' : undefined} />}
               {/* New Record on the Goals screen is what opens the dialog */}
-              {view === 'goals' && <GoalsView onNew={() => setGoalOpen(true)} />}
+              {view === 'goals' && <GoalsView onNew={() => setGoalOpen(true)} initialRecordId={recordSelection?.chart===chart&&recordSelection.node===selected?recordSelection.id:undefined} />}
               {/* Patient records come only from this chart; missing exports stay empty */}
-              {view === 'report' && (
+              {view === 'report' && selected === 'famhx' && (start.id===FAMILY287_FIXTURE||start.id === HFC251_FAMILY_FIXTURE||start.id === 'cih-registration'||start.id.startsWith('cih-birth2014-')) && <CihFamilyHistoryView allowUnnamed={start.id===FAMILY287_FIXTURE} onOpenChart={start.id===FAMILY287_FIXTURE?next=>{if(findPatient(next,roster)){selectPatient(next);openNode('famhx')}}:undefined} providedConditionExamples={start.id===HFC251_FAMILY_FIXTURE&&chart==='900251'?HFC251_FAMILY_EXAMPLES:undefined} />}
+              {view==='report'&&selected==='conditions'&&isCare52(chart)&&<CihHealthConditionsFolder sourceProfile="careplan52" initialRecordId={recordSelection?.chart===chart&&recordSelection.node===selected?recordSelection.id:undefined}/>}
+              {view==='report'&&selected==='conditions'&&isTbCurrentInitial(chart)&&<CihTbCurrentInitialConditions/>}
+              {view==='report'&&selected==='conditions'&&start.id==='cih-tb-contact-tracing-source'&&<CihTbIndexConditions/>}
+              {view==='report'&&selected==='conditions'&&start.id.startsWith('cih-birth2014-')&&<CihBirth2014Conditions/>}
+              {view === 'report' && selected === 'conditions' && (start.id===OFFICE82_FIXTURE || start.id in MAR264_FIXTURES || start.id===SCP2017_FIXTURE || start.id.startsWith('cih-aefi-historical-recommendation-') || (start.id==='cih-sti-index-source'||start.id==='cih-sti-contact-source'||start.id==='cih-rnc-orderer-source'||start.id==='cih-rnc-receiver-source') || ['cih-phaseii-historical-source','cih-phaseii-compositions'].includes(start.id) || start.id === 'cih-clinical-followups' || CIH_PROGRAMME_FIXTURES[start.id]?.kind==='palliative' || start.id.startsWith('cih-rcd-') || start.id.startsWith('cih-risk-current-') || start.id==='cih-tst-contact-source' || (['cih-tb-requisition-source','cih-tb-full-followup-source'].includes(start.id)||start.id.startsWith('cih-tb-recommendation-')) || start.id==='cih-mrr-source' || start.id==='cih-core-mhsu' || start.id==='cih-core-hcc') && <CihHealthConditionsFolder sourceProfile={start.id in MAR264_FIXTURES?'risk2024':start.id===SCP2017_FIXTURE?'scp2017':start.id==='cih-phaseii-compositions'?'phaseii-compositions':start.id==='cih-phaseii-historical-source'?'phaseii':start.id.startsWith('cih-aefi-historical-recommendation-')?'historical-aefi':(start.id==='cih-sti-index-source'||start.id==='cih-sti-contact-source'||start.id==='cih-rnc-orderer-source'||start.id==='cih-rnc-receiver-source')?'sti':start.id==='cih-core-mhsu'||start.id==='cih-core-hcc'?'core-dataset':(['cih-tb-requisition-source','cih-tb-full-followup-source'].includes(start.id)||start.id.startsWith('cih-tb-recommendation-'))?'tb':start.id.startsWith('cih-risk-current-')||start.id==='cih-mrr-source' ? 'risk2024' : (start.id.startsWith('cih-rcd-')&&start.id!==MERGE_PRACTICE_FIXTURE)||start.id==='cih-tst-contact-source' ? 'rcd' : undefined} />}
+              {view === 'careplan' && selected === 'risks' && (start.id==='cih-current-mar-create-risk-consent' || start.id.startsWith('cih-risk-current-') || start.id.startsWith('cih-risk-legacy-') || (start.id==='cih-aai-2014-under19'||start.id==='cih-birth2014-aai-family')) && <CihCurrentRiskConditionsFolder sourceEdition={start.id==='cih-current-mar-create-risk-consent'?'mar-guide':(start.id==='cih-aai-2014-under19'||start.id==='cih-birth2014-aai-family')?'aai2014':start.id.startsWith('cih-risk-legacy-')?'risk2014':undefined} />}
+              {view === 'report' && cihDemographics && selected === 'admissions' && <CihFacilityAdmissions />}
+              {view==='report'&&selected==='documents'&&chart==='900161'&&<CihAntenatalDocuments/>}
+              {view==='report'&&selected==='documents'&&chart==='900320'&&<CihAntenatalRasterDocuments/>}
+              {selected==='demographic'&&start.id in ADMIN110_FIXTURES&&<CihAdmin110EmailMarker/>}
+              {view==='report'&&selected==='documents'&&isAdmin110(chart)&&<CihAdmin110Documents/>}
+              {view === 'report' && selected==='documents' && isPostCovidSource(chart) && <CihPostCovidDocumentsPanel/>}
+              {view === 'report' && selected==='documents' && start.id==='cih-wdny-source' && <CihWdnyDocumentsPanel/>}
+              {view==='report'&&selected==='documents'&&start.id.startsWith('cih-cdx-quality-')&&<CihCdxDocument/>}
+              {view==='report'&&selected==='documents'&&start.id==='cih-cii-pcp-notification-source'&&<CihCiiPcpSavedDocuments/>}
+              {view === 'report' && selected==='alerts' && start.id==='cih-census-access-source' && <CihAccessReasonAlerts/>}
+              {view === 'report' && selected==='alerts' && start.id==='cih-historical-admin' && <CihHistoricalAlerts/>}
+              {view === 'report' && selected==='alerts' && start.id==='cih-phone-alert-source' && <CihPhoneAlertSource/>}
+              {(view==='report'||view==='order') && start.id==='cih-quality-review-all-source' && ['imaging','consults','procedures','orders','admissions'].includes(selected) && <CihFullQualityRecords key={selected} family={selected as CihQualityFamily}/>}
+              {view === 'report' && !(selected==='conditions'&&isCare52(chart)) && !(selected==='conditions'&&isTbCurrentInitial(chart)) && !(selected==='documents'&&start.id.startsWith('cih-cdx-quality-')) && !(selected==='documents'&&start.id==='cih-cii-pcp-notification-source') && !(selected==='conditions'&&start.id.startsWith('cih-birth2014-')) && !(start.id==='cih-quality-review-all-source'&&['imaging','consults','procedures','orders','admissions'].includes(selected)) && !(selected==='conditions'&&start.id==='cih-tb-contact-tracing-source') && !(selected==='documents'&&(isPostCovidSource(chart)||isAdmin110(chart))) && !(selected==='documents'&&start.id==='cih-wdny-source') && !(selected==='documents'&&['900161','900320'].includes(chart)) && !(selected==='alerts' && start.id==='cih-census-access-source') && !(selected==='alerts' && start.id==='cih-historical-admin') && !(selected==='alerts' && start.id==='cih-phone-alert-source') && !(selected === 'famhx' && (start.id===FAMILY287_FIXTURE||start.id === HFC251_FAMILY_FIXTURE||start.id === 'cih-registration'||start.id.startsWith('cih-birth2014-'))) && !(selected === 'conditions' && (start.id===OFFICE82_FIXTURE || start.id in MAR264_FIXTURES || start.id===SCP2017_FIXTURE || start.id.startsWith('cih-aefi-historical-recommendation-') || (start.id==='cih-sti-index-source'||start.id==='cih-sti-contact-source'||start.id==='cih-rnc-orderer-source'||start.id==='cih-rnc-receiver-source') || ['cih-phaseii-historical-source','cih-phaseii-compositions'].includes(start.id) || start.id === 'cih-clinical-followups' || CIH_PROGRAMME_FIXTURES[start.id]?.kind==='palliative' || start.id.startsWith('cih-rcd-') || start.id.startsWith('cih-risk-current-') || start.id==='cih-tst-contact-source' || (['cih-tb-requisition-source','cih-tb-full-followup-source'].includes(start.id)||start.id.startsWith('cih-tb-recommendation-')) || start.id==='cih-mrr-source' || start.id==='cih-core-mhsu' || start.id==='cih-core-hcc')) && !(selected === 'risks' && (start.id==='cih-current-mar-create-risk-consent' || start.id.startsWith('cih-risk-current-') || start.id.startsWith('cih-risk-legacy-') || (start.id==='cih-aai-2014-under19'||start.id==='cih-birth2014-aai-family'))) && !(cihDemographics && selected === 'admissions') && (
                 <ClinicalReportView
                   node={selected} screen={{ ...report, rows: exportRows }}
                   initialRecordId={recordSelection?.chart === chart && recordSelection.node === selected ? recordSelection.id : undefined}
                 />
               )}
-              {view === 'mar' && <MarView />}
+              {view === 'mar' && (start.id==='cih-seasonal-mar-2014-source'?<CihSeasonalMar2014/>:<MarView />)}
               {view === 'determinants' && <DeterminantsView />}
               {view === 'rx' && <MedicationView mode="rx" />}
               {view === 'ltm' && <MedicationView mode="ltm" />}
               {view === 'printhx' && <PrintHistoryView />}
               {view === 'waitsummary' && <WaitingListSummaryView />}
-              {view === 'waitprov' && <WaitingListView mode="provider" />}
-              {view === 'waitres' && <WaitingListView mode="resource" />}
+              {view === 'waitprov' && (isCall291(chart)?<CihCallCentre291 onOpenChart={()=>openNode('demographic')}/>:start.id==='cih-covid-him-source'?<CihVaccinationWaitlist/>:start.id==='cih-historical-admin'?<CihHistoricalWaiting mode="provider"/>:<WaitingListView mode="provider"/>)}
+              {view === 'waitres' && (start.id==='cih-historical-admin'?<CihHistoricalWaiting mode="resource"/>:<WaitingListView mode="resource"/>)}
               {view === 'section' && section.title === 'Care Plan' && <CarePlanSummaryView key={chart} screen={{ ...section, rows: chartRowsFor(chart, selected) }} />}
               {/* Care Plan ▸ Summary Settings (art. 303514) */}
               {view === 'section' && section.title === 'Summary Settings' && <SummarySettingsView key={chart} screen={section} />}
-              {view === 'section' && section.title !== 'Care Plan' && section.title !== 'Summary Settings' && (
+              {view==='section'&&selected==='encforms'&&chart==='900162'&&<CihWebformSourceFolder encounterFormSlot={encounterFormSlot}/>}
+              {view==='section'&&selected==='ws-basket'&&start.id==='cih-workspace-summary-refresh-source'&&<SourceRefreshBasketView/>}
+              {view === 'section' && !(selected==='ws-basket'&&start.id==='cih-workspace-summary-refresh-source') && !(selected==='encforms'&&chart==='900162') && section.title !== 'Care Plan' && section.title !== 'Summary Settings' && (
                 <ChartSectionView
                   /* the one screen that starts over when the export lands, so
                      its current row is taken from the real rows */
@@ -1879,6 +2932,7 @@ function Frame({
               {view === 'folder' && (
                 <FolderViewLayer
                   node={selected}
+                  sourceEdition={start.id === 'cih-immunization-risk-source' ? 'immunization-2013' : undefined}
                   close={() => setView('closed')}
                   openNode={openNode}
                   open={(id, args) => openWindowRef.current(id, args)}
@@ -1902,17 +2956,20 @@ function Frame({
 
         {/* modal child window — layered above the MDI frame and any child */}
         {/* an alternate launch mode keeps the frame's chart reminder until the Main Program is up */}
-        {mainShown && openChart && reminderChart === openChart && findPatient(chart, roster) && (
+        {mainShown && reminderChart && reminderRows.length > 0 && findPatient(reminderChart, roster) && (
           <OpeningChartReminderDialog
-            patient={findPatient(chart, roster)!}
-            reminders={dueOpeningReminders(findPatient(chart, roster), MOIS_TODAY)}
+            patient={findPatient(reminderChart, roster)!}
+            variant={reminderVariant}
+            reminders={reminderRows}
             stopped={stoppedReminders}
             onStop={(index, value) => {
-              const reminder = dueOpeningReminders(findPatient(chart, roster), MOIS_TODAY)[index]
+              const reminder = reminderRows[index]
               if (!reminder) return
+              if (reminder.reminderKey) stopCihSavedReminder(reminderChart,reminder.reminderKey,value)
+              if (reminder.recallKey) stopCihSavedRecall(reminderChart, reminder.recallKey, MOIS_TODAY, value)
               setStoppedReminders((previous) => {
                 const next = new Set(previous)
-                value ? next.add(`${chart}:${reminder.code}`) : next.delete(`${chart}:${reminder.code}`)
+                value ? next.add(`${reminderChart ?? chart}:${reminder.reminderKey ?? reminder.recallKey ?? reminder.code}`) : next.delete(`${reminderChart ?? chart}:${reminder.reminderKey ?? reminder.recallKey ?? reminder.code}`)
                 return next
               })
               report_('host.mois.stopReminder', { index, stopped: value })
@@ -1933,7 +2990,7 @@ function Frame({
         {serviceEventOpen && <ServiceEventDialog onClose={closeDialogs} />}
         {loginOpen && <LoginDialog onClose={closeDialogs} />}
         {printOutput && (
-          <RichtextReportWindow report={printOutput} onClose={() => setPrintOutput(null)} />
+          <RichtextReportWindow report={printOutput} onClose={() => { report_('host.mois.closeDialog', {}); setPrintOutput(null) }} />
         )}
         {printParams && !printOutput && (
           <SelectionParameterDialog
@@ -1968,10 +3025,14 @@ function Frame({
         {chartNavOpen && (
           <ChartNavigatorWindow
             /* a report run from the Reports module loads its own list (data/reportParams) */
-            rows={module === 'reports' ? reportNavigatorRows() : findPatientOpen ? superfindRows : undefined}
+            rows={loadedNavigatorRows ?? (module === 'reports'||cihHim.get().enabled||clericalHuddle.get().enabled||start.id===CLERICAL_CARETEAM_FIXTURE ? reportNavigatorRows() : findPatientOpen ? superfindRows : undefined)}
+            onSelectChart={selectNavigatorChart}
+            selectedChart={navigatorSelection.current}
+            minimized={chartNavMinimized}
+            onRestore={() => setChartNavMinimized(false)}
             onOpenChart={selectPatient}
             onMailMerge={() => openWindowRef.current('patient-contact')}
-            onClose={() => setChartNavOpen(false)}
+            onClose={() => { setChartNavOpen(false); setChartNavMinimized(false); preserveNavigator.current = false }}
           />
         )}
         {/* Ok opens a Search Results dialog that is nowhere in the corpus, so
@@ -1996,14 +3057,16 @@ function Frame({
             onClose={() => setTagCarePlanOpen(false)}
           />
         )}
-        {attachmentOpen && (
+        {attachmentOpen&&(start.id==='cih-sti-index-source'||start.id==='cih-sti-contact-source')&&selected==='encounters'&&<CihStiAttachmentDialog onClose={()=>setAttachmentOpen(false)}/>}
+        {attachmentOpen&&!((start.id==='cih-sti-index-source'||start.id==='cih-sti-contact-source')&&selected==='encounters') && (
           <AddAttachmentDialog
             onOk={() => setAttachmentOpen(false)}
             onClose={() => setAttachmentOpen(false)}
           />
         )}
         {cdxDetail && <PatientMessageDetailWindow onClose={() => setCdxDetail(false)} />}
-        {cdxNavigator && <RecordNavigatorWindow onClose={() => setCdxNavigator(false)} onOpenRecord={openNode} />}
+        {cdxNavigator&&start.id.startsWith('cih-cdx-quality-')&&<CihCdxNavigator onClose={()=>setCdxNavigator(false)} onOpenRecord={()=>{const target=cdxQualitySource.get().target;if(target&&findPatient(target,roster)){preserveCdxSourceNavigator.current=target!==openChart;selectPatient(target);openNode('documents');setCdxNavigator(true)}}}/>}
+        {cdxNavigator && !start.id.startsWith('cih-cdx-quality-') && <RecordNavigatorWindow onClose={() => { report_('host.mois.closeDialog', {}); setCdxNavigator(false) }} onOpenRecord={openNode} />}
         {letterStep === 'template' && (
           <SelectLetterTemplateDialog
             onSelect={() => setLetterStep('setup')}
@@ -2017,7 +3080,7 @@ function Frame({
         {letterStep === 'design' && <LetterWriterWindow mode="template" onClose={() => setLetterStep(null)} />}
         <AreaWindowLayer
           open={areaWindow}
-          onClose={() => setAreaWindow(null)}
+          onClose={() => { report_('host.mois.closeDialog', {}); setAreaWindow(null) }}
           onOpen={(id, args) => openWindowRef.current(id, args)}
         />
         {/* Ctrl+Shift+A's boxes, over whichever window holds the field */}
@@ -2037,10 +3100,12 @@ function Frame({
     </div>
     </MoisDesktopProvider>
     </ActiveEncounterProvider>
-    </ScreenWindowProvider>
     </AreaWindowProvider>
+    </SourceMoca247RuntimeContext.Provider>
+    </WellnessPaperRuntimeContext.Provider>
     </ScreenStateProvider>
     </PatientProvider>
+    </ScreenWindowProvider>
     </PBInstrumentationProvider>
   )
 }

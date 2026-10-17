@@ -66,7 +66,7 @@ export type IdentityNames = { first?: string; middle?: string; last?: string; do
 const CHART_STRIP_WIDTHS = { first: 170, middle: 139, last: 171, dob: 120 }
 
 export function ChartIdentityStrip({
-  widths, upper, encounter = 'NO ENCOUNTER', noEncounter, onEncounterLookup, patient, search, lookup, fixedSearch,
+  widths, upper, encounter = 'NO ENCOUNTER', noEncounter, onEncounterLookup, patient, search, lookup, fixedSearch, clipNames,
 }: {
   /** painted column widths, when a capture measured them */
   widths?: { first?: number; middle?: number; last?: number; dob?: number }
@@ -83,6 +83,8 @@ export function ChartIdentityStrip({
   /** props for the default Search For lookup */
   lookup?: Partial<LookupProps>
   fixedSearch?: boolean
+  /** Source DOH fields retain fixed columns; expose the full name on hover. */
+  clipNames?: boolean
 }) {
   const chart = usePatient()
   const p: IdentityNames = patient ?? chart
@@ -91,6 +93,7 @@ export function ChartIdentityStrip({
      Determinants of Health, Measurements, Imaging, Consults and Family Hx */
   widths ??= CHART_STRIP_WIDTHS
   const name = (v?: string) => (upper ? (v ?? '').toUpperCase() : v)
+  const fittedName=(value:string|undefined,kind:'first'|'middle'|'last')=>clipNames?<span title={value} style={{display:'inline-block',maxWidth:Math.max(0,(widths?.[kind]??170)-75),verticalAlign:'bottom',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{name(value)}</span>:name(value)
   const band = search === true || (search === undefined && lookup !== undefined)
     ? <><span>Search For:</span><PBLookup w="100%" {...lookup} /></>
     : search === false || search == null ? null : search
@@ -98,9 +101,9 @@ export function ChartIdentityStrip({
     <>
       <PBIdentityStrip
         fields={[
-          { label: 'FIRST:', value: name(p.first), w: widths?.first },
-          { label: 'MIDDLE:', value: name(p.middle), w: widths?.middle },
-          { label: 'LAST:', value: name(p.last), w: widths?.last },
+          { label: 'FIRST:', value: fittedName(p.first,'first'), w: widths?.first },
+          { label: 'MIDDLE:', value: fittedName(p.middle,'middle'), w: widths?.middle },
+          { label: 'LAST:', value: fittedName(p.last,'last'), w: widths?.last },
           { label: 'DoB:', value: p.dob, w: widths?.dob },
         ]}
         encounter={noEncounter ? undefined : encounter}

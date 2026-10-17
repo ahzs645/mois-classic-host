@@ -148,7 +148,7 @@ function utilities(ctx: MenuContext): PBMenuItem[] {
     { label: 'Patient Address to Clipboard (lookup)', onSelect: () => ctx.go.lookup?.() },
     sep,
     { label: 'Change Teleplan Password', onSelect: () => ctx.go.open?.('change-teleplan-password') },
-    { label: 'Share W/S on Behalf Of…', disabled: true },
+    { label: 'Share W/S on Behalf Of…', disabled: ctx.trainingFixture !== 'cih-workspace-reporting', onSelect: () => ctx.go.open?.('cih-share-on-behalf') },
   ]
 }
 

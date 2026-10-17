@@ -1,4 +1,17 @@
-import { useCallback } from 'react'
+import {covid704Initial,projectCovid704} from '../data/cih-covid704-template'
+import {downtime563InitialEncounter,projectDowntime563Encounter} from '../data/cih-downtime563-source'
+import {mergePracticeEncounterId} from '../data/cih-merge-practice-source'
+import {publishPhaseIINoteSession} from '../data/cih-phaseii-clipboard'
+import {phaseIIGroupRecords,mergePhaseIIGroupSession,recordPhaseIIGroupSession} from '../data/cih-phaseii-groups'
+import {cihProgrammeInitialEncounter} from '../data/cih-programme-source'
+import {cihRcdRetainInitialEncounter} from '../data/cih-rcd-source-forms'
+import {cihHimInitialEncounter} from '../data/cih-him-rcd'
+import {cihStiCovidInitialEncounter,projectCihStiCovidEncounter} from '../data/cih-sti-covid-source'
+import {censusInitialEncounterSession,recordCensusEncounterSession} from '../data/cih-census-encounters'
+import {historicalBirthInitialSession} from '../data/cihHistoricalClinicalContrasts'
+import {cihNarrative2014InitialSession,recordCihNarrative2014Session} from '../data/cihNarrative2014'
+import {cihWrongNoteInitialSession,recordCihWrongNoteSession} from '../data/cihWrongNotes'
+import { useCallback,useMemo,useLayoutEffect } from 'react'
 import { chartRowsFor } from '../data/chart-records'
 import type { WcbFormState } from '../data/wcbForm'
 import { usePatient } from '../data/patient-context'
@@ -96,14 +109,19 @@ export const EMPTY_SESSION: EncounterSession = {
 }
 
 export function useEncounterSession() {
+  const phaseIIGroups=phaseIIGroupRecords.use()
   const chart = usePatient().chart
-  const [session, set] = useSessionState<EncounterSession>(`encounters:${chart}`, EMPTY_SESSION)
+  const [session, set] = useSessionState<EncounterSession>(`encounters:${chart}`, covid704Initial(chart)??downtime563InitialEncounter(chart)??cihProgrammeInitialEncounter(chart)??cihRcdRetainInitialEncounter(chart)??cihHimInitialEncounter(chart)??cihStiCovidInitialEncounter(chart)??censusInitialEncounterSession(chart)??cihWrongNoteInitialSession(chart)??cihNarrative2014InitialSession(chart)??historicalBirthInitialSession(chart)??EMPTY_SESSION)
   const openWindow = useOpenWindow()
   const update = useCallback(
-    (fn: (s: EncounterSession) => EncounterSession) => set((s) => fn({ ...EMPTY_SESSION, ...s })),
-    [set],
+    (fn: (s: EncounterSession) => EncounterSession) => set((s) => {const next=fn(mergePhaseIIGroupSession(chart,{ ...EMPTY_SESSION, ...s }));recordPhaseIIGroupSession(chart,next);publishPhaseIINoteSession(chart,next);recordCensusEncounterSession(chart,next);recordCihWrongNoteSession(chart,next);recordCihNarrative2014Session(chart,next);projectCihStiCovidEncounter(chart,next);projectDowntime563Encounter(chart,next);projectCovid704(chart,next);return next}),
+    [set,chart],
   )
-  const full = { ...EMPTY_SESSION, ...session }
+  projectCihStiCovidEncounter(chart,session)
+  const full = useMemo(()=>mergePhaseIIGroupSession(chart,{ ...EMPTY_SESSION, ...session }),[chart,session,phaseIIGroups])
+  // Source projections notify sibling subscribers only after React commits.
+  // Event-time saves still publish immediately in update() above.
+  useLayoutEffect(()=>{recordPhaseIIGroupSession(chart,full);publishPhaseIINoteSession(chart,full);projectDowntime563Encounter(chart,full);projectCovid704(chart,full)},[chart,full])
   return {
     session: full,
     update,
@@ -120,6 +138,7 @@ export function useEncounterSession() {
 
 /** The next encounter number MOIS would hand out on this chart. */
 export function nextEncounterId(chart: string, saved: SessionEncounter[]): string {
+  const practice=mergePracticeEncounterId(chart,saved.length);if(practice)return practice
   const ids = chartRowsFor(chart, 'encounters').map((r) => Number(r.id)).filter((n) => Number.isFinite(n))
   return String(Math.max(500000, ...ids) + saved.length + 1)
 }
@@ -157,7 +176,11 @@ export async function performEncounterAction(
         .filter((el) => el.getAttribute('data-tutorial-id') === id).pop()
       if (!(box instanceof HTMLTextAreaElement || box instanceof HTMLInputElement)) throw new Error(`No MOIS field is on screen for ${id}.`)
       box.focus()
-      box.setSelectionRange(0, box.value.length)
+      const supplied=args.start!==undefined||args.end!==undefined
+      const start=supplied?args.start:0,end=supplied?args.end:box.value.length
+      if(typeof start!=='number'||typeof end!=='number'||!Number.isFinite(start)||!Number.isFinite(end)||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>box.value.length)throw new Error('selectText needs finite ordered positions within the field.')
+      box.setSelectionRange(start,end)
+      box.dispatchEvent(new Event('select',{bubbles:true}))
       return true
     }
     default:

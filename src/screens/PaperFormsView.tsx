@@ -177,6 +177,8 @@ export function PaperFormsView({ screen, node = 'paper' }: { screen: ReportScree
   const record = edits.records[cur]
   const viewer = useScreenWindow()
   const viewing = viewer.is(PAPER_VIEWER_WINDOW)
+  const [illustrativeMode]=useState(()=>viewer.window?.args?.illustrative===true)
+  const [illustrativeEmbedded]=useState(()=>viewer.window?.args?.embedded===true)
 
   /* opened by name with a row index: make that row current first */
   const askedIndex = viewing && typeof viewer.window?.args?.index === 'number' ? viewer.window.args.index : null
@@ -202,7 +204,7 @@ export function PaperFormsView({ screen, node = 'paper' }: { screen: ReportScree
           rows={edits.rows}
           current={cur}
           onCurrentChange={setCur}
-          onActivate={(_r, i) => { setCur(i); if (edits.records[i]) viewer.open(PAPER_VIEWER_WINDOW, { index: i }) }}
+          onActivate={(_r, i) => { setCur(i); if (edits.records[i]) viewer.open(PAPER_VIEWER_WINDOW, { index: i,...(illustrativeMode?{illustrative:true,embedded:illustrativeEmbedded}:{}) }) }}
           rowTutorialId={options.rowTutorialId}
           /* an empty folder is the grid's white body (imaging-empty-screen.png) */
           empty={false}
@@ -247,9 +249,10 @@ export function PaperFormsView({ screen, node = 'paper' }: { screen: ReportScree
                the System Settings window (data/systemSettings.ts); the
                restart the article asks for is not modelled — the next form
                opened reads the saved value. */
-            embedded={viewerMode !== 'S'}
-            form={record.str_note ?? record.str_source_code ?? ''}
-            fileName={record.str_link}
+            illustrative={viewer.window?.args?.illustrative===true}
+            embedded={viewer.window?.args?.illustrative===true?viewer.window?.args?.embedded===true:viewerMode !== 'S'}
+            form={viewer.window?.args?.illustrative===true?(viewer.window?.args?.embedded===true?'ILLUSTRATIVE ATTACHMENT TRAINING PAGE':'ILLUSTRATIVE SIGNATURE TRAINING PAGE'):record.str_note ?? record.str_source_code ?? ''}
+            fileName={viewer.window?.args?.illustrative===true?undefined:record.str_link}
             pageSize={paperFormPageSize(record.str_note ?? '')}
             onClose={viewer.close}
           />

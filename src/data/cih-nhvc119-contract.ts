@@ -1,0 +1,17 @@
+export const NHVC119_FIXTURES={'cih-nhvc119-consult-complete-ack':'consult','cih-nhvc119-new-service-referral':'referral'} as const
+export const NHVC119_ORDER='nhvc119-original-order'
+export const NHVC119_ORG='NORTHERN HEALTH VIRTUAL CLINIC 1 NHA'
+export const NHVC119_ASSIGNED='NHVC'
+export const NHVC119_COORDINATOR='NHVC 1 COORD 1 NHA'
+export const NHVC119_TEAM='PCIPT 1 PRG'
+export const NHVC119_BY='TRAINING REFERRING CLINICIAN'
+export const NHVC119_NAME='TRAINING TCN'
+export const NHVC119_CREDENTIALS='RN'
+export const NHVC119_DESCRIPTION='SUPPLIED MHSU ASSESSMENT REQUEST — CODE UNPROVIDED'
+export const NHVC119_NOTE='INCOMPLETE — A responsible fictional nurse expressly supplies that work on the original MHSU referral from DAW is completed and the neutral local consult/referral is to be prepared. The actual original Order, description, priority and same Encounter must remain. Clinical assessment answers, treatment, findings and approved letter bodies are unprovided; no clinical work, external send or live account grant is performed.'
+export const NHVC119_REQUEST_NOTE='INCOMPLETE — The responsible fictional nurse expressly requests the given HCC53 Consultation from NORTHERN HEALTH VIRTUAL CLINIC1NHA to PCIPT1PRG, assigned to that same provided team, Routine/InProcess. No clinical referral, eligibility, priority or code-selection decision is inferred. Only the supplied neutral progress note is pasted; the approved clinical referral body and external distribution are unprovided.'
+export const NHVC119_REFERRAL_TEMPLATE='NH VIRTUAL CLINIC REFERRAL LETTER – NHVC'
+export const NHVC119_CONSULT_TEMPLATE='CONSULTATION NOTE — INCOMPLETE TRAINING DRAFT'
+export const NHVC119_DISTRIBUTE_TASK='REQUEST CONSULT NOTE DISTRIBUTION'
+export const NHVC119_COMPLETED_TASK='ORDER COMPLETED MHSU-DAW'
+export const NHVC119_PATHS=['nhvc119OriginalRetained','nhvc119ConsultSaved','nhvc119NewReferralSaved','nhvc119ConsultDistributionTaskSaved','nhvc119CompletedOrderTaskSaved','nhvc119SameOrderAcknowledged'] as const

@@ -25,6 +25,8 @@ import { createRegistry } from './registry'
 export type FolderViewProps = {
   /** the selected tree node — one component may serve several */
   node: string
+  /** Explicit source-version layout; omitted for the current native profile. */
+  sourceEdition?: 'immunization-2013'
   /** Close Window: shut the sheet, leaving the work area empty */
   close: () => void
   /** select another tree node (Open Chart, a hyperlink to a folder) */

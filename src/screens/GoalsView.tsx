@@ -1,8 +1,19 @@
+import {care52,care52NavigationOutcomes,confirmCare52Selection} from '../data/cih-careplan52-source'
+import {commitMhsu266Goals} from '../data/cih-mhsu266-source'
+import {commitCprpGoals} from '../data/cih-cprp-goal-discharge'
+import {phaseIICleanup,phaseIICleanupOutcomes,notePhaseIITrainingGoalDeletion,notePhaseIITrainingActionDeletion} from '../data/cih-phaseii-cleanup'
+import {CihScp2017TextField} from './CihScp2017TextField'
+import {scp2017Outcomes} from '../data/cih-scp2017-state'
+import {commitPhaseIICareAudit} from '../data/cih-phaseii-report-variants'
+import {phaseIIGoalHealthOutcomes} from '../data/cih-phaseii-goal-health-link'
+import {phaseIIScriptPlanOutcomes,commitPhaseIIScriptGoals,phaseIIScriptGoalCommits} from '../data/cih-phaseii-script-plan'
 import type { CSSProperties } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useChartExport, useNodeRecords } from '../data/chart-records'
+import { useChartExport, useChartRows, useNodeRecords } from '../data/chart-records'
+import { useEncounterSession } from '../host/encounterArea'
 import type { MoisRecord } from '../data/charts'
 import { useCarePlanRecords } from '../data/carePlanRecords'
+import { useCihHealthIssueState } from '../data/cih-health-issues'
 import { stamp } from '../data/charts/detail'
 import {
   deleteGoal, goalFieldsOf, updateGoal, useGoalRecords, type GoalFields,
@@ -104,12 +115,15 @@ type GoalRow = {
 const TABS = ['Detail', 'Quantitative Settings', 'Evaluation', 'Linked Health Issue(s)', 'Linked Action(s)'] as const
 type Tab = typeof TABS[number]
 
-export function GoalsView({ onNew }: { onNew?: () => void }) {
+export function GoalsView({ onNew,initialRecordId }: { onNew?: () => void;initialRecordId?:string }) {
   const patient = usePatient()
+  care52.use();useScreenReport(care52NavigationOutcomes(patient.chart))
+  useScreenReport(scp2017Outcomes(patient.chart))
   const data = useChartExport()
   const records = useNodeRecords('goals')
   const store = useGoalRecords(patient.chart)
   const cp = useCarePlanRecords(patient.chart)
+  const health = useCihHealthIssueState()
   const openWindow = useOpenWindow()
   const host = usePBInstrumentation()
 
@@ -123,7 +137,7 @@ export function GoalsView({ onNew }: { onNew?: () => void }) {
       .slice()
       .sort((a, b) => (b.dtm_start ?? '').localeCompare(a.dtm_start ?? '') || (b.stp_date_create ?? '').localeCompare(a.stp_date_create ?? ''))
       .map((r) => ({ id: r.id_goal!, fields: { ...goalFieldsOf(r), ...store.edits[r.id_goal!] }, record: r, created: stamp(r) })),
-  ], [records, store])
+  ], [records, store.goals, store.edits, store.deletedGoals])
 
   const [search, setSearch] = useState('')
   const [advanced, setAdvanced] = useState(false)
@@ -146,24 +160,39 @@ export function GoalsView({ onNew }: { onNew?: () => void }) {
   }, [store.goals.length])
 
   const row = rows[Math.min(cur, Math.max(0, rows.length - 1))]
+  useEffect(()=>{if(!initialRecordId)return;const index=rows.findIndex(row=>row.id===initialRecordId);if(index>=0)setCur(index)},[initialRecordId,rows])
   const goalId = row?.id
+  useEffect(()=>{confirmCare52Selection(patient.chart,'goals',goalId)},[patient.chart,goalId])
   const quant = !!row?.fields.quantitative
   const activeTab: Tab = tab === 'Quantitative Settings' && !quant ? 'Detail' : tab
   const set = (patch: Partial<GoalFields>) => { if (goalId) { updateGoal(patient.chart, goalId, patch); setSaved(false) } }
 
-  const issueRows = useMemo(() => { void cp; return linkedToGoal(data, patient.chart, goalId, ['health_issue', 'risk', 'need']) }, [cp, data, patient.chart, goalId])
+  const issueRows = useMemo(() => { void cp; return linkedToGoal(data, patient.chart, goalId, ['health_issue', 'risk', 'need']) }, [cp, data, patient.chart, goalId, health])
   const actionRows = useMemo(() => { void cp; return linkedToGoal(data, patient.chart, goalId, ['action']) }, [cp, data, patient.chart, goalId])
   const linkedRows = activeTab === 'Linked Action(s)' ? actionRows : issueRows
   const linkRow = linkedRows[Math.min(linkCur, Math.max(0, linkedRows.length - 1))]
   useEffect(() => { setLinkCur(0) }, [goalId, activeTab])
 
-  useScreenReport({ rows: rows.length, row: goalId ? pbSlug(row!.fields.goal.slice(0, 32)) || null : null, saved, goalLinks: issueRows.length + actionRows.length })
+  phaseIICleanup.use()
+  phaseIIScriptGoalCommits.use()
+  useScreenReport({ ...phaseIICleanupOutcomes(patient.chart),...phaseIIGoalHealthOutcomes(patient.chart), ...phaseIIScriptPlanOutcomes(patient.chart), rows: rows.length, row: goalId ? `goal-${cur}` : null, saved, goalLinks: issueRows.length + actionRows.length,
+    goalCreated: store.goals.length > 0,
+    goalQuantitativeCreated: store.goals.some(goal => goal.quantitative && !!goal.concept && !!goal.target && !!goal.every),
+    goalEvaluationRecorded: !!row?.fields.evaluationMethod.trim(),
+    goalActionLinked: actionRows.length > 0,
+    goalHealthIssueLinked: issueRows.length > 0,
+    goalLevelsRecorded: !!row?.fields.commitment && !!row?.fields.confidence && !!row?.fields.importance,
+    goalEnded: !!row?.fields.end,
+    goalLinkedActionComplete: actionRows.some(action => action.completed),
+  })
 
   const newRecord = () => { if (!openWindow('new-goal')) onNew?.() }
 
   const columns: PBColumn<GoalRow>[] = [
     { key: 'start', header: 'Start', width: 76, align: 'center', render: (r) => r.fields.start },
-    { key: 'end', header: 'End', width: 76, align: 'center', render: (r) => r.fields.end },
+    { key: 'end', header: 'End', width: 76, align: 'center', render: (r, i) => i === cur
+      ? <input className="pb-dw__edit" style={{ border: 0, background: 'transparent', color: 'inherit', width: '100%', textAlign: 'center' }} aria-label="Goal End Date" data-tutorial-id="host.mois.field.goal-row-end" value={r.fields.end} onChange={event => set({ end: event.target.value })} />
+      : r.fields.end },
     { key: 'goal', header: 'Goal', render: (r) => r.fields.goal },
     { key: 'phase', header: 'Phase', width: 118, align: 'center', render: (r) => r.fields.phase },
     {
@@ -204,7 +233,7 @@ export function GoalsView({ onNew }: { onNew?: () => void }) {
              through addGoal, listed first and current */
           { label: 'Quick Entry', onClick: () => openWindow('quick-entry-chart', { group: 'Goal' }) },
           { label: 'Delete Record', disabled: !row, onClick: () => setPrompt('delete-goal') },
-          { label: 'Save', onClick: () => setSaved(true) },
+          { label: 'Save', onClick: () => { commitMhsu266Goals(patient.chart); commitCprpGoals(patient.chart); commitPhaseIIScriptGoals(patient.chart); commitPhaseIICareAudit(patient.chart); setSaved(true) } },
           { label: 'Undo' },
           { label: 'Refresh', onClick: () => { setSearch(''); setPhase(''); setCur(0) } },
           { label: 'Attachment', disabled: !row, onClick: () => { openWindow('add-attachment') } },
@@ -290,7 +319,7 @@ export function GoalsView({ onNew }: { onNew?: () => void }) {
             { label: 'Yes', value: 'yes', default: true, tutorialId: 'host.mois.command.goal-delete-yes' },
             { label: 'No', value: 'no', tutorialId: 'host.mois.command.goal-delete-no' },
           ]}
-          onClose={(v) => { if (v === 'yes') { deleteGoal(patient.chart, row.id); setCur(0) } setPrompt(null) }}
+          onClose={(v) => { if (v === 'yes') { notePhaseIITrainingGoalDeletion(patient.chart,row.id);deleteGoal(patient.chart, row.id); setCur(0) } setPrompt(null) }}
         >
           Are you sure you want to delete this goal?
         </PBMessageBox>
@@ -302,7 +331,7 @@ export function GoalsView({ onNew }: { onNew?: () => void }) {
             { label: 'Yes', value: 'yes', default: true, tutorialId: 'host.mois.command.goal-delete-yes' },
             { label: 'No', value: 'no', tutorialId: 'host.mois.command.goal-delete-no' },
           ]}
-          onClose={(v) => { if (v === 'yes') deleteActionRow(patient.chart, linkRow, goalId); setPrompt(null) }}
+          onClose={(v) => { if (v === 'yes') {notePhaseIITrainingActionDeletion(patient.chart,linkRow.id);deleteActionRow(patient.chart, linkRow, goalId)}; setPrompt(null) }}
         >
           This will remove the action from this goal AND from the patient's action list. Continue?
         </PBMessageBox>
@@ -354,7 +383,7 @@ function DetailPage({ fields, set }: PageProps) {
         <span className="pb-form__label" style={{ lineHeight: '19px' }}>Goal:</span>
         <PBInput w="100%" value={fields.goal} data-tutorial-id="host.mois.field.goal-tab-description" onChange={(e) => set({ goal: e.target.value })} />
         <span className="pb-form__label" style={{ lineHeight: '19px' }}>Detail:</span>
-        <PBTextArea w="100%" style={{ height: 96 }} value={fields.detail} data-tutorial-id="host.mois.field.goal-tab-detail" onChange={(e) => set({ detail: e.target.value })} />
+        <CihScp2017TextField onTemplate={text=>set({detail:text})} w="100%" style={{ height: 96 }} value={fields.detail} data-tutorial-id="host.mois.field.goal-tab-detail" onChange={(e) => set({ detail: e.target.value })} />
         <span className="pb-form__label" style={{ lineHeight: '14px' }}>Expected<br />Outcome:</span>
         <PBTextArea w="100%" style={{ height: 96 }} value={fields.expectedOutcome} data-tutorial-id="host.mois.field.goal-tab-expected-outcome" onChange={(e) => set({ expectedOutcome: e.target.value })} />
       </div>
@@ -399,14 +428,37 @@ function DetailPage({ fields, set }: PageProps) {
 /* art. 303498 Evaluation: "how the goal reaching process is evaluated" —
    Evaluation Method, Actual Outcome (field audit: the same two captions) */
 function EvaluationPage({ fields, set }: PageProps) {
+  const exported = useChartRows('measures')
+  const { session } = useEncounterSession()
+  const measures = goalEvaluationRows(fields, [...session.measureRows, ...exported])
   return (
-    <div className="pb-form" style={{ gridTemplateColumns: '110px 1fr', alignItems: 'start', padding: '8px 10px', rowGap: 8 }}>
-      <span className="pb-form__label" style={{ lineHeight: '14px' }}>Evaluation<br />Method:</span>
-      <PBTextArea rows={5} w="100%" value={fields.evaluationMethod} data-tutorial-id="host.mois.field.goal-evaluation-method" onChange={(e) => set({ evaluationMethod: e.target.value })} />
-      <span className="pb-form__label" style={{ lineHeight: '14px' }}>Actual<br />Outcome:</span>
-      <PBTextArea rows={5} w="100%" value={fields.actualOutcome} data-tutorial-id="host.mois.field.goal-actual-outcome" onChange={(e) => set({ actualOutcome: e.target.value })} />
+    <div style={{ display: 'flex', gap: 8, padding: '8px 10px', minHeight: 0, flex: '1 1 auto' }}>
+      <div className="pb-form" style={{ gridTemplateColumns: '100px 1fr', alignItems: 'start', rowGap: 8, flex: '1 1 60%', minWidth: 0 }}>
+        <span className="pb-form__label">Goal:</span><PBInput w="100%" readOnly value={fields.goal} />
+        <span className="pb-form__label" style={{ lineHeight: '14px' }}>Evaluation<br />Method:</span>
+        <PBTextArea rows={5} w="100%" value={fields.evaluationMethod} data-tutorial-id="host.mois.field.goal-evaluation-method" onChange={(e) => set({ evaluationMethod: e.target.value })} />
+        <span className="pb-form__label" style={{ lineHeight: '14px' }}>Actual<br />Outcome:</span>
+        <PBTextArea rows={5} w="100%" value={fields.actualOutcome} data-tutorial-id="host.mois.field.goal-actual-outcome" onChange={(e) => set({ actualOutcome: e.target.value })} />
+      </div>
+      {/* CIH70481609: measures associated with the coded goal sit beside its evaluation. */}
+      <div style={{ display: 'flex', flex: '1 1 40%', minWidth: 250 }} data-tutorial-id="host.mois.region.goal-evaluation-measures">
+        <PBDataWindow rows={measures} columns={[
+          { key: 'collected', header: 'Collected', width: 92 },
+          { key: 'value', header: 'Value', width: 70 },
+          { key: 'flag', header: 'Flag', width: 48 },
+          { key: 'units', header: 'Units', width: 70 },
+        ]} empty={false} />
+      </div>
     </div>
   )
+}
+
+/** A qualitative goal must not show unrelated measures from the chart. */
+export function goalEvaluationRows(fields: Pick<GoalFields, 'quantitative' | 'subject' | 'concept' | 'identifiedBy'>, rows: Record<string, string>[]) {
+  if (!fields.quantitative || fields.subject !== 'MEASURE' || !fields.concept) return []
+  const term = fields.concept.toUpperCase()
+  return rows.filter(row => fields.identifiedBy === 'Code' ? row.code === fields.concept : row.test?.toUpperCase() === term)
+    .sort((a, b) => (b.collected ?? '').localeCompare(a.collected ?? ''))
 }
 
 /* column widths read off the DEV captures at 100% — the two tabs do not

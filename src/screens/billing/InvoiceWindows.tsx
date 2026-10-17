@@ -1,3 +1,6 @@
+import {recordHarbourFinanceStatement} from '../../data/cih-harbour-finance-source'
+import {historicalInvoiceExtraFooter,recordHistoricalInvoiceExtraStatement} from '../../data/cih-historical-invoice-extras-source'
+import {historicalInvoiceFooter,recordHistoricalInvoicePrint} from '../../data/cih-historical-invoice-source'
 import { useMemo, useState } from 'react'
 import { PBCheckbox, PBDataWindow, PBInput } from '../../pb'
 import {
@@ -65,14 +68,14 @@ export function useInvoicePrint() {
   const letterhead = useProviderLetterhead(current.provider)
   const payor = state.payors.find((p) => p.code === current.payor)
   return {
-    statement: () => open('print-preview', { title: 'Invoice Statement', bare: true, pages: [statementPage(current, letterhead, payor, roster)] }),
+    statement: () => {const page=statementPage(current, letterhead, payor, roster,historicalInvoiceExtraFooter(current.chart));recordHistoricalInvoicePrint('statement',current,page);recordHistoricalInvoiceExtraStatement(current,page);recordHarbourFinanceStatement(current,page);open('print-preview', { title: 'Invoice Statement', bare: true, pages: [page] })},
     /** false when the invoice has no payor with a Detail block to print */
     label: () => {
       if (!payor || !payor.detail.length) return false
       open('print-preview', { title: 'Payor Label', bare: true, pages: [payor.detail.map((l) => `**${l}**`).join('\n')] })
       return true
     },
-    receipt: (lines: InvoiceTrans[]) => open('print-preview', { title: 'Receipt for Services', bare: true, pages: [receiptPage(current, letterhead, lines, roster)] }),
+    receipt: (lines: InvoiceTrans[]) => {const page=receiptPage(current, letterhead, lines, roster);recordHistoricalInvoicePrint('receipt',current,page,lines);open('print-preview', { title: 'Receipt for Services', bare: true, pages: [page] })},
   }
 }
 
@@ -86,7 +89,7 @@ function patientLines(inv: Invoice, roster: Roster): string[] {
   ]
 }
 
-function statementPage(inv: Invoice, letterhead: string[], payor: Payor | undefined, roster: Roster): string {
+export function statementPage(inv: Invoice, letterhead: string[], payor: Payor | undefined, roster: Roster,footer:string[]=[]): string {
   const t = invoiceTotals(inv)
   const billTo = payor && payor.code !== 'SELF PAY' ? (payor.detail.length ? payor.detail : [payor.name]) : [inv.patient]
   return [
@@ -107,11 +110,11 @@ function statementPage(inv: Invoice, letterhead: string[], payor: Payor | undefi
     `Billed: **${money(t.billed)}**   Paid: ${money(t.paid)}   Written Off: ${money(t.writtenOff)}   Adjustments: ${money(t.adjusted)}`,
     `**Balance Owing: ${money(t.owed)}**`,
     '',
-    ...(inv.message.trim() ? [inv.message] : []),
+    ...historicalInvoiceFooter(inv),...footer,
   ].join('\n')
 }
 
-function receiptPage(inv: Invoice, letterhead: string[], lines: InvoiceTrans[], roster: Roster): string {
+export function receiptPage(inv: Invoice, letterhead: string[], lines: InvoiceTrans[], roster: Roster): string {
   const paid = lines.filter((l) => l.tran === 'P').reduce((s, l) => s + (Number(l.paid) || 0), 0)
   const owing = lines.filter((l) => l.tran === 'B').reduce((s, l) => s + (Number(l.unit) || 0) * (Number(l.serv) || 1), 0)
   return [

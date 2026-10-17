@@ -1,0 +1,28 @@
+import {createStore} from './sessionStore'
+import {isNhvsuc132,nhvsuc132} from './cih-nhvsuc132-source'
+import * as C from './cih-nhvsuc132-contract'
+import {trainingTextPdf} from './cih-patient-prescription-report'
+import {cihDocuments} from './cih-document-session'
+import {censusInitialEncounterSession} from './cih-census-encounters'
+import {workspaceStore} from './workspaceStore'
+import {cihTaskMarks} from './cih-workspace-session'
+import type {Med,MedSession} from '../screens/medication-model'
+import type {AttachmentListRow} from '../screens/AttachmentListWindow'
+import type {TaskRow} from './tasks'
+import type {ChartAttachment} from './charts/types'
+export const NHVSUC132_RX='nhvsuc132-original-rx-administrative-copy',NHVSUC132_RX_FILE='NHVSUC132-ORIGINAL-METADATA-TRAINING.pdf'
+export const NHVSUC132_MISSING='Attach original NHVSUC prescription when received'
+export const NHVSUC132_MISSING_DETAIL='Provided administrative original-copy tracking only. Attach the same neutral supplied original-metadata PDF to its actual Prescription and Encounter500001; verify both links before completing this local missing-original Task. No medication, dose, approved Rx, signature, pharmacy delivery or physical original is supplied.'
+export const nhvsuc132Paper=createStore(()=>({session:null as MedSession|null,logs:{} as Record<string,string[]>,opened:[] as string[]}))
+export const isNhvsuc132Paper=(chart:string)=>isNhvsuc132(chart)&&nhvsuc132.get().kind==='original-rx'
+const metadataPdf=()=>trainingTextPdf(['FICTIONAL NHVSUC ORIGINAL-PRESCRIPTION ADMINISTRATIVE METADATA — NOT A PRESCRIPTION',`Chart:${C.NHVSUC132_CHART} Encounter:500001 Prescription:${NHVSUC132_RX}`,'No clinical product, CDIC, dose, amount, direction, prescriber signature or issued original is supplied.',NHVSUC132_MISSING_DETAIL].join('\n'))
+export const nhvsuc132PaperFiles:Record<string,ChartAttachment>={[NHVSUC132_RX_FILE]:{kind:'pdf',url:'data:application/pdf;base64,'+btoa(metadataPdf())}}
+export function enableNhvsuc132Paper(fixture:string){if(fixture!=='cih-nhvsuc132-original-rx'||!isNhvsuc132Paper(C.NHVSUC132_CHART))return;nhvsuc132Paper.set({session:null,logs:{},opened:[]});cihDocuments.set(s=>({...s,files:[{name:NHVSUC132_RX_FILE,pages:1,owner:'TRAINING',rotation:0,attached:false,folder:'OneDrive'},...s.files.filter(f=>f.name!==NHVSUC132_RX_FILE)]}))}
+export function nhvsuc132MedSeed():Med{return{id:NHVSUC132_RX,order:'2026.09.18',end:'',cdic:'',generic:'',atc:'',med:'PROVIDED RX ADMINISTRATIVE COPY — CLINICAL BODY UNPROVIDED',dose:'',amount:'',type:'',indic:'',comment:'Provided documentary metadata only; not for dispensing.',office:NHVSUC132_MISSING_DETAIL,orderBy:'PROVIDED FICTIONAL PRESCRIBER',lastPrinted:'',doseKind:'F',dispense:'',doses:[],created:'2026.09.18 PROVIDED FICTIONAL ORIGINAL',modified:'',encounter:'500001',record:{id_chart:C.NHVSUC132_CHART,id_prescription:NHVSUC132_RX,id_encounter:'500001',cih_source_page:'110297132',cih_documentary_kind:'incomplete-original-metadata'}}}
+export const nhvsuc132Meds=(chart:string)=>isNhvsuc132Paper(chart)?{rx:[nhvsuc132MedSeed()],ltm:[]}:null
+export function projectNhvsuc132Meds(chart:string,session:MedSession){if(isNhvsuc132Paper(chart)&&JSON.stringify(nhvsuc132Paper.get().session)!==JSON.stringify(session))nhvsuc132Paper.set(s=>({...s,session:structuredClone(session)}))}
+export function projectNhvsuc132Attachment(chart:string,target:string|null,rows:AttachmentListRow[]){if(!isNhvsuc132Paper(chart)||!target||!['rx:'+NHVSUC132_RX,'encounter:500001'].includes(target))return;const files=rows.map(r=>r.file);if(JSON.stringify(nhvsuc132Paper.get().logs[target])!==JSON.stringify(files))nhvsuc132Paper.set(s=>({...s,logs:{...s.logs,[target]:files}}))}
+export function openNhvsuc132Original(chart:string,target:string|null,file:string){if(!isNhvsuc132Paper(chart)||file!==NHVSUC132_RX_FILE||!target||!nhvsuc132Paper.get().logs[target]?.includes(file)||nhvsuc132PaperFiles[file]?.url!=='data:application/pdf;base64,'+btoa(metadataPdf()))return false;if(!nhvsuc132Paper.get().opened.includes(target))nhvsuc132Paper.set(s=>({...s,opened:[...s.opened,target]}));return true}
+export function nhvsuc132PaperBound(chart:string){if(!isNhvsuc132Paper(chart))return false;const s=nhvsuc132Paper.get(),e=censusInitialEncounterSession(chart),m=s.session;return !!e?.saved.some(enc=>enc.id==='500001')&&!!m&&m.rxAdded.length===1&&JSON.stringify(m.rxAdded[0])===JSON.stringify(nhvsuc132MedSeed())&&m.ltmAdded.length===0&&m.deleted.length===0&&Object.keys(m.voided).length===0&&m.printLog.length===0&&['rx:'+NHVSUC132_RX,'encounter:500001'].every(target=>s.logs[target]?.length===1&&s.logs[target]?.[0]===NHVSUC132_RX_FILE&&s.opened.includes(target)&&(e?.attachments[target]??0)===1)&&e?.attachmentEncounters?.['rx:'+NHVSUC132_RX]==='500001'}
+export function nhvsuc132MayCompleteTask(row:TaskRow){return !(row.chart===C.NHVSUC132_CHART&&row.task===NHVSUC132_MISSING&&isNhvsuc132Paper(row.chart))||nhvsuc132PaperBound(row.chart)}
+export function nhvsuc132PaperOutcomes(chart:string):Record<string,boolean>{if(!isNhvsuc132Paper(chart))return{};const tasks=workspaceStore.get().tasks.filter(t=>t.chart===chart&&t.task===NHVSUC132_MISSING),task=tasks[0],saved=tasks.length===1&&task?.user===C.NHVSUC132_COORD&&task.linkedTo==='Encounter - record id: 500001'&&task.detail===NHVSUC132_MISSING_DETAIL,bound=nhvsuc132PaperBound(chart),closed=saved&&bound&&cihTaskMarks('ws-task-sent',task).comp===true;return{nhvsuc132OriginalTrackingTaskSaved:!!saved,nhvsuc132OriginalPaperBound:bound,nhvsuc132OriginalTaskClosed:!!closed,nhvsuc132PrescriptionIssued:false,nhvsuc132PhysicalOriginalMailed:false}}

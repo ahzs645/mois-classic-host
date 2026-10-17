@@ -22,6 +22,8 @@ export type MenuName = 'Views' | 'Action' | 'Utilities' | 'Print' | 'Maintenance
 export type MenuContext = {
   module: string
   node: string
+  /** An explicitly selected fictional training fixture, never a live permission. */
+  trainingFixture?: string
   /** navigation and windows the frame owns — see `MenuGo` in data/mois.tsx */
   go: MenuGo
   /** the Patient Chart set this override replaces, so an override can extend

@@ -7,6 +7,7 @@ import { usePatient } from '../data/patient-context'
 import { MOIS_TODAY } from '../data/patients'
 import { CLINIC } from '../data/printPages'
 import { registerConfirmCurrent } from '../host/confirmCurrent'
+import {phaseI175Measures,isPhaseI175Measures,phaseI175MeasureRecords} from '../data/cih-phasei175-measures'
 import { useScreenReport } from '../host/screen-state'
 import { PBBand, PBButton, PBCheckbox, PBTabs, PBWindow, pbSlug } from '../pb'
 import { useOpenWindow } from './areaWindowRegistry'
@@ -397,7 +398,8 @@ export function HealthMaintenanceReviewWindow({ onFlowSheet, onClose }: {
   const patient = usePatient()
   const data = useChartExport()
   const [tab, setTab] = useState('Health Maintenance')
-  const measures = useMemo(() => data?.measure ?? [], [data])
+  const sourceMeasureState=phaseI175Measures.use()
+  const measures = useMemo(() => isPhaseI175Measures(patient.chart)?phaseI175MeasureRecords(patient.chart):data?.measure ?? [], [data,patient.chart,sourceMeasureState])
   const age = years(patient.dob)
   const sex = patient.sex
   const sexWord = sex === 'F' ? 'FEMALE' : sex === 'M' ? 'MALE' : 'UNKNOWN'
@@ -462,6 +464,7 @@ export function HealthMaintenanceReviewWindow({ onFlowSheet, onClose }: {
   useScreenReport({
     ...(tornOff ? { dialog: 'hmr-tear-off' } : clipOpen ? { dialog: 'hmr-clipboard' } : {}),
     ...(copied ? { copied: pbSlug(copied) } : {}),
+    ...(isPhaseI175Measures(patient.chart)?{phaseI175HmrSavedValuesVisible:measures.some(r=>r.str_code==='951'&&r.str_value==='30.9'&&r.dtm_collect_date==='2026/09/18'),phaseI175HmrMissingUnprovided:!measures.some(r=>r.str_code==='1950')}:{}),
   })
 
   /** the tab on screen as plain text, one entry per report line */

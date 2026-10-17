@@ -1,3 +1,8 @@
+import {usePatient} from '../../data/patient-context'
+import {isClericalMonth,recordClericalMonthWizard} from '../../data/cih-clerical2016-month-source'
+import * as CM from '../../data/cih-clerical2016-month-contract'
+import {recordLeadershipReservationSave} from '../../data/cih-leadership-shifts-source'
+import { useScreenReport } from '../../host/screen-state'
 import { useEffect, useState } from 'react'
 import {
   PBCheckbox, PBCommandRow, PBDataWindow, PBInput, PBRadio, PBSelect, PBTextArea, PBViewHeader, PBButton,
@@ -50,6 +55,7 @@ export function ReservationListView({ resource }: { resource?: boolean }) {
   const all = (resource ? s.resourceBlocks : s.blocks)[owner] ?? []
   const rows = all.filter((b) => (!from || b.date >= from) && (!to || b.date <= to) && (!code || b.code === code))
   const current = rows[Math.min(cur, rows.length - 1)]
+  useScreenReport({ reservationCreated: all.filter(block => block.id.startsWith('nb') && /^\d{4}\.\d{2}\.\d{2}$/.test(block.date) && block.hr !== '' && Number(block.hr) >= 0 && Number(block.hr) < 24 && block.min !== '' && Number(block.min) >= 0 && Number(block.min) < 60 && Number(block.n) > 0 && !!block.code).length, reservationSaved: s.last === 'block-saved' })
 
   useEffect(() => { schedulerStore.setBlockOwner(owner, !!resource) }, [owner, resource])
 
@@ -64,7 +70,7 @@ export function ReservationListView({ resource }: { resource?: boolean }) {
   }
   const cell = (key: keyof ReservationBlock, w: number) => (row: ReservationBlock) => (
     row.id === editing
-      ? <PBInput w={w} value={row[key] ?? ''} onChange={(e) => edit({ [key]: e.target.value })} align="center" />
+      ? <PBInput w={w} data-tutorial-id={`host.mois.field.reservation-${key}`} value={row[key] ?? ''} onChange={(e) => edit({ [key]: e.target.value })} align="center" />
       : String(row[key] ?? '')
   )
 
@@ -75,7 +81,7 @@ export function ReservationListView({ resource }: { resource?: boolean }) {
         commands={[
           { label: 'New Record', onClick: newRecord },
           { label: 'Delete Record', disabled: !current, onClick: () => current && openWindow('delete-reservation-block', { owner, resource: !!resource, id: current.id }) },
-          { label: 'Save', onClick: () => { setEditing(null); schedulerStore.done('block-saved') } },
+          { label: 'Save', onClick: () => { recordLeadershipReservationSave(owner,!!resource,all); setEditing(null); schedulerStore.done('block-saved') } },
           { label: 'Undo' },
           { label: 'Refresh' },
           { label: 'Reservation Wizard', onClick: () => openWindow('reservation-block-wizard', { resource: !!resource }) },
@@ -112,10 +118,10 @@ export function ReservationListView({ resource }: { resource?: boolean }) {
             {
               key: 'code', header: 'Code', width: 140, align: 'left',
               render: (r) => (r.id === editing
-                ? <PBSelect w={134} options={['', ...BLOCK_CODES]} value={r.code} onChange={(e) => edit({ code: e.target.value })} />
+                ? <PBSelect w={134} options={['', ...BLOCK_CODES]} data-tutorial-id="host.mois.field.reservation-code" value={r.code} onChange={(e) => edit({ code: e.target.value })} />
                 : r.code),
             },
-            { key: 'note', header: 'Note', render: (r) => (r.id === editing ? <PBInput w="100%" value={r.note} onChange={(e) => edit({ note: e.target.value })} /> : r.note) },
+            { key: 'note', header: 'Note', render: (r) => (r.id === editing ? <PBInput w="100%" data-tutorial-id="host.mois.field.reservation-note" value={r.note} onChange={(e) => edit({ note: e.target.value })} /> : r.note) },
           ]}
           empty=""
         />
@@ -125,6 +131,7 @@ export function ReservationListView({ resource }: { resource?: boolean }) {
 }
 
 function ReservationWizard({ args, close }: AreaWindowProps) {
+  const chart=usePatient().chart,monthSource=isClericalMonth(chart)
   const resource = args.resource === true
   const s = useSchedulerStore()
   const owners = resource ? RESOURCES : schedulableProviders()
@@ -142,6 +149,7 @@ function ReservationWizard({ args, close }: AreaWindowProps) {
   const [endBy, setEndBy] = useState(true)
   const [end, setEnd] = useState('')
   const [count, setCount] = useState('10')
+  useScreenReport({clericalMonthWizardReady:monthSource&&!resource&&picked.length===1&&picked[0]===CM.CLERICAL_MONTH_MHC&&!allDay&&hr==='10'&&(mn==='0'||mn==='00')&&slots==='12'&&code==='ROUNDS'&&note===CM.CLERICAL_MONTH_NOTE&&weekly&&every==='1'&&days.length===1&&days[0]===2&&start==='2027.02.02'&&!endBy&&count==='4'})
   const typed = JSON.stringify(args)
   useEffect(() => {
     const a = JSON.parse(typed) as Record<string, unknown>
@@ -174,6 +182,7 @@ function ReservationWizard({ args, close }: AreaWindowProps) {
       return out.reverse()
     }
     schedulerStore.addBlocks(picked, resource, make)
+    recordClericalMonthWizard(chart,picked,resource,series)
     close()
   }
 
@@ -189,7 +198,7 @@ function ReservationWizard({ args, close }: AreaWindowProps) {
               rows={owners.map((o) => ({ o }))}
               rowFill={(r) => (picked.includes(r.o) ? '#ccffcc' : undefined)}
               columns={[
-                { key: 'inc', header: 'Include', width: 48, align: 'center', render: (r) => <PBCheckbox checked={picked.includes(r.o)} onChange={(v) => setPicked(v ? [...picked, r.o] : picked.filter((x) => x !== r.o))} /> },
+                { key: 'inc', header: 'Include', width: 48, align: 'center', render: (r) => <PBCheckbox tutorialId={monthSource?'host.mois.field.clerical-month-wizard-owner-'+r.o.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,''):undefined} checked={picked.includes(r.o)} onChange={(v) => setPicked(v ? [...picked, r.o] : picked.filter((x) => x !== r.o))} /> },
                 { key: 'o', header: resource ? 'Resource List' : 'Provider List' },
               ]}
             />
@@ -200,10 +209,10 @@ function ReservationWizard({ args, close }: AreaWindowProps) {
               <CaptionGroup frame="fieldset" anchor="host.mois.field.wizard-detail" title="Reservation Detail"
                 bodyStyle={{ display: 'grid', gridTemplateColumns: '70px 1fr', rowGap: 4, alignItems: 'center' }}>
                 <span>Start Time:</span>
-                <span className="pb-row" style={{ gap: 3 }}><PBInput w={26} value={hr} disabled={allDay} onChange={(e) => setHr(e.target.value)} /><PBInput w={26} value={mn} disabled={allDay} onChange={(e) => setMn(e.target.value)} /><PBCheckbox label="All Day" checked={allDay} onChange={setAllDay} /></span>
-                <span># of Slots:</span><PBInput w={52} value={slots} disabled={allDay} onChange={(e) => setSlots(e.target.value)} />
-                <span>Code:</span><PBSelect w={140} options={BLOCK_CODES} value={code} onChange={(e) => setCode(e.target.value)} />
-                <span style={{ alignSelf: 'start' }}>Note:</span><PBTextArea rows={2} w="100%" value={note} onChange={(e) => setNote(e.target.value)} style={{ background: '#ffc8a8' }} />
+                <span className="pb-row" style={{ gap: 3 }}><PBInput w={26} data-tutorial-id={monthSource?'host.mois.field.clerical-month-wizard-hr':undefined} value={hr} disabled={allDay} onChange={(e) => setHr(e.target.value)} /><PBInput w={26} data-tutorial-id={monthSource?'host.mois.field.clerical-month-wizard-min':undefined} value={mn} disabled={allDay} onChange={(e) => setMn(e.target.value)} /><PBCheckbox tutorialId={monthSource?'host.mois.field.clerical-month-wizard-all-day':undefined} label="All Day" checked={allDay} onChange={setAllDay} /></span>
+                <span># of Slots:</span><PBInput w={52} data-tutorial-id={monthSource?'host.mois.field.clerical-month-wizard-slots':undefined} value={slots} disabled={allDay} onChange={(e) => setSlots(e.target.value)} />
+                <span>Code:</span><PBSelect w={140} data-tutorial-id={monthSource?'host.mois.field.clerical-month-wizard-code':undefined} options={BLOCK_CODES} value={code} onChange={(e) => setCode(e.target.value)} />
+                <span style={{ alignSelf: 'start' }}>Note:</span><PBTextArea rows={2} w="100%" data-tutorial-id={monthSource?'host.mois.field.clerical-month-wizard-note':undefined} value={note} onChange={(e) => setNote(e.target.value)} style={{ background: '#ffc8a8' }} />
               </CaptionGroup>
               <CaptionGroup frame="fieldset" anchor="host.mois.field.wizard-recurrence" title="Recurrence" bodyStyle={{ display: 'flex' }}>
                 <div style={{ width: 90, display: 'grid', gap: 18, alignContent: 'start', borderRight: '1px solid #bdbdbd', paddingTop: 16 }}>
@@ -213,16 +222,16 @@ function ReservationWizard({ args, close }: AreaWindowProps) {
                 <div style={{ paddingLeft: 10 }}>
                   <div className="pb-row" style={{ gap: 6 }}>Recur every <PBInput w={40} value={every} onChange={(e) => setEvery(e.target.value)} /> week(s) on</div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 90px)', gap: 3, marginTop: 4 }}>
-                    {DAYS.map((d, i) => <PBCheckbox key={d} label={d} checked={days.includes(i)} onChange={(v) => setDays(v ? [...days, i] : days.filter((x) => x !== i))} />)}
+                    {DAYS.map((d, i) => <PBCheckbox key={d} tutorialId={monthSource?'host.mois.field.clerical-month-wizard-day-'+i:undefined} label={d} checked={days.includes(i)} onChange={(v) => setDays(v ? [...days, i] : days.filter((x) => x !== i))} />)}
                   </div>
                 </div>
               </CaptionGroup>
               <CaptionGroup frame="fieldset" anchor="host.mois.field.wizard-range" title="Range of Recurrence"
                 bodyStyle={{ display: 'grid', gridTemplateColumns: '60px 110px auto', rowGap: 4, alignItems: 'center' }}>
-                <span>Start on:</span><PBInput w={90} value={start} onChange={(e) => setStart(e.target.value)} />
+                <span>Start on:</span><PBInput w={90} data-tutorial-id={monthSource?'host.mois.field.clerical-month-wizard-start':undefined} value={start} onChange={(e) => setStart(e.target.value)} />
                 <span className="pb-row" style={{ gap: 6 }}><PBRadio name="rbw-end" label="End By:" checked={endBy} onChange={() => setEndBy(true)} /><PBInput w={90} value={end} onChange={(e) => setEnd(e.target.value)} /></span>
                 <span /><span />
-                <span className="pb-row" style={{ gap: 6 }}><PBRadio name="rbw-end" label="End after:" checked={!endBy} onChange={() => setEndBy(false)} /><PBInput w={40} value={count} onChange={(e) => setCount(e.target.value)} /> occurrences</span>
+                <span className="pb-row" style={{ gap: 6 }}><PBRadio tutorialId={monthSource?'host.mois.field.clerical-month-wizard-end-after':undefined} name="rbw-end" label="End after:" checked={!endBy} onChange={() => setEndBy(false)} /><PBInput w={40} data-tutorial-id={monthSource?'host.mois.field.clerical-month-wizard-count':undefined} value={count} onChange={(e) => setCount(e.target.value)} /> occurrences</span>
               </CaptionGroup>
             </div>
           </div>

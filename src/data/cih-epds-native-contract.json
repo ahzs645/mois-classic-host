@@ -1,0 +1,235 @@
+{
+  "formId": "105",
+  "title": "EPDS",
+  "testCode": "40001",
+  "resultTable": "tdt_measure",
+  "sourceSha256": "06dfb0bc67991075bda657beb786ac9dc7e091d968736d7be64be9db91c60470",
+  "syntaxSha256": "bc8a78f0ceccbc3ad7b64dbfa249cbc7e76ee338b9c3500411132846fbbfbbb0",
+  "source": "TRAIN DB 2026-07-08 captured native form105; caller procedure18285606 January2014; later-master answer contract is explicitly distinct from old geometry",
+  "questions": [
+    {
+      "field": "str_field_0001",
+      "label": "1. I have been able to laugh and see the funny side of things.",
+      "options": [
+        {
+          "label": "As much as I always could",
+          "value": "0"
+        },
+        {
+          "label": "Not quite so much now",
+          "value": "1"
+        },
+        {
+          "label": "Definitely not so much now",
+          "value": "2"
+        },
+        {
+          "label": "Not at all",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "field": "str_field_0002",
+      "label": "2. I have looked forward with enjoyment to things.",
+      "options": [
+        {
+          "label": "As much as I ever did",
+          "value": "0"
+        },
+        {
+          "label": "Rather less than I used to",
+          "value": "1"
+        },
+        {
+          "label": "Definitely less than I used to",
+          "value": "2"
+        },
+        {
+          "label": "Hardly at all",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "field": "str_field_0003",
+      "label": "3. I have blamed myself unnecessarily when things went wrong.",
+      "options": [
+        {
+          "label": "Yes, most of the time",
+          "value": "3"
+        },
+        {
+          "label": "Yes, some of the time",
+          "value": "2"
+        },
+        {
+          "label": "Not very often",
+          "value": "1"
+        },
+        {
+          "label": "No, never",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "field": "str_field_0004",
+      "label": "4. I have been anxious or worried for no good reason.",
+      "options": [
+        {
+          "label": "No, not at all",
+          "value": "0"
+        },
+        {
+          "label": "Hardly ever",
+          "value": "1"
+        },
+        {
+          "label": "Yes, sometimes",
+          "value": "2"
+        },
+        {
+          "label": "Yes, very often",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "field": "str_field_0005",
+      "label": "5. I have felt scared or panicky for no very good reason.",
+      "options": [
+        {
+          "label": "Yes, quite a lot",
+          "value": "3"
+        },
+        {
+          "label": "Yes, sometimes",
+          "value": "2"
+        },
+        {
+          "label": "No, not much",
+          "value": "1"
+        },
+        {
+          "label": "No, not at all",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "field": "str_field_0006",
+      "label": "6. Things have been getting on top of me.",
+      "options": [
+        {
+          "label": "Yes, most of the time I haven't been able to cope at all",
+          "value": "3"
+        },
+        {
+          "label": "Yes, sometimes I haven't been coping as well as usual",
+          "value": "2"
+        },
+        {
+          "label": "No, most of the time I have coped quite well",
+          "value": "1"
+        },
+        {
+          "label": "No, I have been coping as well as ever",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "field": "str_field_0007",
+      "label": "7. I have been so unhappy that I have had difficulty sleeping.",
+      "options": [
+        {
+          "label": "Yes, most of the time",
+          "value": "3"
+        },
+        {
+          "label": "Yes, sometimes",
+          "value": "2"
+        },
+        {
+          "label": "Not very often",
+          "value": "1"
+        },
+        {
+          "label": "No, not at all",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "field": "str_field_0008",
+      "label": "8. I have felt sad or miserable.",
+      "options": [
+        {
+          "label": "Yes, most of the time",
+          "value": "3"
+        },
+        {
+          "label": "Yes, quite often",
+          "value": "2"
+        },
+        {
+          "label": "Not very often",
+          "value": "1"
+        },
+        {
+          "label": "No, not at all",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "field": "str_field_0009",
+      "label": "9. I have been so unhappy that I have been crying.",
+      "options": [
+        {
+          "label": "Yes, most of the time",
+          "value": "3"
+        },
+        {
+          "label": "Yes, quite often",
+          "value": "2"
+        },
+        {
+          "label": "Only occasionally",
+          "value": "1"
+        },
+        {
+          "label": "No, never",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "field": "str_field_0010",
+      "label": "10. The thought of harming myself has occurred to me.",
+      "options": [
+        {
+          "label": "Yes, quite often",
+          "value": "3"
+        },
+        {
+          "label": "Sometimes",
+          "value": "2"
+        },
+        {
+          "label": "Hardly ever",
+          "value": "1"
+        },
+        {
+          "label": "Never",
+          "value": "0"
+        }
+      ]
+    }
+  ],
+  "expressions": {
+    "cmp_score_02": "case(  str_field_0010 when '0' then 'Never' when '1' then 'Hardly Ever' when '2' then 'Sometimes' when '3' then 'Yes, quite often' else '-')",
+    "cmp_score_01": "Long(str_field_0001) + Long(str_field_0002) + Long(str_field_0003) + Long(str_field_0004) + Long(str_field_0005) + Long(str_field_0006) + Long(str_field_0007) + Long(str_field_0008) + Long(str_field_0009) + Long(str_field_0010)"
+  }
+}

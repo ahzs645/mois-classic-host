@@ -1,3 +1,24 @@
+import './CihHistoricalBillingWindows'
+import './CihHarbourOrderWindows'
+import './CihHarbourRoiWindows'
+import './CihHarbourFaxWindows'
+import './CihIptSourceWindows'
+import './CihTb2017DueLetter'
+import './CihBirthAai2014Window'
+import './CihCprpDischargeWindows'
+import './CihBirth2014Windows'
+import './CihPostCovidSourceWindows'
+import './CihProgrammeLabWindows'
+import './CihTbRecommendationWindows'
+import './CihOatRiskPaper'
+import './CihMhkSchedulingWindows'
+import './CihOatAdministerMedication'
+import './CihClericalPhaseTwoWindows'
+import './CihNhvcResultsWindows'
+import './CihWdnyWindows'
+import './CihTransportSource'
+import './CihMultiReportWindows'
+import './CihTrainingPaperViewer'
 /* Side-effect imports: each file calls registerAreaWindow() for the windows
    it defines (see areaWindowRegistry.ts). Add a line when you add a file. */
 import './CreateTaskDialog'
@@ -6,6 +27,13 @@ import './scheduler/register'
 import './WorkspaceWindows'
 import './WorkspaceBlendWindows'
 import './WorkspaceBasketWindows'
+import './CihReportsWorkspaceWindows'
+import './CihClinicalLookupWindows'
+import './CihTstFormWindows'
+import './CihPerinatalFormWindows'
+import './cih-pmanager'
+import './cih-dynamic-form'
+import './CihWorkspaceDashboard'
 import './ChartBasicsWindows'
 import './MyUserAccountWindow'
 import './LetterWindows'
@@ -48,3 +76,24 @@ import './PhsaEformWindows'
 import './PrivateNoteWindows'
 /* C3: the SRFax "Success: Fax Queued" box, opened by id (fax-queued) */
 import './ViewerWindows'
+
+/* Source-edition appendix and Dental forms retain their own labels. */
+import './CihAppendixFormWindows'
+import './CihDentalFormWindows'
+import './Cih2014PerinatalFormWindows'
+import './CihAdoptionWorksheet'
+import './CihMergedEncounterForm'
+
+import './CihChangeMeasureEncounterDialog'
+
+import './CihRcdSourceWindows'
+
+import './CihRcdSourceFormWindows'
+
+import './CihMhkSourceWindows'
+
+import './CihSendfaxSourceWindows'
+
+import './CihSourceMoca247'
+
+import './CihWellnessPaperWindows'

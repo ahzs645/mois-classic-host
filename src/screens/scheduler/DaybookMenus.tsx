@@ -1,3 +1,6 @@
+import {isCall290}from '../../data/cih-callcentre290-source'
+import {CALL290_CHART,CALL290_CEV}from '../../data/cih-callcentre290-contract'
+import {isMhkScheduling,mhkRowOnline,toggleMhkRowOnline} from '../../data/cih-mhk-scheduling'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { PBMessageBox, pbSlug, usePBInstrumentation, type PBMenuItem } from '../../pb'
 import {
@@ -155,6 +158,7 @@ function RowMenu({ args, close, open }: AreaWindowProps) {
     { label: 'Audit Report' },
     { label: 'Access Control' },
   ]
+  if(isMhkScheduling()&&row)items.unshift({label:mhkRowOnline(row.key)?'Remove from Online Schedule':'Move to Online Schedule',onSelect:()=>{toggleMhkRowOnline(row.key);close()}})
   return <ContextMenu menu="row" items={items} args={args} close={close} />
 }
 
@@ -183,7 +187,7 @@ function DeleteSingleAppointment({ close }: AreaWindowProps) {
     <PBMessageBox
       title="Delete Appointment"
       icon="question"
-      buttons={[{ label: 'Yes', value: 'yes', default: true }, { label: 'No', value: 'no' }]}
+      buttons={[{ label: 'Yes', value: 'yes', command:'delete-appointment-yes', default: true }, { label: 'No', value: 'no', command:'delete-appointment-no' }]}
       onClose={(v) => {
         if (v === 'yes' && row) schedulerStore.deleteAppointment(row.key)
         close()
@@ -204,6 +208,7 @@ function DeleteText({ children }: { children: ReactNode }) {
 function HealthIssueLookup({ close }: AreaWindowProps) {
   return (
     <UniversalSearchDialog
+      {...(isCall290(CALL290_CHART)?{sourceEdition:'callcentre-2021' as const,systems:['ICD-9','MSP-DIAGCODE','NHA CUSTOM'],referenceSets:['HEALTH CONCERNS','HEALTH CONCERNS (BC)'],page:[CALL290_CEV]}:{})}
       onPick={(r) => {
         const row = currentRow()
         if (row) schedulerStore.setIssue(row.key, r.code)

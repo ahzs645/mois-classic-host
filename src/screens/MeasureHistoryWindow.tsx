@@ -1,3 +1,9 @@
+import {sourceMeasureHistoryArgs,sourceMeasureNavigation} from '../data/cih-measures-70457124-navigation'
+import {isMeasures70457124} from '../data/cih-measures-70457124-source'
+import {useEffect} from 'react'
+import {useScreenReport} from '../host/screen-state'
+import {CIH_MEASURE_ANNOTATION} from '../data/cih-measures-source'
+import {localMeasureRecords,measureReportRecord,saveLocalMeasureRecord} from '../data/cih-moved-measures'
 import { useState } from 'react'
 import { useChartRecords } from '../data/chart-records'
 import { date } from '../data/charts/relations'
@@ -27,12 +33,18 @@ import { ModalWindow } from './dialogKit'
 
 function MeasureHistory({ close, open }: AreaWindowProps) {
   const patient = usePatient()
-  const { session } = useEncounterSession()
+  const { session,update } = useEncounterSession()
   const selected = session.measureSelected
-  const measures = useChartRecords('measure', 'dtm_collect_date')
+  const exported = useChartRecords('measure', 'dtm_collect_date')
+  const local=[...localMeasureRecords(patient.chart),...session.measureRows.filter(row=>!row.chart||row.chart===patient.chart).map(row=>measureReportRecord(patient.chart,row))]
+  const measures=[...local,...exported].filter((row,index,all)=>all.findIndex(candidate=>candidate.id_measure===row.id_measure)===index)
   const record = measures.find((r) => r.id_measure === selected?.id)
+  useEffect(()=>{if(!isMeasures70457124(patient.chart))return;sourceMeasureNavigation.set(state=>({...state,historyOpen:!!record,historyId:record?.id_measure??''}));return()=>sourceMeasureNavigation.set(state=>({...state,historyOpen:false,historyId:''}))},[patient.chart,record?.id_measure])
+  const sourceArgs=(kind:'task'|'message')=>sourceMeasureHistoryArgs(patient.chart,record?.id_measure??'',kind,patient.last+', '+patient.first)
   const related = measures.filter((r) => r.str_code && r.str_code === (record?.str_code ?? selected?.code))
   const [comment, setComment] = useState(record?.str_comment ?? '')
+  useScreenReport({cihMeasureRelatedCount:related.length,cihMeasureHistoryCommentSaved:record?.str_comment===CIH_MEASURE_ANNOTATION})
+  const saveComment=()=>{if(record?.id_measure){saveLocalMeasureRecord(patient.chart,{...record,str_comment:comment});update(state=>({...state,measureRows:state.measureRows.map(row=>row.id===record.id_measure&&(!row.chart||row.chart===patient.chart)?{...row,comments:comment}:row)}))}close()}
   const field = (w: number | string, value?: string, yellow?: boolean) => (
     <PBInput w={w} value={value ?? ''} readOnly style={yellow ? { background: 'var(--pb-yellow)' } : undefined} />
   )
@@ -63,8 +75,8 @@ function MeasureHistory({ close, open }: AreaWindowProps) {
               <span style={{ width: 72 }}>Comment:</span>
               <PBTextArea value={comment} onChange={(e) => setComment(e.target.value)} rows={4} w={460} data-tutorial-id="host.mois.field.measure-history-comment" />
               <span className="pb-stack" style={{ gap: 4, marginTop: 20 }}>
-                <PBButton onClick={() => open('create-message')}>Create Message</PBButton>
-                <PBButton onClick={() => open('create-task')}>Create Task</PBButton>
+                <PBButton command={isMeasures70457124(patient.chart)?'source-measure-history-message':undefined} onClick={() => open('create-message',sourceArgs('message'))}>Create Message</PBButton>
+                <PBButton command={isMeasures70457124(patient.chart)?'source-measure-history-task':undefined} onClick={() => open('create-task',sourceArgs('task'))}>Create Task</PBButton>
               </span>
             </div>
           </div>
@@ -83,7 +95,7 @@ function MeasureHistory({ close, open }: AreaWindowProps) {
             <PBDataWindow
               flush
               gutter={false}
-              rows={related.map((r) => ({ collected: date(r.dtm_collect_date), value: r.str_value ?? '', test: r.str_description ?? '', comment: r.str_comment ?? '' }))}
+              rows={related.map((r) => ({ id:r.id_measure??'',collected: date(r.dtm_collect_date), value: r.str_value ?? '', test: r.str_description ?? '', comment: r.str_comment ?? '' }))}
               columns={[
                 { key: 'collected', header: 'Collected', width: 70 },
                 { key: 'value', header: 'Value', width: 78 },
@@ -91,7 +103,7 @@ function MeasureHistory({ close, open }: AreaWindowProps) {
                 { key: 'comment', header: 'Comment', width: 300 },
                 {
                   key: 'add', header: '', width: 120,
-                  render: (r) => <button className="pb-link" onClick={() => setComment((c) => [c, `${r.collected} ${r.value}`].filter(Boolean).join('\n'))}>Add to Comment</button>,
+                  render: (r) => isMeasures70457124(patient.chart)?<PBButton bare command={'source-measure-history-add-'+r.id} onClick={()=>setComment(c=>[c,`${r.collected} ${r.value}`].filter(Boolean).join('\n'))}>Add to Comment</PBButton>:<button className="pb-link" onClick={() => setComment((c) => [c, `${r.collected} ${r.value}`].filter(Boolean).join('\n'))}>Add to Comment</button>,
                 },
               ]}
               empty=""
@@ -99,9 +111,9 @@ function MeasureHistory({ close, open }: AreaWindowProps) {
           </div>
         </div>
         <div className="pb-row" style={{ padding: '8px 6px 8px', flex: 'none' }}>
-          <PBButton style={{ minWidth: 75 }} onClick={() => { const code = record?.str_code ?? selected?.code; close(); if (code) open('measurement-graph', { code }) }}>Graph</PBButton>
+          <PBButton style={{ minWidth: 75 }} command={isMeasures70457124(patient.chart)?'source-measure-history-graph':undefined} onClick={() => { const code = record?.str_code ?? selected?.code; close(); if (code) open('measurement-graph', { code }) }}>Graph</PBButton>
           <span className="pb-row__spacer" />
-          <PBButton style={{ minWidth: 75 }} command="measure-history-save" onClick={close}>Save (F2)</PBButton>
+          <PBButton style={{ minWidth: 75 }} command="measure-history-save" onClick={saveComment}>Save (F2)</PBButton>
           <PBButton style={{ minWidth: 75 }} onClick={close}>Cancel</PBButton>
           <span className="pb-row__spacer" />
           <span style={{ width: 75 }} />

@@ -1,0 +1,341 @@
+[
+  {
+    "formType": "2014-captured-maternal-birth",
+    "catalogWindowId": "cih-2014-captured-maternal-birth",
+    "title": "Maternal Birth Event (v1) \u2014 Historical MOIS2.16.23",
+    "windowTitle": "Maternal Birth Event (v1)",
+    "provenance": "Archived 18285251 \u00b7 September2014 MOIS2.16.23 \u00b7 Original compact form headings and pictured fields; local stable field IDs",
+    "fields": [
+      [
+        "primipara-date",
+        "Primipara Date",
+        ""
+      ],
+      [
+        "multipara-date",
+        "Multipara Date",
+        ""
+      ],
+      [
+        "live-total",
+        "Live Births to Date",
+        ""
+      ],
+      [
+        "still-total",
+        "Still Births to Date",
+        ""
+      ],
+      [
+        "gravida",
+        "Gravida",
+        ""
+      ],
+      [
+        "abortions",
+        "Abortions/Miscarriages to date",
+        ""
+      ],
+      [
+        "delivery-date",
+        "Delivery Date",
+        ""
+      ],
+      [
+        "delivery-time",
+        "Delivery Time",
+        ""
+      ],
+      [
+        "gestation",
+        "Gestation Period (weeks)",
+        ""
+      ],
+      [
+        "live-event",
+        "Live Births in Event",
+        ""
+      ],
+      [
+        "still-event",
+        "Still Births in Event",
+        ""
+      ],
+      [
+        "complications",
+        "Delivery Complications",
+        "Yes|No|Unknown"
+      ],
+      [
+        "complications-comment",
+        "Comment",
+        ""
+      ],
+      [
+        "method",
+        "Method(s) of delivery",
+        "Caesarian Section"
+      ],
+      [
+        "responsible-site",
+        "Responsible Site",
+        ""
+      ]
+    ],
+    "mandatory": [
+      "delivery-date",
+      "delivery-time",
+      "live-event",
+      "still-event",
+      "complications",
+      "responsible-site"
+    ],
+    "creatorOnly": true,
+    "sourceEdition": "CIH18285251 MOIS2.16.23",
+    "simpleFields": [
+      "primipara-date",
+      "multipara-date",
+      "live-total",
+      "still-total",
+      "gravida",
+      "abortions",
+      "delivery-date",
+      "delivery-time",
+      "gestation",
+      "live-event",
+      "still-event",
+      "responsible-site"
+    ],
+    "sectionTitle": "BIRTH HISTORY",
+    "fieldSections": {
+      "primipara-date": "BIRTH HISTORY",
+      "multipara-date": "BIRTH HISTORY",
+      "live-total": "BIRTH HISTORY",
+      "still-total": "BIRTH HISTORY",
+      "gravida": "BIRTH HISTORY",
+      "abortions": "BIRTH HISTORY",
+      "delivery-date": "CURRENT BIRTH EVENT",
+      "delivery-time": "CURRENT BIRTH EVENT",
+      "gestation": "CURRENT BIRTH EVENT",
+      "live-event": "CURRENT BIRTH EVENT",
+      "still-event": "CURRENT BIRTH EVENT",
+      "complications": "CURRENT BIRTH EVENT",
+      "complications-comment": "CURRENT BIRTH EVENT",
+      "method": "CURRENT BIRTH EVENT",
+      "responsible-site": "CURRENT BIRTH EVENT"
+    },
+    "showPrevious": true,
+    "birthLocationField": "responsible-site",
+    "readonlyFields": [
+      "responsible-site"
+    ]
+  },
+  {
+    "formType": "2014-captured-baby-birth",
+    "catalogWindowId": "cih-2014-captured-baby-birth",
+    "title": "Baby Birth Event (v1) \u2014 Historical MOIS2.16.23",
+    "windowTitle": "Baby Birth Event (v1)",
+    "provenance": "Archived 18284919 \u00b7 September2014 MOIS2.16.23 \u00b7 Original compact form headings and pictured fields; local stable field IDs",
+    "fields": [
+      [
+        "birth-date",
+        "Birth Date",
+        ""
+      ],
+      [
+        "birth-time",
+        "Birth Time",
+        ""
+      ],
+      [
+        "death-date",
+        "Death Date",
+        ""
+      ],
+      [
+        "multiple",
+        "Part of Multiple Birth",
+        "Yes|No"
+      ],
+      [
+        "children-same-time",
+        "No. of Children Born at Same Time",
+        ""
+      ],
+      [
+        "birth-order",
+        "Birth Order No",
+        ""
+      ],
+      [
+        "weight",
+        "Birth Weight (kg)",
+        ""
+      ],
+      [
+        "length",
+        "Body Length (cm)",
+        ""
+      ],
+      [
+        "head",
+        "Head Circumference (cm)",
+        ""
+      ],
+      [
+        "gestation",
+        "Gestation Period (Weeks)",
+        ""
+      ],
+      [
+        "method",
+        "Method of Delivery",
+        "Caesarian Section"
+      ],
+      [
+        "apgar1",
+        "Apgar 1 score",
+        ""
+      ],
+      [
+        "apgar5",
+        "Apgar 5 score",
+        ""
+      ],
+      [
+        "apgar10",
+        "Apgar 10 Score",
+        ""
+      ],
+      [
+        "place",
+        "Birth Place",
+        "Hospital within Province/Territory|Out of Province|Out of Jurisdiction"
+      ],
+      [
+        "responsible-site",
+        "Responsible SDL Site",
+        ""
+      ],
+      [
+        "authority",
+        "Health Authority",
+        ""
+      ],
+      [
+        "hsda",
+        "HSDA",
+        ""
+      ],
+      [
+        "branch",
+        "Branch",
+        ""
+      ],
+      [
+        "sdl",
+        "SDL",
+        ""
+      ],
+      [
+        "complications",
+        "Delivery Complications",
+        "Yes|No|Unknown"
+      ],
+      [
+        "complications-comment",
+        "Delivery Complications comment",
+        ""
+      ],
+      [
+        "nursery",
+        "Special Care Nursery",
+        "Yes|No"
+      ],
+      [
+        "stay",
+        "Length of stay days",
+        ""
+      ],
+      [
+        "anomaly",
+        "Congenital Anomaly/Abnormality",
+        "Yes|No|Unknown"
+      ],
+      [
+        "anomaly-comment",
+        "Anomaly/Abnormality Comment",
+        ""
+      ]
+    ],
+    "mandatory": [
+      "birth-date",
+      "birth-time",
+      "place",
+      "responsible-site",
+      "complications",
+      "nursery",
+      "anomaly"
+    ],
+    "creatorOnly": true,
+    "sourceEdition": "CIH18284919 MOIS2.16.23",
+    "simpleFields": [
+      "birth-date",
+      "birth-time",
+      "death-date",
+      "children-same-time",
+      "birth-order",
+      "weight",
+      "length",
+      "head",
+      "gestation",
+      "apgar1",
+      "apgar5",
+      "apgar10",
+      "responsible-site",
+      "authority",
+      "hsda",
+      "branch",
+      "sdl",
+      "stay"
+    ],
+    "sectionTitle": "Birth Details",
+    "fieldSections": {
+      "birth-date": "Birth Details",
+      "birth-time": "Birth Details",
+      "death-date": "Birth Details",
+      "multiple": "Birth Details",
+      "children-same-time": "Birth Details",
+      "birth-order": "Birth Details",
+      "weight": "Birth Details",
+      "length": "Birth Details",
+      "head": "Birth Details",
+      "gestation": "Birth Details",
+      "method": "Birth Details",
+      "apgar1": "Birth Details",
+      "apgar5": "Birth Details",
+      "apgar10": "Birth Details",
+      "place": "Birth Details",
+      "responsible-site": "Birth Details",
+      "authority": "Birth Details",
+      "hsda": "Birth Details",
+      "branch": "Birth Details",
+      "sdl": "Birth Details",
+      "complications": "Birth Details",
+      "complications-comment": "Birth Details",
+      "nursery": "Birth Details",
+      "stay": "Birth Details",
+      "anomaly": "Birth Details",
+      "anomaly-comment": "Birth Details"
+    },
+    "showPrevious": true,
+    "birthLocationField": "responsible-site",
+    "readonlyFields": [
+      "responsible-site",
+      "authority",
+      "hsda",
+      "branch",
+      "sdl"
+    ]
+  }
+]

@@ -30,7 +30,7 @@ import { PBMessageBox, type PBCommand } from '../pb'
    host.mois.field.no-known (the assertion), host.mois.command.no-known-ok.
    ========================================================================= */
 
-export function useNoKnown(folder: string, rows: number) {
+export function useNoKnown(folder: string, rows: number, noun = 'Health Conditions') {
   const { chart } = usePatient()
   const asserted = !!useAllergySession(chart).noKnown[folder]
   const [refused, setRefused] = useState(false)
@@ -58,8 +58,8 @@ export function useNoKnown(folder: string, rows: number) {
       title="MOIS" icon="info" onClose={() => setRefused(false)}
       buttons={[{ label: 'OK', value: 'ok', default: true, command: 'no-known-ok' }]}
     >
-      Health Conditions are on file for this patient.<br />
-      No Known can only be recorded when there are no Health Conditions.
+      {noun} are on file for this patient.<br />
+      No Known can only be recorded when there are no {noun}.
     </PBMessageBox>
   )
 

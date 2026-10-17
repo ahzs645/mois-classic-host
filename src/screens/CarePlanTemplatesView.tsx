@@ -80,7 +80,7 @@ export function CarePlanTemplatesView({ onClose }: { onClose?: () => void }) {
   })), { match: 'lower-trim', onChange: () => setCur(0) })
   const rows = filters.shown
   const row = rows[Math.min(cur, Math.max(0, rows.length - 1))]
-  useScreenReport({ rows: templates.length, row: row ? pbSlug(row.desc) : null })
+  useScreenReport({ rows: templates.length, row: row ? (row.id.startsWith('cpt-session-')?row.id:pbSlug(row.desc)) : null })
 
   const open = (t?: CarePlanTemplate) => openWindow('care-plan-template-detail', t ? { template: t.id } : {})
 
@@ -108,7 +108,7 @@ export function CarePlanTemplatesView({ onClose }: { onClose?: () => void }) {
           style={{ ['--pb-dw-row-h' as string]: `${screen?.pitch ?? 19}px` }}
           columns={columns.map((c) => ({ key: c.key, header: c.header, width: c.width }))}
           filters={filters.filterRow}
-          rowTutorialId={(t) => `host.mois.row.${pbSlug(t.desc.slice(0, 32))}`}
+          rowTutorialId={(t) => `host.mois.row.${t.id.startsWith('cpt-session-')?t.id:pbSlug(t.desc.slice(0, 32))}`}
           empty="No rows retrieved."
         />
       </div>

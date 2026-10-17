@@ -1,3 +1,6 @@
+import {dueCihSavedReminders,stopCihSavedReminder} from '../../data/cih-saved-reminders'
+import type {OpeningReminder} from '../../data/opening-reminders'
+import {dueCihSavedRecalls,stopCihSavedRecall} from '../../data/cih-saved-recalls'
 import { useState } from 'react'
 import { MOIS_TODAY } from '../../data/clock'
 import { usePatientRoster } from '../../data/patient-context'
@@ -22,7 +25,7 @@ import { registerAreaWindow, type AreaWindowProps } from '../areaWindowRegistry'
    only; the frame's own Opening Chart ticks are separate state.
    ========================================================================= */
 
-const listed = (p: Patient | undefined) => (p?.reminders ?? []).filter((r) => !r.stopped)
+const listed = (p: Patient | undefined):OpeningReminder[] => [...(p?.reminders ?? []).filter((r) => !r.stopped),...dueCihSavedRecalls(p?.chart??'','Open Encounter Detail',MOIS_TODAY),...dueCihSavedReminders(p?.chart??'','Open Encounter Detail',MOIS_TODAY)]
 
 /** whether opening this chart's encounter raises the reminder */
 export function hasDueReminder(roster: Patient[], chart: string): boolean {
@@ -33,7 +36,7 @@ function EncounterOpeningReminder({ args, close }: AreaWindowProps) {
   const roster = usePatientRoster()
   const patient = findPatient(argStr(args.chart), roster)
   const [stopped, setStopped] = useState<Set<string>>(new Set())
-  const reminders = listed(patient)
+  const [reminders] = useState(()=>listed(patient))
   useScreenReport({ encounterReminders: reminders.length, encounterRemindersStopped: stopped.size })
   if (!patient) return null
   return (
@@ -46,10 +49,12 @@ function EncounterOpeningReminder({ args, close }: AreaWindowProps) {
       onStop={(index, value) => {
         const reminder = reminders[index]
         if (!reminder) return
+        if(reminder.reminderKey&&!stopCihSavedReminder(patient.chart,reminder.reminderKey,value))return
+        if(reminder.recallKey&&!stopCihSavedRecall(patient.chart,reminder.recallKey,MOIS_TODAY,value))return
         setStopped((prev) => {
           const next = new Set(prev)
-          if (value) next.add(`${patient.chart}:${reminder.code}`)
-          else next.delete(`${patient.chart}:${reminder.code}`)
+          if (value) next.add(`${patient.chart}:${reminder.reminderKey??reminder.recallKey??reminder.code}`)
+          else next.delete(`${patient.chart}:${reminder.reminderKey??reminder.recallKey??reminder.code}`)
           return next
         })
       }}

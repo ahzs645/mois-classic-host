@@ -1,0 +1,34 @@
+import {useState} from 'react'
+import {PBButton,PBCheckbox,PBDataWindow,PBPatientBand,PBTextArea,PBInput} from '../pb'
+import {ModalWindow} from './dialogKit'
+import {registerAreaWindow,type AreaWindowProps} from './areaWindowRegistry'
+import {usePatient} from '../data/patient-context'
+import {useChartExport} from '../data/chart-records'
+import {useChartSession} from '../data/chartSession'
+import {carePlanRows} from '../data/carePlanRows'
+import {useCihLtssDraft,type CihLtssRecord} from '../data/letterDocs'
+import {setLetterFlow} from '../data/letterFlow'
+import {useScreenReport} from '../host/screen-state'
+function LtssSetup({close,open}:AreaWindowProps){
+ const p=usePatient();const data=useChartExport();const session=useChartSession(p.chart)
+ const [draft,setDraft]=useCihLtssDraft(p.chart)
+ const health:CihLtssRecord[]=(data?.health_issue??[]).map(h=>({date:h.dtm_start??'',description:h.str_problem_name??'',detail:h.dtm_resolve??''}))
+ const goals:CihLtssRecord[]=carePlanRows(data,session.tags,p.chart).filter(r=>r.section==='GOALS').map(r=>({date:r.date,description:r.description,detail:r.detail}))
+ const [choosing,setChoosing]=useState<'health'|'goals'|null>(null)
+ const [picked,setPicked]=useState<number[]>([])
+ const rows=choosing==='health'?health:goals
+ useScreenReport({ltssHealthSelected:draft.health.length,ltssGoalsSelected:draft.goals.length,ltssGoalsTableOnly:true,ltssChoosing:choosing??'none',ltssSelectionCount:picked.length})
+ return <ModalWindow id="cih-ltss-letter-setup" title="Letter Setup" onClose={close} zIndex={90} windowStyle={{width:920,height:700,maxWidth:'100%',maxHeight:'100%'}}>
+  <PBPatientBand layout="inline" style={{display:'flex',gap:24,background:'#ffffc0',padding:8}} cells={[{label:'FIRST:',value:p.first},{label:'MIDDLE:',value:p.middle??''},{label:'LAST:',value:p.last},{label:'DoB:',value:p.dob??''}]}/>
+  <div style={{margin:8,border:'1px solid #888',flex:1,background:'#efefef'}}><div className="pb-band">Patient Records</div><table className="pb-dw__table" style={{width:'100%',tableLayout:'fixed'}}><colgroup><col style={{width:185}}/><col style={{width:65}}/><col style={{width:60}}/><col/><col style={{width:105}}/></colgroup><thead><tr><th>Section</th><th>Records Available</th><th>Selected</th><th>Action</th><th>Attachments</th></tr></thead><tbody>{(['health','goals'] as const).map(kind=><tr key={kind}><td>{kind==='health'?'HEALTH ISSUES':'GOALS'}</td><td>{kind==='health'?health.length:goals.length}</td><td>{draft[kind].length||'-'}</td><td>◯ Select All &nbsp; ◉ Choose <PBButton bare command={`cih-ltss-choose-${kind}`} onClick={()=>{setChoosing(kind);setPicked([])}}>Choose Records</PBButton></td><td>-</td></tr>)}<tr style={{color:'#888'}}><td>ATTACHMENT REVIEW</td><td>-</td><td>-</td><td>No Attachments Available</td><td>-</td></tr></tbody></table></div>
+  <div style={{padding:10,textAlign:'center'}}><PBButton command="cih-ltss-continue" disabled={!draft.goals.length||!draft.health.length} onClick={()=>{setLetterFlow({selected:{'HEALTH ISSUES':draft.health.length,GOALS:draft.goals.length}});close();open('letter-writer')}}>Continue (F2)</PBButton><PBButton command="cih-ltss-cancel" onClick={close}>Cancel</PBButton></div>
+  {choosing&&<ModalWindow id="cih-ltss-selection" title="Selection Window" onClose={()=>setChoosing(null)} zIndex={100} windowStyle={{width:790,height:535,maxWidth:'100%',maxHeight:'100%'}}><div style={{padding:10,flex:1,minHeight:0,display:'flex',flexDirection:'column'}}><div className="pb-band">{choosing==='health'?'Health Issues List':'Goal List'}</div><div style={{display:'flex',padding:5,gap:5}}><PBButton command="cih-ltss-select-all" onClick={()=>setPicked(rows.map((_,i)=>i))}>Select All</PBButton><PBButton command="cih-ltss-clear-selection" onClick={()=>setPicked([])}>Clear Selections</PBButton></div><PBDataWindow rows={rows} current={-1} rowFill={(_r,i)=>picked.includes(i)?'#c0ffc0':undefined} columns={[{key:'table',header:'Table',width:50,render:(_r,i)=><PBCheckbox checked={picked.includes(i)} onChange={v=>setPicked(ns=>v?[...new Set([...ns,i])]:ns.filter(n=>n!==i))} tutorialId={`host.mois.field.cih-ltss-table-${i+1}`}/>},...(choosing==='goals'?[{key:'detail',header:'Detail',width:50,render:()=> <PBCheckbox disabled checked={false}/>}]:[]),{key:'date',header:'Start',width:100},{key:'description',header:choosing==='health'?'Description':'Goal',width:550}]}/></div><div style={{padding:10,textAlign:'center'}}><PBButton command="cih-ltss-selection-continue" onClick={()=>{setDraft(d=>({...d,[choosing]:rows.filter((_,i)=>picked.includes(i)),dirty:true}));setChoosing(null)}}>Continue</PBButton><PBButton command="cih-ltss-selection-cancel" onClick={()=>setChoosing(null)}>Cancel</PBButton></div></ModalWindow>}
+ </ModalWindow>
+}
+registerAreaWindow('cih-ltss-letter-setup',LtssSetup)
+export function CihLtssLetter(){
+ const p=usePatient();const [d,set]=useCihLtssDraft(p.chart)
+ const text=(key:'summary'|'plannedActions'|'providers'|'directives'|'services',rows=3)=><PBTextArea rows={rows} w="100%" value={d[key]} onChange={e=>set(prev=>({...prev,[key]:e.target.value,dirty:true}))} data-tutorial-id={`host.mois.field.cih-ltss-${key}`}/>
+ const table=(records:CihLtssRecord[],title:string)=><><h3>{title}</h3><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr><th style={{background:'#bbb',border:'1px solid #444'}}>START</th><th style={{background:'#bbb',border:'1px solid #444'}}>{title==='GOALS:'?'END':'RESOLVED'}</th><th style={{background:'#bbb',border:'1px solid #444'}}>{title==='GOALS:'?'GOAL':'PROBLEM NAME'}</th></tr></thead><tbody>{records.map((r,i)=><tr key={i}><td style={{border:'1px solid #444'}}>{r.date}</td><td style={{border:'1px solid #444'}}/><td style={{border:'1px solid #444'}}>{r.description}</td></tr>)}</tbody></table></>
+ return <div style={{fontFamily:'Arial,sans-serif',fontSize:13}}><div style={{textAlign:'right',color:'#277da6'}}>Northern Health · Fictional training letterhead</div><h2 style={{textAlign:'center'}}>Long Term Services Plan of Care</h2><b>Name:</b> {p.last}, {p.first}<br/><b>DOB:</b> {p.dob}<br/><b>PHN:</b> {p.insurance??''}<br/><br/><b>DATE OF RAI ASSESSMENT:</b> <PBInput w={150} value={d.assessmentDate} onChange={e=>set(prev=>({...prev,assessmentDate:e.target.value,dirty:true}))} data-tutorial-id="host.mois.field.cih-ltss-assessment-date"/><h3>SUMMARY:</h3>{text('summary')}{table(d.health,'HEALTH CONDITIONS:')}<h3>SERVICE PROVIDERS (Client Connections) &lt;delete all that do not apply&gt;</h3>{text('providers',5)}<div style={{borderTop:'1px dashed #999',marginTop:24,paddingTop:20}}><h3>ADVANCE DIRECTIVES &lt;delete all that do not apply&gt;</h3>{text('directives',5)}{table(d.goals,'GOALS:')}<h3>Planned Actions:</h3><p>&lt;Cut and paste planned actions here&gt;</p>{text('plannedActions')}<h3>SERVICES AVAILABLE TO THE CLIENT: &lt;delete all that do not apply&gt;</h3>{text('services',4)}</div></div>
+}

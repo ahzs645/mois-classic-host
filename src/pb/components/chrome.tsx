@@ -164,6 +164,9 @@ export function PBWindow({
    way a real Win32 menu does. The dropped panel is a popup window, not a box
    inside the bar — see pb/popup.                                           */
 export type PBMenuItem = {
+  /** CIH97912068 View / Toolbar and Status Bar, captured interface97912069:
+   * explicit visibility checkmarks; absent on ordinary commands. */
+  checked?: boolean
   label?: string
   key?: string
   disabled?: boolean
@@ -337,6 +340,8 @@ function PBMenuRow({
         ref={btn}
         className={cx('pb-menu__item', item.menu && 'pb-menu__item--parent')}
         disabled={item.disabled}
+        role={typeof item.checked==='boolean'?'menuitemcheckbox':undefined}
+        aria-checked={typeof item.checked==='boolean'?item.checked:undefined}
         data-tutorial-id={item.label ? host?.anchor('menu', pbSlug(menu), pbSlug(item.label)) : undefined}
         onMouseEnter={onHover}
         onClick={() => {
@@ -346,7 +351,7 @@ function PBMenuRow({
           item.onSelect?.()
         }}
       >
-        {item.label}
+        {typeof item.checked==='boolean'&&<span aria-hidden="true" style={{display:'inline-block',width:14}}>{item.checked?'✓':''}</span>}{item.label}
         {item.key && <span className="pb-menu__key">{item.key}</span>}
         {item.menu && <span className="pb-menu__arrow">{'›'}</span>}
       </button>

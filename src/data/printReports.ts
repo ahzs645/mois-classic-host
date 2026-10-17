@@ -1,3 +1,4 @@
+import {patientPrescriptionsPage,prescriptionReportRows} from './cih-patient-prescription-report'
 /* ============================================================================
    MOIS's printing: the Selection Parameter dialogs and the reports they make.
 
@@ -30,6 +31,7 @@ export type PrintField =
   | { kind: 'section'; label: string }
   /** `key` names the value a page builder reads; `dots` draws the "…" lookup */
   | { kind: 'text'; label: string; value?: string; width?: number; key?: string; dots?: boolean }
+  | { kind: 'select'; label:string; value:string; width?:number; key:string; options:string[] }
   /** From and To on one row, as the Consultations window lays them out */
   | { kind: 'range'; from?: string; to?: string }
   /** `caption` is a label to the left of the box (`Consultations:`) */
@@ -54,6 +56,9 @@ export type PrintReport = {
   page?: string
   /** lays the page out from the open chart (data/printPages.ts) */
   build?: (ctx: PrintContext) => string
+  /** Optional structural evidence of the generated page, never entered patient text. */
+  snapshot?: (ctx:PrintContext)=>Record<string,boolean|number|null>
+  defaults?:()=>Record<string,string|boolean>
   /** the default button's caption: `Ok` unless the capture shows otherwise */
   okLabel?: string
   /** false = no grey `Selection Parameter` band across the top */
@@ -77,6 +82,7 @@ const back = (years: number, months = 0) => {
 }
 
 export const printReports: PrintReport[] = [
+  {menu:'Prescriptions for Patient',title:'Patient Prescription Report',fields:[{kind:'range',from:'2026.09.18',to:'2026.09.18'}],reportTitle:'Patient Prescription Report',captured:true,build:patientPrescriptionsPage,snapshot:ctx=>({cihPatientPrescriptionReportCount:prescriptionReportRows(ctx.prescriptions??[],ctx.params).length})},
   /* 303146 `de09b682…` (the window) and `8e214ced…` (the page) */
   {
     menu: 'Interventions for Patient',

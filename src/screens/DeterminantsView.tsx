@@ -1,3 +1,6 @@
+import {minimumHccUnknownOutcomes} from '../data/cih-minimum-hcc-unknown'
+import {isCihDeterminantsSource,cihDeterminantsSourceOutcomes,CIH_DOH_PANELS} from '../data/cihDeterminantsSource'
+import {PBMessageBox,usePBInstrumentation} from '../pb'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useChartRecords } from '../data/chart-records'
 import { SESSION_USER } from '../data/chartSession'
@@ -106,6 +109,7 @@ export function DeterminantsView() {
   const open = useOpenWindow()
   const [tab, setTab] = useState<DeterminantTab>('Employment')
   const [less, setLess] = useState(false)
+  const [employmentUpdatePrompt,setEmploymentUpdatePrompt]=useState(false)
   const [cur, setCur] = useState<Record<HistoryList, number>>({ employment: 0, education: 0, occupants: 0 })
   const [focus, setFocus] = useState<CellFocus>(null)
   const [filters, setFilters] = useState<Record<string, string>>({})
@@ -126,7 +130,7 @@ export function DeterminantsView() {
   const rowsOf = (list: HistoryList) => det.rows[list] ?? baseline[list]
   const dirty = JSON.stringify(det.rows) !== JSON.stringify(det.saved)
   const list = LIST_OF[tab]
-  const cfg = DETERMINANT_PANELS[tab]
+  const cfg = isCihDeterminantsSource(chart)?{...DETERMINANT_PANELS[tab],observations:CIH_DOH_PANELS[tab].map(o=>({code:o.code,name:o.name,options:[...o.values]}))}:DETERMINANT_PANELS[tab]
 
   /* the status rows: an Update this session, else the chart's latest
      measure of that code, else what the captured chart shows, else NOT
@@ -173,6 +177,8 @@ export function DeterminantsView() {
     focus, setFocus,
   })
 
+  useScreenReport(cihDeterminantsSourceOutcomes(chart))
+  useScreenReport(minimumHccUnknownOutcomes(patient))
   useScreenReport({
     determinantsTab: pbSlug(tab),
     employmentRows: rowsOf('employment').length,
@@ -181,6 +187,10 @@ export function DeterminantsView() {
     observationsRecorded: det.observations.length,
     statusCollapsed: less,
     dirty,
+    cihHousingAssisted: det.observations.find(o => o.name === 'CURRENT LIVING ARRANGEMENT')?.value === 'Assisted',
+    cihHousingResidential: det.observations.find(o => o.name === 'HOUSING TENURE')?.value === 'Residential Care (CCLA)',
+    cihHousingSupported: det.observations.find(o => o.name === 'HOUSING TENURE')?.value === 'Supported Housing',
+    cihHousingUnknown: det.observations.find(o => o.name === 'HOUSING TENURE')?.value === 'Unknown/Not Asked',
   })
 
   /* MOIS paints the five commands live on every tab — Delete Record, Save
@@ -192,12 +202,13 @@ export function DeterminantsView() {
         commands={[
           { label: 'New Record', onClick: () => { if (list) addRow(list) } },
           { label: 'Delete Record', onClick: () => { if (list) deleteRow(list) } },
-          { label: 'Save', onClick: () => { if (dirty) saveHistory(chart) } },
+          { label: 'Save', onClick: () => { if (dirty){saveHistory(chart);if(isCihDeterminantsSource(chart)&&tab==='Employment')setEmploymentUpdatePrompt(true)} } },
           { label: 'Undo', onClick: () => { if (dirty) undoHistory(chart) } },
           { label: 'Refresh' },
         ]}
       />
-      <ChartIdentityStrip />
+      <ChartIdentityStrip clipNames={isCihDeterminantsSource(patient.chart)} />
+      {employmentUpdatePrompt&&<PBMessageBox tutorialId="host.mois.dialog.cih-doh-update-employment" title="MOIS" icon="question" buttons={[{label:'Yes',value:'yes',command:'cih-doh-employment-update-yes'},{label:'No',value:'no',command:'cih-doh-employment-update-no'}]} onClose={answer=>{setEmploymentUpdatePrompt(false);if(answer==='yes')open('determinant-panel',{tab:'Employment'})}}>Would you like to update the employment status?</PBMessageBox>}
 
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', padding: '3px 3px 3px 4px' }}>
         <PBTabs tabs={DETERMINANT_TABS} active={tab} onChange={(t) => { setTab(t as DeterminantTab); setFocus(null) }} compact tabPad={11} face>
@@ -337,19 +348,21 @@ function HistoryGrid({ columns, rows, cur, setCur, filters, summary, height, id,
 
 /** A cell of the current row goes into edit when it is clicked; every other
     cell is painted text. */
-function EditCell({ row, col, current, focus, setFocus, children, editor, onClick }: {
+function EditCell({ row, col, current, focus, setFocus, children, editor, onClick, cellId }: {
   row: HistoryRow; col: string; current: boolean; focus: CellFocus; setFocus: (f: CellFocus) => void
   children: ReactNode; editor: () => ReactNode
   /** a drop-down cell opens on the click, once the press is over: opened on
       the press, the release would land on the list's own ▾ and shut it */
   onClick?: boolean
+  cellId?:string
 }) {
+  const source=isCihDeterminantsSource(usePatient().chart),host=usePBInstrumentation()
   if (current && focus?.key === row.key && focus.col === col) return <>{editor()}</>
-  if (onClick) return <span style={{ display: 'block', minHeight: 14 }} onClick={() => setFocus({ key: row.key, col })}>{children}</span>
-  /* the editor mounts and takes focus inside this mousedown; letting the
-     press's default run afterwards would hand focus straight back to the
-     page, so it is cancelled (the row still becomes current) */
-  return <span style={{ display: 'block', minHeight: 14 }} onMouseDown={(e) => { e.preventDefault(); setFocus({ key: row.key, col }) }}>{children}</span>
+  // A text-cell edit opens an editor; it is not a checkbox tick. Retain the
+  // existing cell anchor while reporting this actual source gesture as a command.
+  const edit=()=>{if(source&&current&&cellId)host?.report('command',{command:'doh-edit-'+cellId});setFocus({key:row.key,col})}
+  const content=onClick?<span data-tutorial-id={source&&current&&cellId?'host.mois.cell.doh-'+cellId:undefined} style={{display:'block',minHeight:14}} onClick={edit}>{children}</span>:<span data-tutorial-id={source&&current&&cellId?'host.mois.cell.doh-'+cellId:undefined} onClick={source?edit:undefined} style={{display:'block',minHeight:14}} onMouseDown={event=>{event.preventDefault();edit()}}>{children}</span>
+  return source&&current&&cellId?<span style={{display:'block'}} data-tutorial-id={'host.mois.command.doh-edit-'+cellId} onClick={event=>{if(event.target===event.currentTarget)edit()}}>{content}</span>:content
 }
 
 /** the in-cell edit: no border or focus ring, the peach of a cell in edit
@@ -429,7 +442,7 @@ function EmploymentTab({ rows, cur, setCur, edit, onNew, onDelete, focus, setFoc
     onChange: (e: { target: { value: string } }) => { if (row) edit(row.key, { [field]: e.target.value }) },
   })
   const inCell = (field: string, anchor: string, align?: 'center' | 'right') => (r: HistoryRow) => (
-    <EditCell row={r} col={field} current={r.key === row?.key} focus={focus} setFocus={setFocus}
+    <EditCell cellId={anchor} row={r} col={field} current={r.key === row?.key} focus={focus} setFocus={setFocus}
       editor={() => cellInput(r[field] ?? '', (v) => edit(r.key, { [field]: v }), `host.mois.field.${anchor}`, align)}>
       {r[field]}
     </EditCell>
@@ -587,7 +600,7 @@ function HousingTab({ rows, cur, setCur, edit, onNew, onDelete, focus, setFocus 
   const at = Math.max(0, Math.min(cur, rows.length - 1))
   const row = rows[at]
   const inCell = (field: string, anchor: string, align?: 'center' | 'right') => (r: HistoryRow) => (
-    <EditCell row={r} col={field} current={r.key === row?.key} focus={focus} setFocus={setFocus}
+    <EditCell cellId={anchor} row={r} col={field} current={r.key === row?.key} focus={focus} setFocus={setFocus}
       editor={() => cellInput(r[field] ?? '', (v) => edit(r.key, { [field]: v }), `host.mois.field.${anchor}`, align)}>
       {r[field]}
     </EditCell>
@@ -598,7 +611,7 @@ function HousingTab({ rows, cur, setCur, edit, onNew, onDelete, focus, setFocus 
     {
       key: 'relationship', header: 'Occupant Relationship', width: 206,
       render: (r) => (
-        <EditCell row={r} col="relationship" current={r.key === row?.key} focus={focus} setFocus={setFocus} onClick
+        <EditCell cellId="occupant-relationship" row={r} col="relationship" current={r.key === row?.key} focus={focus} setFocus={setFocus} onClick
           editor={() => <RelationshipCell value={r.relationship ?? ''} onSelect={(v) => edit(r.key, { relationship: v })} />}>
           {r.relationship}
         </EditCell>

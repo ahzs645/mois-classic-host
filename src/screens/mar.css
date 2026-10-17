@@ -212,3 +212,6 @@
 [data-tutorial-id="host.mois.dialog.mar-record"] .pb-footer .pb-btn { height: 23px; padding: 0; width: 88px; }
 [data-tutorial-id="host.mois.dialog.mar-record"] .pb-footer .pb-btn:first-child { width: 114px; }
 [data-tutorial-id="host.mois.dialog.mar-record"] .pb-footer .pb-btn:last-child { width: 89px; }
+
+/* Long names stay inside the measured MAR identity columns. */
+.pb-identity:has(+ .pb-mar-filter) .pb-identity__field > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

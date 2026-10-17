@@ -1,3 +1,4 @@
+import {CihLeadershipBacklogLaunch} from './CihLeadershipBacklog'
 import { PBCommandRow, PBViewHeader, pbSlug, usePBInstrumentation } from '../pb'
 import { useScreenReport } from '../host/screen-state'
 import { registerAreaWindow, useOpenWindow } from './areaWindowRegistry'
@@ -125,6 +126,7 @@ export function WorkspaceSettingsView() {
             : () => { /* the panels are read from the store on every render */ },
         }))}
       />
+      <CihLeadershipBacklogLaunch/>
       <div
         style={{
           flex: '1 1 auto', minHeight: 0, display: 'grid',

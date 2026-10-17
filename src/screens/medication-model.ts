@@ -1,4 +1,26 @@
-import { useMemo } from 'react'
+import {downtime563Meds,projectDowntime563Meds} from '../data/cih-downtime563-source'
+import {nhvsuc132Meds,projectNhvsuc132Meds} from '../data/cih-nhvsuc132-paper'
+import {harbourFaxMeds,projectHarbourFaxMeds} from '../data/cih-harbour-fax-source'
+import {harbourRefillSeeds,projectHarbourRefillMeds} from '../data/cih-harbour-refill-source'
+import {rxLtm263LifeSeeds} from '../data/cih-rx-ltm263-lifecycle'
+import {rxLtm263Seeds,projectRxLtm263,isRxLtm263} from '../data/cih-rx-ltm263-source'
+import {tb2017RxChangeSeeds,projectTb2017RxChangeSession} from '../data/cih-tb2017-rx-change'
+import {currentMarCreationRxSeed,projectCurrentMarCreationRx} from '../data/cih-current-mar-creation'
+import {tb2017CommunicationSeed,projectTb2017CommunicationSession} from '../data/cih-tb2017-communication'
+import {projectTb2017CdHubSession} from '../data/cih-tb2017-cdhub'
+import {tb2017DotSeeds,projectTb2017DotMedication} from '../data/cih-tb2017-dot'
+import {tb2017TreatmentSeed,projectTb2017TreatmentSession} from '../data/cih-tb2017-treatment'
+import {tb2017NonTbSeed,projectTb2017MedicationSession} from '../data/cih-tb2017-medication-change'
+import {projectScp2017Medications} from '../data/cih-scp2017-state'
+import {renewal2016Seed} from '../data/cih-renewal2016-source'
+import {cihHimRxSeed,projectCihHimRxSession} from '../data/cih-him-rcd'
+import {sourceLtmSeed} from '../data/cih-tb-oat-medication'
+import {cihStiRxSeed,projectCihStiRxSession} from '../data/cih-sti-rx-source'
+import {cihInjectionInitialMedication} from '../data/cih-injection-source'
+import type {CppDetails} from './ControlledRxWindows'
+import {medicationConditionKey,type MedicationConditionLink} from '../data/cih-medication-condition-links'
+import {office82MedicationSeed} from '../data/cih-office82-medication-condition-contract'
+import { useMemo,useEffect } from 'react'
 import { useChartExport, useNodeRecords } from '../data/chart-records'
 import type { MoisRecord } from '../data/charts'
 import { favouriteSeed, type FavouriteRow } from '../data/medications'
@@ -22,6 +44,15 @@ import { useSessionState } from '../host/screen-windows'
 export const STAGE_USER = DESKTOP_PROVIDER_DEFAULT
 
 export type Med = {
+  conditionLink?:MedicationConditionLink
+  cppDetails?:CppDetails
+  cppAuthor?:string
+  sourceStiCode?:string
+  sourceStiProvenance?:string
+  sourceLot?:string
+  sourceDispensedDate?:string
+  ordinaryDoseState?:{multi:boolean;single:{dose:string;units:string;route:string;freq:string}[];groups:{duration:string;doses:{dose:string;units:string;route:string;freq:string}[]}[];amount:string;amountUnits:string}
+  ordinaryInstructions?:{noSubstitute:boolean;noAdapt:boolean;prn:boolean;repeat:boolean;repeatCount:string;note:string}
   id: string
   /** Rx: the Order date. LTM: Start. */
   order: string
@@ -64,12 +95,15 @@ export type Med = {
 }
 
 export type PrintLogEntry = {
+  /** Local source263 provenance only; not a verified vendor schema/key. */
+  outputHtml?:string; pharmacyName?:string; id?:string; signedBy?:string; signedAt?:string; completedBy?:string; completedAt?:string; deliveryMode?:'print'|'sign-print'|'sign-fax'|'sign-task'
   date: string; by: string; station: string; items: Med[]; version: 'Original' | 'Copy'
   /** signed on Please Sign (Sign and Print / Fax / Task), and how it went */
-  signed?: boolean; method?: 'PRINT' | 'FAX'
+  signed?: boolean; method?: 'PRINT' | 'FAX'; printer?:string; offset?:string
 }
 
 export type MedSession = {
+  conditionLinks?:Record<string,MedicationConditionLink>
   rxAdded: Med[]
   ltmAdded: Med[]
   deleted: string[]
@@ -146,8 +180,14 @@ export function blankMed(id: string): Med {
 /** The session store for the open chart's medication records. */
 export function useMedSession(): [MedSession, (fn: (s: MedSession) => MedSession) => void] {
   const { chart } = usePatient()
-  const [session, set] = useSessionState<MedSession>(`meds:${chart}`, EMPTY)
-  return [session, (fn) => set((prev) => fn(prev))]
+  const original=tb2017CommunicationSeed(chart)??tb2017TreatmentSeed(chart)??tb2017NonTbSeed(chart)??renewal2016Seed(chart)??sourceLtmSeed(chart)??cihInjectionInitialMedication(chart)
+  const currentSource=office82MedicationSeed(chart)??downtime563Meds(chart)??nhvsuc132Meds(chart)??harbourFaxMeds(chart)??harbourRefillSeeds(chart)??rxLtm263LifeSeeds(chart)??rxLtm263Seeds(chart)
+  const changedRx=tb2017RxChangeSeeds(chart),creationRx=currentMarCreationRxSeed(chart)
+  const dot=tb2017DotSeeds(chart),him=cihHimRxSeed(chart),sti=cihStiRxSeed(chart)
+  const [session, set] = useSessionState<MedSession>(`meds:${chart}`, currentSource?{...EMPTY,rxAdded:currentSource.rx,ltmAdded:currentSource.ltm}:changedRx?{...EMPTY,rxAdded:changedRx.rx,ltmAdded:changedRx.ltm}:creationRx?{...EMPTY,rxAdded:[creationRx]}:dot.length?{...EMPTY,ltmAdded:dot}:him?{...EMPTY,rxAdded:[him]}:sti?{...EMPTY,rxAdded:[sti]}:original?{...EMPTY,ltmAdded:[original]}:EMPTY)
+  useEffect(()=>{projectDowntime563Meds(chart,session);projectNhvsuc132Meds(chart,session);projectTb2017RxChangeSession(chart,session);projectRxLtm263(chart,session);projectHarbourRefillMeds(chart,session);projectHarbourFaxMeds(chart,session)},[chart,session])
+  projectCurrentMarCreationRx(chart,session);projectTb2017CommunicationSession(chart,session);projectTb2017CdHubSession(chart,session);projectTb2017DotMedication(chart,session);projectTb2017TreatmentSession(chart,session);projectTb2017MedicationSession(chart,session);projectCihStiRxSession(chart,session);projectCihHimRxSession(chart,session);projectScp2017Medications(chart,session)
+  return [session, (fn) => set((prev) => {const next=fn(prev);projectDowntime563Meds(chart,next);projectNhvsuc132Meds(chart,next);projectHarbourFaxMeds(chart,next);projectHarbourRefillMeds(chart,next);projectRxLtm263(chart,next);projectTb2017RxChangeSession(chart,next);projectCurrentMarCreationRx(chart,next);projectTb2017CommunicationSession(chart,next);projectTb2017CdHubSession(chart,next);projectTb2017DotMedication(chart,next);projectTb2017TreatmentSession(chart,next);projectTb2017MedicationSession(chart,next);projectCihStiRxSession(chart,next);projectCihHimRxSession(chart,next);projectScp2017Medications(chart,next);return next})]
 }
 
 /** A fresh id for a row the stage writes; never one an export uses. */
@@ -156,6 +196,7 @@ export const newMedId = (prefix: string) => `${prefix}-${++stageSeq}`
 
 /** The folder's rows: what the stage added, then the export, newest first. */
 export function useMedRows(mode: 'rx' | 'ltm'): Med[] {
+ const {chart}=usePatient()
   const records = useNodeRecords(mode)
   const [session] = useMedSession()
   /* the dose tree hangs off the prescription through drug_duration */
@@ -172,10 +213,11 @@ export function useMedRows(mode: 'rx' | 'ltm'): Med[] {
       .filter((m) => !session.deleted.includes(m.id))
       .map((m) => ({
         ...m,
+        conditionLink: session.conditionLinks?.[medicationConditionKey(mode,m.id)] ?? m.conditionLink,
         voided: session.voided[m.id] ?? m.voided,
         end: session.ltmEnded[m.id] ?? m.end,
         lastPrinted: session.printed[m.id] ?? m.lastPrinted,
-      }))
+      })).sort((a,b)=>mode==='ltm'&&isRxLtm263(chart)?Number(!!a.end)-Number(!!b.end):0)
   }, [records, session, mode, doses])
 }
 

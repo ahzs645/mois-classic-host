@@ -1,0 +1,7 @@
+export const COLON251_COMPLEMENT_FIXTURES={'cih-programme-colon-given-assessment-request-source':'request','cih-programme-colon-given-postprocedure-stop-source':'postcall'} as const
+export const COLON251_PRIOR_EPISODE='programme251-colon-original-episode'
+export const COLON251_PRIOR_EVENT='programme251-colon-original-initial'
+export const COLON251_POST_REASON='CSP Post-Colonoscopy Follow Up'
+export const COLON251_REQUEST_NOTE='INCOMPLETE — The responsible fictional CSP clinician expressly supplies PC10 PRE-COLONOSCOPY ASSESSMENT, the Semi-Urgent category and CSP 1 NURSE 1 NI. The source describes FIT Positive/less than8weeks under this category; no FIT result, screening eligibility, urgency decision, interval or appointment is calculated here.'
+export const COLON251_POST_NOTE='INCOMPLETE — The responsible fictional CSP clinician expressly supplies that the September18 post-colonoscopy follow-up call was completed14days after the provided September4 procedure,10:00–10:15, and ACT63 on the existing PC09 episode. They separately direct ending this same episode/request with the supplied Transfer to Other Service reason. This records neutral local metadata only; no procedure, assessment findings, transfer, follow-up calculation or approved clinical template is performed.'
+export const COLON251_COMPLEMENT_PATHS=['programme251ColonGivenAssessmentRequestSaved','programme251ColonPriorRequestRetained','programme251ColonPostContactSaved','programme251ColonPostServiceEnded','programme251ColonPostDischargeRetained'] as const

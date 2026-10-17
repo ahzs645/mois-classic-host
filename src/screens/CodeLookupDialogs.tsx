@@ -1,3 +1,4 @@
+import {COVID2020_CAPTURED_DIAGNOSIS_ALTERNATES} from '../data/cih-covid2020-captured-panel-catalog'
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import {
   PBButton, PBCheckbox, PBDataWindow, PBDropGlyph, PBInput, PBLookup, PBRadio, PBSelect,
@@ -12,7 +13,9 @@ import { UNIVERSAL_SEARCH_PRESETS, isUniversalSearchPreset, type UniversalSearch
 import { CODE_SYSTEM_ROWS, codeKey, type CodeRecord } from '../data/codesets'
 import { useScreenReport } from '../host/screen-state'
 import { useSessionState } from '../host/screen-windows'
-import { useCodeRecords } from './adminSession'
+import { useCodeRecords, useStoredList } from './adminSession'
+import { REFERENCE_SETS } from '../data/adminLists'
+import { CIH_REFERENCE_SETS_KEY } from '../data/cih-administration-session'
 import { registerAreaWindow } from './areaWindowRegistry'
 import { ModalWindow } from './dialogKit'
 import {
@@ -184,7 +187,7 @@ function alternateLines(row: UswRow | undefined, admin: boolean | undefined): [s
  * by piece. By name: `openWindow('universal-search-window', { preset })`.
  */
 export function UniversalSearchDialog({
-  onPick, onClose, admin, preset: presetId, systems: offered, referenceSets: offeredSets, checkedSets, more: moreProp, page: offeredPage,
+  onPick, onClose, admin, preset: presetId, systems: offered, referenceSets: offeredSets, checkedSets, checkedSystems, more: moreProp, page: offeredPage, sourceEdition,
 }: {
   /** Select — hands the term back to the field that opened the window */
   onPick: (row: UniversalSearchRow, addHealthIssue?: boolean) => void
@@ -193,7 +196,7 @@ export function UniversalSearchDialog({
   admin?: boolean
   /** the lookup setting of the field that raised the window (c11 / c13) */
   preset?: UniversalSearchPresetId
-  /** the only code systems offered, all ticked — the Provider's Service tab
+  /** the code systems offered (all ticked unless checkedSystems is provided) — the Provider's Service tab
       offers SNOMED-CT alone (AdminPickerWindows, user capture #72) */
   systems?: string[]
   /** the Reference Set(s) pane's list; empty where there is nothing to
@@ -201,17 +204,23 @@ export function UniversalSearchDialog({
   referenceSets?: string[]
   /** the reference sets ticked on opening (none, unless a preset ticks one) */
   checkedSets?: string[]
+  /** Optional context-specific initial systems; offered systems remain reachable. */
+  checkedSystems?: string[]
   /** the greyed `More…` row under the code systems */
   more?: boolean
   /** the page of terms the window opens on */
   page?: UniversalSearchRow[]
+  /** Explicit retained 2021 call-centre lookup surface; source annotations stay outside native chrome. */
+  sourceEdition?: 'callcentre-2021' | 'covid-2020'
 }) {
   const host = usePBInstrumentation()
   const patient = usePatient()
   const preset = presetId ? UNIVERSAL_SEARCH_PRESETS[presetId] : undefined
-  const referenceSets = offeredSets ?? preset?.referenceSets ?? universalReferenceSets
+  const [customSets] = useStoredList(CIH_REFERENCE_SETS_KEY, REFERENCE_SETS)
+  const referenceSets = offeredSets ?? preset?.referenceSets ?? [...new Set([...universalReferenceSets,...customSets.filter(r=>r.active).map(r=>String(r.set))])]
   const initialSets = checkedSets ?? preset?.checkedSets ?? NO_SETS
-  const all = useUswRows(offeredPage ?? preset?.page ?? universalSearchRows)
+  const mergedRows = useUswRows(offeredPage ?? preset?.page ?? universalSearchRows)
+  const all = sourceEdition==='covid-2020'?mergedRows.filter(row=>offeredPage?.some(given=>given.code===row.code&&given.system===row.system)):mergedRows
   /* MOIS lists the systems this site has licensed and leaves a greyed
      `More…` row for the ones it has not (c13); the imaging setting, which
      offers SNOMED-CT alone, has none (c11) */
@@ -221,13 +230,18 @@ export function UniversalSearchDialog({
   const systemList = useMemo(() => offered ?? preset?.systems ?? (admin
     ? [...new Set([...universalCodeSystems, ...CODE_SYSTEM_ROWS.filter((s) => all.some((r) => r.system === s.system)).map((s) => s.system)])]
     : universalCodeSystems), [offered, preset, admin, all])
-  const [systems, setSystems] = useState<string[]>(systemList)
-  const [sets, setSets] = useState<string[]>(initialSets)
+  // CIH 27994864: defaults belong to this user and lookup context, not the whole window.
+  const defaultsKey = `cih-usw-defaults:${admin ? 'admin' : 'chart'}:${presetId ?? (sourceEdition==='covid-2020'?'covid-2020-service':systemList.join('|'))}`
+  const [defaults, setDefaults] = useSessionState<{ systems: string[]; sets: string[]; status: string; limit: string } | null>(defaultsKey, null)
+  const [defaultsChanged, setDefaultsChanged] = useState(false)
+  const initialSystems=checkedSystems?.filter(s=>systemList.includes(s))??systemList
+  const [systems, setSystems] = useState<string[]>(defaults?.systems.filter(s => systemList.includes(s)) ?? initialSystems)
+  const [sets, setSets] = useState<string[]>(defaults?.sets.filter(s => referenceSets.includes(s)) ?? initialSets)
   const [scope, setScope] = useState('Code Systems')
   const [code, setCode] = useState('')
   const [category, setCategory] = useState('')
-  const [status, setStatus] = useState('Active')
-  const [limit, setLimit] = useState('200')
+  const [status, setStatus] = useState(defaults?.status ?? 'Active')
+  const [limit, setLimit] = useState(defaults?.limit ?? '200')
   const [search, setSearch] = useState('')
   const [searchBy, setSearchBy] = useState<'term' | 'code'>('term')
   const [cur, setCur] = useState(0)
@@ -264,9 +278,10 @@ export function UniversalSearchDialog({
 
   const at = Math.min(cur, Math.max(0, rows.length - 1))
   const row = rows[at]
-  const alternates = alternateLines(row, admin)
+  const capturedCovidAlternates=sourceEdition==='covid-2020'&&row?.system==='SNOMED-CT'&&row.code==='840539006'
+  const alternates = capturedCovidAlternates?COVID2020_CAPTURED_DIAGNOSIS_ALTERNATES:alternateLines(row, admin)
 
-  useScreenReport({ dialog: 'universal-search', uswSection: section, uswRows: rows.length, uswHistory: history.length, uswSearchBy: searchBy })
+  useScreenReport({ dialog: 'universal-search', uswSection: section, uswRows: rows.length, uswHistory: history.length, uswSearchBy: searchBy, uswDefaultsSaved: defaults !== null, uswDefaultsChanged: defaultsChanged, uswSystemsSelected: systems.length, uswSetsSelected: sets.length })
 
   const toggle = (list: string[], set: (v: string[]) => void, value: string) => (
     set(list.includes(value) ? list.filter((x) => x !== value) : [...list, value])
@@ -312,15 +327,17 @@ export function UniversalSearchDialog({
   return (
     <ModalWindow
       id="universal-search"
+      windowClassName={sourceEdition==='covid-2020'?'covid2020-usw':undefined}
       zIndex={95}
-      title={admin ? 'MOIS - Universal Search Window' : `MOIS - Universal Search Window for Chart Number: ${patient.chart} ${patient.first} ${patient.last}`}
+      title={admin || sourceEdition === 'callcentre-2021' || sourceEdition === 'covid-2020' ? 'MOIS - Universal Search Window' : `MOIS - Universal Search Window for Chart Number: ${patient.chart} ${patient.first} ${patient.last}`}
       onClose={onClose}
       windowStyle={{
         width: `min(${USW.width}px, 100%)`, height: `min(${USW.height}px, 100%)`, background: '#fff',
         ['--pb-titlebar-h' as string]: `${USW.titlebar}px`,
       }}
     >
-        <div onKeyDown={onKeyDown} style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0, padding: '0 2px', background: '#fff' }}>
+        {sourceEdition==='covid-2020'&&<style>{'.covid2020-usw .pb-dw__table>thead>tr>th{height:19px}'}</style>}
+        <div onKeyDown={onKeyDown} style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0, padding: '0 2px', background: '#fff', ...(sourceEdition==='covid-2020'?{position:'relative' as const}:{}) }}>
           {/* ---- the three parameter panes ---------------------------------- */}
           <div style={{ display: 'flex', flex: 'none', border: USW.rule }}>
             <div ref={refs.systems} onFocusCapture={() => setSection('systems')} style={{ display: 'contents' }}>
@@ -335,6 +352,7 @@ export function UniversalSearchDialog({
                 onAll={() => setSystems(systemList)}
                 onClear={() => setSystems([])}
                 more={more}
+                bandHeight={sourceEdition==='covid-2020'?20:undefined}
               />
             </div>
             <div ref={refs.sets} onFocusCapture={() => setSection('sets')} style={{ display: 'contents' }}>
@@ -343,6 +361,7 @@ export function UniversalSearchDialog({
                 bold={bold('sets')}
                 scope="sets"
                 anchor="set"
+                bandHeight={sourceEdition==='covid-2020'?20:undefined}
                 items={referenceSets}
                 checked={sets}
                 onToggle={(x) => toggle(sets, setSets, x)}
@@ -352,15 +371,15 @@ export function UniversalSearchDialog({
             </div>
             <div ref={refs.parameters} onFocusCapture={() => setSection('parameters')} style={{ flex: '1 1 auto', minWidth: 0 }}>
               {/* the Select from radios sit on the band itself (c11) */}
-              <div style={{ ...bandStyle, paddingLeft: 4 }}>
-                <span style={{ width: 70, flex: 'none', fontWeight: bold('parameters') }}>Parameters:</span>
-                <span style={{ width: 67, flex: 'none' }}>Select from</span>
+              <div style={{ ...bandStyle, paddingLeft: 4,...(sourceEdition==='covid-2020'?{height:20}:{}) }}>
+                <span style={{ width: 70, flex: 'none', fontWeight: bold('parameters') }}>{sourceEdition==='covid-2020'?'Parameters':'Parameters:'}</span>
+                <span style={{ width: 67, flex: 'none',...((sourceEdition==='callcentre-2021'||sourceEdition==='covid-2020')?{display:'none'}:{}) }}>Select from</span>
                 {([
                   ['Code Systems', <>Code <u>S</u>ystems</>, 105],
                   ['Health Issues', <><u>H</u>ealth Issues</>, 106],
                   ['Encounter History', <><u>E</u>ncounter History</>, undefined],
                 ] as const).map(([s, label, w]) => (
-                  <span key={s} style={{ width: w, flex: 'none', color: 'var(--pb-text)' }}>
+                  <span key={s} style={{ width: w, flex: 'none', color: 'var(--pb-text)',...((sourceEdition==='callcentre-2021'||sourceEdition==='covid-2020')?{display:'none'}:{}) }}>
                     <PBRadio name="universal-scope" label={label} checked={scope === s} onChange={() => setScope(s)} />
                   </span>
                 ))}
@@ -383,9 +402,9 @@ export function UniversalSearchDialog({
                   ))}
                 </div>
                 <div style={paramRow}>
-                  <span style={paramLabel}>Limit list to</span>
+                  <span style={paramLabel}>{sourceEdition==='covid-2020'?'Limit':'Limit list to'}</span>
                   <PBInput w={65} style={box} value={limit} onChange={(e) => setLimit(e.target.value)} data-tutorial-id="host.mois.field.usw-limit" />
-                  <span style={{ marginLeft: 4 }}>records</span>
+                  {sourceEdition!=='covid-2020'&&<span style={{ marginLeft: 4 }}>records</span>}
                 </div>
               </div>
             </div>
@@ -396,9 +415,9 @@ export function UniversalSearchDialog({
             ref={refs.search}
             onFocusCapture={() => setSection('search')}
             className="pb-row"
-            style={{ gap: 0, height: 23, padding: '0 2px 0 4px', flex: 'none', position: 'relative', borderLeft: USW.rule, borderRight: USW.rule }}
+            style={{ gap: 0, height: 23, padding: '0 2px 0 4px', flex: 'none', position: 'relative', borderLeft: USW.rule, borderRight: USW.rule,...(sourceEdition==='covid-2020'?{background:'#92ca45'}:{}) }}
           >
-            <span style={{ flex: 'none', marginRight: 3, color: 'var(--pb-link)', fontWeight: bold('search') }}>Search For:</span>
+            <span style={{ flex: 'none', marginRight: 3, color: (sourceEdition === 'callcentre-2021'||sourceEdition==='covid-2020') ? '#000' : 'var(--pb-link)', fontWeight: bold('search') }}>Search For:</span>
             <span className="pb-inputgroup" style={{ flex: '1 1 auto', minWidth: 0, height: 17 }}>
               <input
                 ref={searchInput}
@@ -407,7 +426,7 @@ export function UniversalSearchDialog({
                 value={search}
                 /* the salmon box: MOIS paints the field the search runs from
                    the same colour it paints a current row */
-                style={{ background: '#ffbf9c', height: 17 }}
+                style={{ background: (sourceEdition === 'callcentre-2021'||sourceEdition==='covid-2020') ? '#fff' : '#ffbf9c', height: 17 }}
                 aria-haspopup="listbox"
                 aria-expanded={dropped}
                 aria-controls={dropped ? 'usw-history-list' : undefined}
@@ -521,7 +540,7 @@ export function UniversalSearchDialog({
               empty="No term matches those parameters."
               style={{
                 flex: '1 1 auto', minHeight: 0,
-                ['--pb-dw-row-h' as string]: `${USW.gridRowH}px`,
+                ['--pb-dw-row-h' as string]: `${sourceEdition==='covid-2020'?18:USW.gridRowH}px`,
                 ['--pb-dw-cell-gap' as string]: '0px',
                 ['--pb-dw-header' as string]: USW.band,
                 ['--pb-dw-header-line' as string]: USW.band,
@@ -529,22 +548,22 @@ export function UniversalSearchDialog({
             />
             {/* the count MOIS prints under the list is the limit it asked for */}
             <div style={{ height: 25, lineHeight: '25px', padding: '0 0 0 15px', flex: 'none', color: USW.caption, background: '#fff' }}>
-              Rows: {limit}
+              Rows: {sourceEdition==='covid-2020'?rows.length:limit}
             </div>
           </div>
 
-          <div style={{ flex: 'none', borderLeft: USW.rule, borderRight: USW.rule, borderBottom: USW.rule }} data-tutorial-id="host.mois.field.usw-alternate-terms">
-            <div style={{ ...bandStyle, paddingLeft: 15 }}>
+          <div style={capturedCovidAlternates?{position:'absolute',right:26,bottom:8,width:388,height:132,zIndex:3,border:USW.rule,background:'#fff'}:{ flex: 'none', borderLeft: USW.rule, borderRight: USW.rule, borderBottom: USW.rule }} data-tutorial-id="host.mois.field.usw-alternate-terms">
+            <div style={{ ...bandStyle, paddingLeft: 15,...(sourceEdition==='covid-2020'?{height:18}:{}) }}>
               <span style={{ width: 119, flex: 'none' }}>Alternate Terms</span>
               <span>[{alternates.length}]</span>
             </div>
-            <div style={{ height: USW.altBodyH, overflowY: 'auto', background: '#fff' }}>
+            <div style={{ height: capturedCovidAlternates?112:USW.altBodyH, overflowY: 'auto', ...(capturedCovidAlternates?{overflowX:'hidden' as const}:{}), background: '#fff' }}>
               {alternates.map(([kind, text], i) => (
                 <div
                   key={`${kind}-${i}`}
-                  style={{ display: 'flex', alignItems: 'center', height: USW.altRowH, padding: '0 15px', whiteSpace: 'nowrap', background: i % 2 ? USW.zebra : '#fff' }}
+                  style={{ display: 'flex', alignItems: 'center', height: USW.altRowH, padding: capturedCovidAlternates?'0 3px':'0 15px', whiteSpace: 'nowrap',...(capturedCovidAlternates?{overflow:'hidden'}:{}),background: capturedCovidAlternates?'#fff':i % 2 ? USW.zebra : '#fff' }}
                 >
-                  {admin && <span style={{ width: 70, flex: 'none' }}>{kind}</span>}
+                  {(admin||capturedCovidAlternates)&&<span style={{width:capturedCovidAlternates?54:70,flex:'none'}}>{kind}</span>}
                   <span>{text}</span>
                 </div>
               ))}
@@ -552,10 +571,11 @@ export function UniversalSearchDialog({
           </div>
 
           <div className="pb-row" style={{ height: 41, padding: '0 2px 0 4px', gap: 0, flex: 'none' }}>
-            <PBButton style={{ width: 132, height: 22 }}>Save My Default Settings</PBButton>
+            <PBButton command="cih-usw-save-defaults" style={{ width: 132, height: 22 }} onClick={() => { setDefaults({ systems, sets, status, limit }); setDefaultsChanged(true) }}>Save My Default Settings</PBButton>
             <PBButton
               style={{ width: 131, height: 22, marginLeft: 7 }}
-              onClick={() => { setSystems(systemList); setSets(initialSets); setStatus('Active'); setLimit('200') }}
+              command="cih-usw-restore-defaults"
+              onClick={() => { setDefaults(null); setDefaultsChanged(true); setSystems(initialSystems); setSets(initialSets); setStatus('Active'); setLimit('200') }}
             >
               Restore System Settings
             </PBButton>
@@ -565,14 +585,14 @@ export function UniversalSearchDialog({
               command="select-term"
               onClick={() => { if (row) { remember(); onPick(row) } }}
             >
-              Select
+              {sourceEdition==='covid-2020'?'Ok':'Select'}
             </PBButton>
             <PBButton style={{ width: 74, height: 22, marginLeft: 6 }} command="usw-cancel" onClick={onClose}>
               Cancel
             </PBButton>
             <span style={{ flex: '1 1 auto' }} />
             <PBButton
-              style={{ width: 136, height: 22 }}
+              style={{ width: 136, height: 22,...(sourceEdition==='covid-2020'?{display:'none'}:{}) }}
               disabled={!row || admin}
               command="usw-add-health-issue"
               /* the one button that writes: it files the term as a health issue
@@ -598,7 +618,7 @@ function UswCaption({ children }: { children: ReactNode }) {
 }
 
 /** One of the two checkbox panes across the top of the Universal Search Window. */
-function CheckPane({ title, bold, scope, anchor, items, checked, onToggle, onAll, onClear, more }: {
+function CheckPane({ title, bold, scope, anchor, items, checked, onToggle, onAll, onClear, more, bandHeight }: {
   title: string
   bold: number
   /** `usw-<scope>-all` / `-clear` */
@@ -611,6 +631,7 @@ function CheckPane({ title, bold, scope, anchor, items, checked, onToggle, onAll
   onAll: () => void
   onClear: () => void
   more?: boolean
+  bandHeight?: number
 }) {
   const host = usePBInstrumentation()
   const link = (label: string, act: () => void, w?: number): ReactNode => (
@@ -629,7 +650,7 @@ function CheckPane({ title, bold, scope, anchor, items, checked, onToggle, onAll
     <div style={{ width: USW.paneW, flex: 'none', borderRight: USW.rule, display: 'flex', flexDirection: 'column' }}>
       {/* the caption runs 3px in; All sits 187px in and Clear 214px, clear of
           the scroll bar the pane grows (c11, c13) */}
-      <div style={{ ...bandStyle, paddingLeft: 3 }}>
+      <div style={{ ...bandStyle, paddingLeft: 3,height:bandHeight??USW.bandH }}>
         <span style={{ width: 184, flex: 'none', overflow: 'hidden', fontWeight: bold }}>{title}</span>
         {link('All', onAll, 27)}
         {link('Clear', onClear)}
@@ -678,7 +699,9 @@ registerAreaWindow('universal-search-window', ({ args, close }) => (
    the roster. It filters from one `Search For` box rather than a box per
    column, and carries a Source / Save on Close strip under the buttons.
    ------------------------------------------------------------------------ */
-export function ServiceCodeLookupDialog({ onPick, onClose }: {
+export function ServiceCodeLookupDialog({ onPick, onClose, sourceRows, canPick = () => true }: {
+  sourceRows?: ServiceCodeRow[]
+  canPick?: (row:ServiceCodeRow) => boolean
   onPick: (row: ServiceCodeRow) => void
   onClose: () => void
 }) {
@@ -689,11 +712,11 @@ export function ServiceCodeLookupDialog({ onPick, onClose }: {
 
   const rows = useMemo(() => {
     const want = search.trim().toUpperCase()
-    if (!want) return serviceCodeRows
-    return serviceCodeRows.filter((r) => (
+    if (!want) return sourceRows ?? serviceCodeRows
+    return (sourceRows ?? serviceCodeRows).filter((r) => (
       r.description.toUpperCase().includes(want) || r.code.toUpperCase().includes(want)
     ))
-  }, [search])
+  }, [search,sourceRows])
 
   const cursor = usePagedCursor(rows.length, 12)
   const row = rows[cursor.at]
@@ -713,7 +736,7 @@ export function ServiceCodeLookupDialog({ onPick, onClose }: {
       search={(
         <SearchForRow
           style={{ gap: 4, padding: '3px 4px', flex: 'none' }}
-          input={<PBLookup w="100%" value={search} onChange={setSearch} name="service-code-search" />}
+          input={<PBLookup w="100%" value={search} onChange={setSearch} name="service-code-search" fieldId="host.mois.field.service-code-search" />}
           after={(
             <>
               <span>Status:</span>
@@ -745,7 +768,7 @@ export function ServiceCodeLookupDialog({ onPick, onClose }: {
         rows,
         current: cursor.at,
         onCurrentChange: cursor.setCurrent,
-        onActivate: (r) => onPick(r),
+        onActivate: (r) => {if(canPick(r))onPick(r)},
         empty: 'No service code matches.',
       }}
       below={<LookupNote height={96}>This is the master service code selection list</LookupNote>}
@@ -753,8 +776,8 @@ export function ServiceCodeLookupDialog({ onPick, onClose }: {
       footer={(
         <LookupPager
           cursor={cursor}
-          ok={{ command: 'pick-service-code', isDefault: true, disabled: !row, onClick: () => row && onPick(row) }}
-          cancel={{ onClick: onClose }}
+          ok={{ command: 'pick-service-code', isDefault: true, disabled: !row || !canPick(row), onClick: () => row && canPick(row) && onPick(row) }}
+          cancel={{ command: 'service-code-cancel', onClick: onClose }}
         />
       )}
       after={(

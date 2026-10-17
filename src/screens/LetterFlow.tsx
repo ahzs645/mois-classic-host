@@ -1,5 +1,10 @@
+import {isPhaseIICompositions} from '../data/cih-phaseii-compositions'
+import {PHASEII_LETTER_TEMPLATE} from '../data/cih-phaseii-letter-source'
+import {CIH_RNC_TEMPLATE,isCihRncChart} from '../data/cih-rnc-letter-source'
+import { cihHealthIssueRecords, useCihHealthIssueState } from '../data/cih-health-issues'
 import { useState } from 'react'
-import { recordsForNode, useChartExport } from '../data/chart-records'
+import { recordsForNode, useChartExport, useChartRows } from '../data/chart-records'
+import { cihOrderExport, useCihOrderSession } from '../data/cih-order-records'
 import {
   LETTER_SETUP_COLUMNS, LETTER_SETUP_GLOSSARY,
   LETTER_SETUP_ROWS,
@@ -11,7 +16,8 @@ import {
   type LetterDocId,
 } from '../data/letterFlow'
 import { LW } from '../data/letterWriter'
-import { useTemplateMeta } from '../data/letterDocs'
+import { useTemplateMeta, CIH_LTSS_TEMPLATE, cihBlankLtssDraft, useCihLtssDraft } from '../data/letterDocs'
+import { useOpenWindow } from './areaWindowRegistry'
 import { usePatient } from '../data/patient-context'
 import { registerConfirmCurrent } from '../host/confirmCurrent'
 import { useScreenReport } from '../host/screen-state'
@@ -19,13 +25,16 @@ import {
   PBBand, PBButton, PBCheckbox, PBDataWindow, PBInput, PBLookup, PBMessageBox, PBRadio,
   pbSlug,
 } from '../pb'
-import { LetterWriterWindow } from './LetterWriterWindow'
+import { cihLetterRecordList, cihSelectedLetterBlocks, cihAllLetterBlocks, CIH_LETTER_SECTION_LIST, type CihLetterRecordBlock } from '../data/cih-letter-records'
+import { LetterWriterWindow, SelectionWindow } from './LetterWriterWindow'
 import { TemplatePreviewLines } from './LetterTemplateCanvas'
 import { MasterProviderListDialog } from './MasterProviderListDialog'
 import { OrderLinkingServiceDialog } from './OrderLinkingServiceDialog'
 import { ModalWindow } from './dialogKit'
 import { DialogFooter } from './formKit'
 import { PatientFieldRow } from './patientKit'
+
+function useCihChartOrders() { const data = useChartExport();const p = usePatient();const session = useCihOrderSession();const healthState=useCihHealthIssueState();const sourceData=cihOrderExport(data,p.chart,session);return sourceData?{...sourceData,health_issue:cihHealthIssueRecords(sourceData,p.chart,healthState)}:sourceData }
 
 /**
  * How each Action item starts its letter. A referral opens Select
@@ -94,6 +103,9 @@ export function SelectLetterTemplateDialog({
   onSelect?: (template: LetterTemplate) => void
   onClose?: () => void
 }) {
+  const patient=usePatient()
+  const [,setLtssDraft]=useCihLtssDraft(patient.chart)
+  const openArea=useOpenWindow()
   const flow = useLetterFlow()
   const [search, setSearch] = useState('')
   /* the stage's templates, then any the Designer saved this session
@@ -101,6 +113,8 @@ export function SelectLetterTemplateDialog({
   const [meta] = useTemplateMeta()
   const templates: LetterTemplate[] = [
     ...LETTER_TEMPLATES,
+    ...(isPhaseIICompositions(patient.chart)?(['Recent','Letter'] as const).map(group=>({group,name:PHASEII_LETTER_TEMPLATE,type:'REFERRAL',description:'Original2016 named template; clinical body unprovided'})):[]),
+    ...(isCihRncChart(patient.chart)?(['Recent','Letter'] as const).map(group=>({group,name:CIH_RNC_TEMPLATE,type:'REFERRAL',description:'Source RN(C) client-specific order — local fictional draft'})):[]),
     ...meta.filter((m) => !LETTER_TEMPLATES.some((t) => t.name === m.name)).map((m) => ({ group: 'Letter' as const, name: m.name, type: m.type, description: m.description })),
   ]
   /* the Action item that opened the picker preselects a template of its own
@@ -118,6 +132,7 @@ export function SelectLetterTemplateDialog({
   const choose = (t: LetterTemplate) => {
     const doc = docForTemplate(t) ?? flow.doc
     setLetterFlow({ template: t.name, doc })
+    if(t.name===CIH_LTSS_TEMPLATE){setLtssDraft(cihBlankLtssDraft());onClose?.();openArea('cih-ltss-letter-setup');return}
     if (doc === 'consult') setPrompt('ask')
     else onSelect?.(t)
   }
@@ -257,19 +272,24 @@ export function LetterSetupWindow({
   onClose?: () => void
 }) {
   const patient = usePatient()
-  const data = useChartExport()
+  const data = useCihChartOrders()
   const flow = useLetterFlow()
   /* each section counts the open chart's own records. FACILITY ADMISSION and
      LT MEDS have no export behind them on the reference chart, so they read
      `-` like any other empty section. */
   const nodes: Record<string, string> = { ENCOUNTERS: 'encounters', 'HEALTH ISSUES': 'conditions', IMAGES: 'imaging', 'LT MEDS': 'ltm', MEASURES: 'measures', PROCEDURE: 'procedures', ALLERGIES: 'allergy', DOCUMENTS: 'documents', 'FAMILY HX': 'famhx' }
-  const count = (section: string) => section === 'CONSULT' ? consultOrders(data).length : recordsForNode(data, nodes[section] ?? '').length
-  const [rows, setRows] = useState<LetterSetupRow[]>(() => LETTER_SETUP_ROWS.map(row => {
+  const count = (section: string) => isCihRncChart(patient.chart)?cihLetterRecordList(CIH_LETTER_SECTION_LIST[section]??section,data,[],[],patient.chart).rows.length:section === 'CONSULT' ? consultOrders(data).length : recordsForNode(data, nodes[section] ?? '').length
+  const [rows, setRows] = useState<LetterSetupRow[]>(() => (isCihRncChart(patient.chart)?[...LETTER_SETUP_ROWS.filter(row=>['MEASURES','HEALTH ISSUES','ALLERGIES'].includes(row.section)).map(row=>({...row,action:'choose' as const})),{section:'PRESCRIPTIONS',available:0,selected:0,action:'choose' as const,attachAvailable:0,attachSelected:0}]:LETTER_SETUP_ROWS).map(row => {
     const available = row.disabled ? 0 : count(row.section)
     /* Select All takes every record (Selected = Available); Choose takes none
        until Choose Records picks some — 304687 `08364fcebd64` */
-    return { ...row, available, selected: row.action === 'all' ? available : 0, attachAvailable: 0, attachSelected: 0, tooltip: undefined }
+    const activeSelected=patient.chart==='900149'&&row.section==='HEALTH ISSUES'?cihAllLetterBlocks(cihLetterRecordList('HEALTH ISSUE LIST',data,[],[])).find(block=>block.kind==='table')?.list.rows.length??0:available
+    return { ...row, available, selected: row.action === 'all' ? activeSelected : 0, attachAvailable: 0, attachSelected: 0, tooltip: undefined }
   }))
+  const measures=useChartRows('measures'),documents=useChartRows('documents')
+  const [recordSelections,setRecordSelections]=useState<Record<string,CihLetterRecordBlock[]>>(():Record<string,CihLetterRecordBlock[]>=>patient.chart==='900149'?{'HEALTH ISSUES':cihAllLetterBlocks(cihLetterRecordList('HEALTH ISSUE LIST',data,[],[]))}:{})
+  const [allOptions,setAllOptions]=useState<Record<string,{stopped:boolean;detail:boolean}>>({})
+  const [choosing,setChoosing]=useState<string|null>(null)
   const order = letterOrder(data, flow.orderId)
   const [author, setAuthor] = useState(flow.author || DESKTOP_PROVIDER)
   const [recipient, setRecipient] = useState(flow.recipient || order?.str_performed_by || '')
@@ -280,6 +300,9 @@ export function LetterSetupWindow({
      providers the letter is between, as slugs, so a lesson can grade a pick
      from the Master Provider List */
   useScreenReport({
+    letterSetupStoppedSelected:Object.values(recordSelections).flat().some(block=>block.list.rows.some(row=>!!row.resolved||!!row.end||!!row.stopped)),
+    letterSetupDetailsSelected:Object.values(recordSelections).flat().some(block=>block.kind==='detail'),
+    letterSetupChosenRecords:Object.values(recordSelections).flat().reduce((n,block)=>n+block.list.rows.length,0),
     letterDoc: flow.doc,
     ...(flow.template ? { letterTemplate: pbSlug(flow.template) } : {}),
     letterAuthor: pbSlug(author),
@@ -288,10 +311,20 @@ export function LetterSetupWindow({
   const p = { ...patient, phn: [patient.insuranceBy, patient.bchn ?? patient.insurance].filter(Boolean).join(' '), phnSuffix: patient.dep ?? '' }
   const shown = (n: number) => (n ? String(n) : '-')
 
-  const setAction = (section: string, action: 'all' | 'choose') =>
-    setRows((v) => v.map((r) => (r.section === section ? { ...r, action, selected: action === 'all' ? r.available : 0 } : r)))
+  const selectAll=(section:string,options={stopped:false,detail:false})=>{
+    const list=cihLetterRecordList(CIH_LETTER_SECTION_LIST[section]??section,data,measures,documents,patient.chart)
+    const blocks=cihAllLetterBlocks(list,options.stopped,options.detail)
+    setAllOptions(all=>({...all,[section]:options}))
+    setRecordSelections(all=>({...all,[section]:blocks}))
+    setRows(all=>all.map(row=>row.section===section?{...row,action:'all',selected:blocks.find(block=>block.kind==='table')?.list.rows.length??0}:row))
+  }
+  const setAction = (section:string,action:'all'|'choose') => {
+    if(action==='all'){selectAll(section,allOptions[section]);return}
+    setRecordSelections(all=>{const next={...all};delete next[section];return next})
+    setRows(v=>v.map(r=>r.section===section?{...r,action,selected:0}:r))
+  }
   const proceed = () => {
-    setLetterFlow({ author, recipient, selected: Object.fromEntries(rows.map((r) => [r.section, r.selected])) })
+    setLetterFlow({ author, recipient, recordSelections, selected: Object.fromEntries(rows.map((r) => [r.section, r.selected])) })
     onContinue?.()
   }
 
@@ -309,6 +342,7 @@ export function LetterSetupWindow({
       }}
       after={(
         <>
+          {choosing && <SelectionWindow list={cihLetterRecordList(CIH_LETTER_SECTION_LIST[choosing]??choosing,data,measures,documents,patient.chart)} onClose={()=>setChoosing(null)} onContinue={chosen=>{const section=choosing;const list=cihLetterRecordList(CIH_LETTER_SECTION_LIST[section]??section,data,measures,documents,patient.chart);setRecordSelections(all=>({...all,[section]:cihSelectedLetterBlocks(list,chosen)}));setRows(all=>all.map(row=>row.section===section?{...row,selected:chosen.filter(r=>r.table||r.detail).length}:row));setChoosing(null)}}/>}
           {lookup && (
             <MasterProviderListDialog
               onClose={() => setLookup(null)}
@@ -439,7 +473,7 @@ export function LetterSetupWindow({
                               name={`act-${pbSlug(r.section)}`}
                               label={<span title={LETTER_SETUP_GLOSSARY['Select All']}>Select All</span>}
                               checked={r.action === 'all'}
-                              onChange={() => setAction(r.section, 'all')}
+                              onChange={() => setAction(r.section, 'all')} tutorialId={`host.mois.field.letter-all-${pbSlug(r.section)}`}
                             />
                             <PBRadio
                               name={`act-${pbSlug(r.section)}`}
@@ -448,14 +482,15 @@ export function LetterSetupWindow({
                               onChange={() => setAction(r.section, 'choose')}
                             />
                             {r.action === 'choose' && (
-                              <PBButton bare className="pb-link" command={`choose-records-${pbSlug(r.section)}`}>
+                              <PBButton bare className="pb-link" command={`choose-records-${pbSlug(r.section)}`} onClick={()=>setChoosing(r.section)}>
                                 Choose Records
                               </PBButton>
                             )}
+                            {r.action==='all'&&['MEASURES','PROCEDURE'].includes(r.section)&&<PBCheckbox label="Include Detail Reports" checked={allOptions[r.section]?.detail??false} onChange={detail=>selectAll(r.section,{stopped:allOptions[r.section]?.stopped??false,detail})} tutorialId={`host.mois.field.letter-details-${pbSlug(r.section)}`}/>}
                             {r.action === 'all' && r.stoppedRecords && (
                               /* only HEALTH ISSUES and LT MEDS offer this,
                                  and it is unchecked by default */
-                              <PBCheckbox label="Include Stopped Records" />
+                              <PBCheckbox label="Include Stopped Records" checked={allOptions[r.section]?.stopped??false} onChange={stopped=>selectAll(r.section,{stopped,detail:allOptions[r.section]?.detail??false})} tutorialId={`host.mois.field.letter-stopped-${pbSlug(r.section)}`}/>
                             )}
                           </span>
                         )}
@@ -511,7 +546,7 @@ function LinkToOrderPrompt({
   onLinked: (orderId: string | null) => void
   onCancel: () => void
 }) {
-  const data = useChartExport()
+  const data = useCihChartOrders()
   useScreenReport({ letterPrompt: stage === 'ask' ? 'link-to-order' : 'order-linking-service' })
   const dot = (v?: string) => (v ?? '').replace(/\//g, '.')
   return (

@@ -32,7 +32,7 @@ export function encounterTitle(p: ChartPatient): string {
    the Demographics rule, screens/DemographicsView `PhoneLabel`). Replaces
    pb `PBPatientBannerYellow` here, which has no ALIAS, underlines Home
    always and prints the provider on the first row. */
-export function EncounterBanner({ patient }: { patient: ChartPatient }) {
+export function EncounterBanner({ patient,sourceEdition }: { patient: ChartPatient;sourceEdition?:'narrative2014' }) {
   const preferred = (patient.preferredPhone ?? '').trim().toLowerCase()
   const phone = (label: string, value: string | undefined, w: number) => {
     const linked = !!preferred && label.toLowerCase().startsWith(preferred)
@@ -55,7 +55,7 @@ export function EncounterBanner({ patient }: { patient: ChartPatient }) {
         <span>Service Provider:</span>
       </div>
       <div className="pb-row" style={{ gap: 0, height: 18 }}>
-        <Cell w={182}>BCHN:&nbsp;<b>{patient.bchn ?? ''}</b></Cell>
+        <Cell w={182}>{sourceEdition==='narrative2014'?'PHN:':'BCHN:'}&nbsp;<b>{patient.bchn ?? ''}</b></Cell>
         {phone('Home:', patient.home, 151)}
         {phone('Work:', patient.work, 152)}
         {phone('Cell:', patient.cell, 133)}

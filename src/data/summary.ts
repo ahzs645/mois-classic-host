@@ -24,6 +24,7 @@ export const SUMMARY_LINK_NODES = {
   'Reaction Risks': 'reaction',
   Events: 'events',
   'Health Issues': 'issues',
+  'Risks For Conditions': 'risks',
   'Long Term Meds': 'ltm',
   Goals: 'goals',
   Documents: 'documents',
@@ -114,6 +115,7 @@ function exportSections(p: Patient, data: MoisChartExport | null, lastDays: stri
   add('risks', 'REACTION RISKS', data.allergy.map(r => ({ date: date(r.dtm_start), description: r.str_substance ?? '', detail: data.reaction_risk.filter(x => x.id_allergy === r.id_allergy).map(x => x.str_reaction).filter(Boolean).join(', '), link: 'Reaction Risks' })), { accent: SUMMARY_ACCENT.risks })
   add('adverse', 'ADVERSE EVENTS', data.adverse_event.map(r => ({ date: date(r.dtm_administered), description: r.str_report_type ?? '', detail: data.reaction_event.filter(x => x.id_adverse_event === r.id_adverse_event).map(x => x.str_reaction).filter(Boolean).join(', '), link: 'Events' })))
   add('issues', 'HEALTH ISSUES', data.health_issue.map(r => ({ date: date(r.dtm_start), description: r.str_problem_name ?? '', link: 'Health Issues' })))
+  add('health-risks', 'RISKS', data.risk.filter(r => r.str_sensitive !== 'Y' && r.str_negation !== 'Y').map(r => ({ recordId: r.id_risk, date: date(r.dtm_start), description: r.str_description ?? '', detail: r.str_comment ?? '', link: 'Risks For Conditions' })))
   add('goals', 'GOALS', data.goal.map(r => ({ date: date(r.dtm_start), description: r.str_goal ?? '', detail: r.str_phase ?? '', link: 'Goals' })))
   add('prescriptions', 'PRESCRIPTIONS', data.prescription.filter(r => recent(r.dtm_order)).map(r => ({ date: date(r.dtm_order), description: r.str_medication ?? '', detail: r.str_dose_freq ?? '', link: 'Prescriptions' })), { window: 'last' })
   add('documents', 'DOCUMENTS', data.document.filter(r => recent(r.dtm_date)).map(r => ({ date: date(r.dtm_date), description: r.str_doc_type ?? '', detail: r.str_note ?? '', link: 'Documents' })), { window: 'last' })

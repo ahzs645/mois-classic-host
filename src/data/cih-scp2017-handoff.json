@@ -1,0 +1,25 @@
+{
+  "artifactId": "CIH-SCP2017-TRAINING-232",
+  "sourcePageId": "24806890",
+  "sourceArtifactId": "24806898",
+  "sourceEdition": "August2017",
+  "kind": "fictional-manual-care-plan-handoff",
+  "patient": {
+    "chart": "900232",
+    "first": "SURVIVORSHIP SOURCE",
+    "last": "TRAINING",
+    "dob": "1988.03.14",
+    "gender": "F",
+    "insurance": "TRAINING-SCP-232"
+  },
+  "letterhead": [
+    "TECHNICAL SUPPORT",
+    "1 TRAINING WAY",
+    "TRAINING CITY",
+    "Phone Number: 202-555-0232",
+    "Fax Number: 202-555-0233"
+  ],
+  "body": "CARE PLAN AS OF 2026-09-18 FOR:\nSURVIVORSHIP SOURCE TRAINING\n38 YR OLD     F\nPHN: TRAINING-SCP-232\n\n-------------------------------------------------------------------------------\nTECHNICAL SUPPORT\n1 TRAINING WAY\nTRAINING CITY\nPhone Number: 202-555-0232\nFax Number: 202-555-0233\n-------------------------------------------------------------------------------\nGOALS\n2026-09-18 BREAST CANCER SURVIVORSHIP & SURVEILLANCEINITIATION\n           Comments:\n           Survivorship and Surveillance Plan of Care: Breast Cancer\n\n-Mammography at one year intervals\n-Examination of breast every three months for first three years\n-Examination of breast every six months for years three to five\n-ER negative (does not require hormonal maneuvers)\n-Does not require imaging (nuclear bone scan, CT scan or tumor markers)\n\n-------------------------------------------------------------------------------\nHEALTH ISSUES\n2026-09-18 INTRADUCTAL CARCINOMA OF BREAST LT       Certainty: Confirmed - Severity: High\n           Comments:\n           HAZARD LIST\n\n1.Recurrence of primary breast cancer\n2. Metastatic recurrence of breast cancer (bone, brain, liver, lung are common sites of recurrence)\n3. Cardio-toxicity or cardiac compromise (secondary to systemic treatment and possibly pre-morbid risk factors: continuous, early or late)\n4. Lung side effects due to radiation\n5. Side effects of hormonal maneuvers\n6. Treatment related cognitive issues; mental and physical fatigue\n7. Osteoporosis\n8. Sexual function (mental and physical)\n\n-------------------------------------------------------------------------------\nLONG TERM MEDICATIONS\n2026-09-18 ANASTROZOLE 1MG TABLET\n           Comments:\n           AROMATASE INHIBITORS (POST MENOPAUSAL)\n\n-Hot flashes (avoid HRT)\n-Vaginal dryness/discharge\n-Vaginal bleeding (consider endometrial biopsy)\n-Peripheral edema\n-Osteoporosis/fracture risk (consider bone densitometry q 2-3years)\n-Headache (18 %)\n-Depression\n-Arthralgia/myalgia (36% risk)\n-Sexual function (mental and physical)\n\n-------------------------------------------------------------------------------\nMEASUREMENTS\n2026-09-18 CARDIAC EJECTION FRACTION                55 %\n\n-------------------------------------------------------------------------------",
+  "clinicalPremise": "All findings, laterality, medication, selected historical template and completed55% value are explicitly supplied qualified-clinician fictional documentation facts; no assessment, interpretation or dose inferred.",
+  "externalTransmitted": false
+}

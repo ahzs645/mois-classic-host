@@ -1,5 +1,98 @@
+import {phaseI175B12SourceOrder} from '../data/cih-phasei175-b12-recall'
+import {nhvsuc132Metadata,validNhvsuc132Order,recordNhvsuc132NativeSave,nhvsuc132Statuses} from '../data/cih-nhvsuc132-source'
+import {admin110Metadata,recordAdmin110Save,isAdmin110} from '../data/cih-admin110-source'
+import {overview615Metadata,validOverview615Order,recordOverview615NativeSave,overview615Statuses} from '../data/cih-overview615-source'
+import {datedNhvcDefinition} from '../data/cih-nhvc-dated-contract'
+import {isCheat265Residual,cheat265ResidualMetadata} from '../data/cih-cheatsites265-residual-source'
+import {isPostpartumOrigin} from '../data/cih-postpartum-origins'
+import {exposureCase} from '../data/cih-nhvc-exposure-source'
+import {isCheat265Final,cheat265FinalMetadata} from '../data/cih-cheatsites265-final-source'
+import {isNhvc119,nhvc119Metadata,retainNhvc119Order} from '../data/cih-nhvc119-source'
+import {programme251PriorityChoices} from '../data/cih-programme251-source-priorities'
+import {colon251ComplementKind,colon251ComplementMetadata} from '../data/cih-programme251-colon-complements-source'
+import {isCheat265Nurse} from '../data/cih-cheatsites265-nurse-source'
+import {isCheat265Referral,cheat265ReferralMetadata,validCheat265ReferralOrder,retainCheat265ReferralOrder} from '../data/cih-cheatsites265-referral-source'
+import {isCheat265PgScan} from '../data/cih-cheatsites265-pgscan-source'
+import {isCheat265Redirect} from '../data/cih-cheatsites265-redirect-source'
+import {isCheat265Gat} from '../data/cih-cheatsites265-gat-source'
+import {isMhsu266,mhsu266,mhsu266OrderMetadata,validMhsu266Order} from '../data/cih-mhsu266-source'
+import {hfc251SnapshotOrderMetadata,isHfc251Snapshot} from '../data/cih-programme251-hfc-snapshot-source'
+import {witset251IntakeMetadata} from '../data/cih-programme251-witset-intake-source'
+import {isSus251OrderPaper} from '../data/cih-programme251-sus-paper-source'
+import {isHarbourOrder} from '../data/cih-harbour-order-source'
+import {HARBOUR_ORDER_LITERAL_CHOICES} from '../data/cih-harbour-order-contract'
+import {isMaternity257Lab,validMaternity257LabOrder,MATERNITY257_LAB_ORDER} from '../data/cih-maternity257-lab'
+import {leadershipOrderSelectionSnapshot} from '../data/cih-leadership-order-source'
+import {isMaternity257,maternity257OrderMetadata,validMaternity257Order} from '../data/cih-maternity257-source'
+import {isProgramme251Colon,validColon251Order} from '../data/cih-programme251-colon-source'
+import {CihProgramme251ColonCompletion} from './CihProgramme251ColonCompletion'
+import {CihFocusAreasPrompt} from './CihFocusAreasPrompt'
+import {ROOT40_HHM_TEMPLATE,ROOT40_HHM_TEMPLATE_DRAFT,root40CcmComplementOutcomes} from '../data/cih-root40-ccm-complements'
+import {root40CcmKind,root40CcmOutcomes,root40HandoffOrderMetadata} from '../data/cih-root40-handoff-source'
+import {ROOT40_OLD_SNIPPETS} from '../data/cih-root40-handoff-contract'
+import {isPnrSource} from '../data/cih-pnr-source'
+import {isCollateralSource,COLLATERAL_SOURCE_REASON} from '../data/cih-collateral-source'
+import {CihKidneyInternalOrderCell} from './CihKidneyInternalOrderCell'
+import {isKidneyInternalSource,kidneyInternalMetadata} from '../data/cih-kidney-internal-source'
+import {isNhvcSopSource,nhvcSopReferralDrafts,nhvcSopOutcomes,nhvcSopOrderMetadata} from '../data/cih-nhvc-sop-source'
+import {CihNhvcSopCompletion} from './CihNhvcSopCompletion'
+import {sourceBehaviour} from '../data/cih-source-behaviour'
+import {phaseIICleanupFollowups,phaseIICleanupFollowupOutcomes,canDeletePhaseIIHousingOrder,recordPhaseIIHousingOrderDeletion} from '../data/cih-phaseii-cleanup-followups'
+import {removeCihPhaseIITrainingOrder} from '../data/cih-order-records'
+import {isCprpSource,cprpOrderMetadata} from '../data/cih-cprp-source'
+import {CPRP_PROVIDER,CPRP_DESCRIPTION} from '../data/cih-cprp-source-contract'
+import {documentAttachmentBinding} from '../data/cih-document-attachments'
+import {isWellnessSource,wellnessSourceOrderMetadata} from '../data/cih-wellness-source'
+import {CihWellnessOrderCompletion} from './CihWellnessOrderCompletion'
+import {isPhaseIICompositions} from '../data/cih-phaseii-compositions'
+import {phaseIIOrderOutcomes} from '../data/cih-phaseii-letter-source'
+import {isPostCovidSource} from '../data/cih-postcovid-source'
+import {POSTCOVID_ORDER,POSTCOVID_SOURCE,POSTCOVID_STATUS_CHOICES} from '../data/cih-postcovid-contract'
+import {bindNhvcAssessmentOrder,nhvcAssessmentOrderOutcomes} from '../data/cih-nhvc-assessment-orders'
+import {nhvcAssessmentCase} from '../data/cih-nhvc-assessment-contract'
+import {isOatSource,OAT_SNIPPETS,oatSourceOutcomes} from '../data/cih-oat-source'
+import {cihProgrammeProfiles,cihProgrammeProfile,cihProgrammeSnapshot,CIH_PROGRAMME_THIRD_PARTY_MODES,cihProgrammeSnippet,cihProgrammeOrderStatusChoices,validCihProgrammeOrder} from '../data/cih-programme-source'
+import {CIH_PROGRAMME_CLIENT_INCLUDED_MODES} from '../data/cih-programme-contract'
+import {PROGRAMME_NGC_LAB_ORDER} from '../data/cih-programme-lab-contract'
+import {validNhvcBpmhOrder,recordNhvcBpmhNativeSave} from '../data/cih-nhvc-bpmh'
+import {nhvcGuideProfiles,NHVC_GUIDE_STATUS_ROWS,validNhvcGuideOrder,recordNhvcGuideSave} from '../data/cih-nhvc-guides'
+import {CihRcdLinkedEncounter} from './CihRcdSourceFormWindows'
+import {documentAttachmentKey} from '../data/cih-document-attachments'
+import {cihCcmVisitReason} from '../data/cih-ccm-source'
+import {cihClinicalSourceOrderOutcomes} from '../data/cih-rnc-order-compositions'
+import {phaseI175OrderKind,phaseI175OrderMetadata,phaseI175SavedOrder,phaseI175OrderPaper} from '../data/cih-phasei175-orders'
+import {CihPhaseI175OrderPaper} from './CihPhaseI175OrderPaper'
+import {CihSourceClinicalOrderLookup} from './CihSourceClinicalOrderLookup'
+import {isCihStiSource} from '../data/cih-sti-services'
+import {cihRcdSource,cihRcdSourceOutcomes} from '../data/cih-rcd-source'
+import {CihDeceasedOrderHistory} from './CihDeceasedOrderHistory'
+import {isCensusDeceased,censusClosureOutcomes} from '../data/cih-census-closure'
+import {CihTbOrderLookup,CihTbAttachmentList} from './CihTbPapers'
+import {cihTbPaperOutcomes,cihTbPapers} from '../data/cihTbPapers'
+import {CIH_BPMH_ORDER_CODES,cihBpmhOrderSnapshot} from '../data/cih-bpmh-source'
+import {useCihNarrative2014,cihNarrative2014Outcomes} from '../data/cihNarrative2014'
+import { useRecordOptionList } from './RecordOptionList'
+import {isCihWrongNoteChart,cihWrongNoteOutcomes} from '../data/cihWrongNotes'
+import {CihHistoricalEncounterPicker} from './CihHistoricalReferralWindows'
+import {apptStatusCodes} from '../data/encounterPickers'
 import { useEffect, useMemo, useState } from 'react'
-import { useChartExport, useChartRows, useNodeRecords } from '../data/chart-records'
+import { isCihFallsSource } from '../data/cih-source-measure-panels'
+import { contextPoint, RowContextMenu, type ContextMenuAt } from './RowContextMenu'
+import { useChartExport, useChartRows } from '../data/chart-records'
+import { cihOrderWorkflowChildren, cihOrderWorkflowOutcomes, saveCihOrderWorkflowChildren, useCihOrderWorkflowChildren, type CihOrderOfficeNote } from '../data/cih-order-workflow'
+import { DesktopLayer } from './StageWindow'
+import { CihOrderOfficeNoteDialog } from './CihOrderOfficeNoteDialog'
+import {billing252,isBilling252} from '../data/cih-billing252-source'
+import { cihOrders, saveCihOrder, useCihOrderSession } from '../data/cih-order-records'
+import { useCihEncounterReasons } from '../data/cih-encounter-corrections'
+import { cihEncounterProcedureProfile, cihVisitModeShort, saveCihEncounterMetadata, useCihEncounterMetadata } from '../data/cihEncounterMetadata'
+import { visitCodeRows } from '../data/daybook'
+import { rowsFromExport } from '../data/charts/to-rows'
+import type { MoisRecord } from '../data/charts'
+import { UniversalSearchDialog } from './CodeLookupDialogs'
+import {CihPublicHealthAssignment} from './CihPublicHealthAssignment'
+import { CihServiceLookup } from './CihServiceLookup'
+import { CihOrderProviderLookup } from './cih-order-lookups'
 import { date, encounterStamp } from '../data/charts/relations'
 import { finishTime, orderRecordModel } from '../data/charts/orders'
 import {
@@ -17,15 +110,15 @@ import { BAND_GAP, ENCOUNTER_SUMMARY_CSS, SUMMARY_BAND_ACCENT, SUMMARY_ROW_ALT, 
 import { DESKTOP_PROVIDER, setCurrentOrder } from '../data/letterFlow'
 import { SEED_DISTRIBUTIONS } from '../data/letterDocs'
 import { VISIT_MODE_CONCEPTS } from '../data/clinicManagement'
-import { ORDER_STATUS_ROWS, ORDER_TYPES, orderStatusWord } from '../data/orderVocab'
+import { CIH_ORDER_WORKFLOW_STATUS_ROWS, ORDER_STATUS_ROWS, ORDER_TYPES, orderStatusWord } from '../data/orderVocab'
 import { useRespondToOrder, useResponseLinks } from './LetterResponseWindows'
 import { useOpenWindow } from './areaWindowRegistry'
 import { ChartIdentityStrip } from './patientKit'
 import type { QuickEntryApplied } from './quickEntryApply'
 import {
-  PBButton, PBCheckbox, PBCommandRow, PBDataWindow, PBDropDownDataWindow, PBFixed, PBGroup, PBInput,
+  PBMessageBox, PBButton, PBCheckbox, PBCommandRow, PBDataWindow, PBDropDownDataWindow, PBFixed, PBGroup, PBInput,
   PBLookup, PBRadio, PBSelect, PBTabs, PBTextArea, PBViewHeader,
-  type PBColumn,
+  type PBColumn, usePBInstrumentation,
 } from '../pb'
 
 /* ============================================================================
@@ -81,52 +174,144 @@ const statusWord = orderStatusWord
 const TABS = ['Report', 'Distribution', 'Links', 'Office Notes', 'History'] as const
 type Tab = typeof TABS[number]
 
-export function OrderView({ onAttachment }: { onAttachment: () => void }) {
+export function OrderView({ onAttachment,sourceProfile,sourceCommunication=false,sourceReferralEncounter }: {sourceReferralEncounter?:string; onAttachment: () => void;sourceProfile?:'publichealth'|'cch'|'falls'|'workflow'|'medication'|'tb'|'rnc'|'covid'|'postcovid';sourceCommunication?:boolean }) {
   /* a chart with a real export behind it lists its own orders */
-  const exported = useChartRows('orders') as unknown as OrderRow[]
+  const exportData = useChartExport()
+  const orderSession = useCihOrderSession()
+  const historicalEncounters=useEncounterSession()
+  const [historicalEncounterOpen,setHistoricalEncounterOpen]=useState(false)
   const patient = usePatient()
+  const sourcePhaseI175=phaseI175OrderKind(patient.chart);const [phaseI175Paper,setPhaseI175Paper]=useState('');
+  const phaseIILetter=isPhaseIICompositions(patient.chart);const sopReferral=nhvcSopReferralDrafts.use()[patient.chart]
+  const [cleanupOrder,setCleanupOrder]=useState<MoisRecord|null>(null)
+  phaseIICleanupFollowups.use();useScreenReport(phaseIICleanupFollowupOutcomes(patient))
+  useScreenReport(phaseIIOrderOutcomes(patient.chart))
+  const nhvcGuide=nhvcGuideProfiles.use()[patient.chart]
+  const [nhvcRequired,setNhvcRequired]=useState(false)
+  const rcdCoordinator=cihRcdSource.use()[patient.chart]?.role==='coordinator'
+  const programme=cihProgrammeProfiles.use()[patient.chart]
+  const communication=sourceCommunication||rcdCoordinator||!!programme
   const session = useChartSession(patient.chart)
   const [tab, setTab] = useState<Tab>('Report')
   const [cur, setCur] = useState(0)
   /* New Record (303588): a row at the top dated today, Ordered By the Desktop
      Provider, and an Order Type to pick — held until Save or Undo */
-  const [draft, setDraft] = useState<OrderRow | null>(null)
+  const mhsu266Pending=mhsu266.use().referralEncounter
+  const [draft, setDraft] = useState<OrderRow | null>(()=>sourceReferralEncounter||sopReferral?{date:MOIS_TODAY,type:'CONSULTATION',by:DESKTOP_PROVIDER,to:'',for:'',st:'IN PROCESS',links:'-',attach:'-'}:null)
   const openWindow = useOpenWindow()
 
+  const savedRecords = cihOrders(exportData, patient.chart, orderSession)
+  const exported = rowsFromExport('orders', savedRecords, exportData) as unknown as OrderRow[]
+  const [patch, setPatch] = useState<MoisRecord>(()=>sopReferral?{id_chart:patient.chart,id_encounter:sopReferral,cih_source_page:'108496806'}:sourceReferralEncounter?{id_chart:patient.chart,id_encounter:sourceReferralEncounter,cih_source_page:isCheat265Referral(patient.chart)?'186024165':isBilling252(patient.chart)?'239404745':'32279596'}:{})
+  const [lookup, setLookup] = useState<'by' | 'to' | 'for' | 'assign' | null>(null)
+  const [assignmentTarget,setAssignmentTarget]=useState('')
+  const [colonStatus,setColonStatus]=useState(false);const [colonRequired,setColonRequired]=useState(false);const [wellnessStatus,setWellnessStatus]=useState(false);const [sopStatus,setSopStatus]=useState(false);useScreenReport(nhvcSopOutcomes(patient.chart))
+  const [deathStatus,setDeathStatus]=useState<{code:string;label:string}|null>(null)
+  useScreenReport(censusClosureOutcomes(patient.chart))
+  const workflowChildren = useCihOrderWorkflowChildren()
+  const [officeNotesDraft, setOfficeNotesDraft] = useState<CihOrderOfficeNote[] | null>(null)
+  const [officeNoteOpen, setOfficeNoteOpen] = useState(false)
+  const [descriptionEdit, setDescriptionEdit] = useState<string | null>(null)
+  useEffect(()=>{if(isMhsu266(patient.chart)&&mhsu266Pending){setDraft({date:MOIS_TODAY,type:'CONSULTATION',by:DESKTOP_PROVIDER,to:'',for:'',st:'IN PROCESS',links:'-',attach:'-'});setPatch({id_chart:patient.chart,id_encounter:mhsu266Pending,cih_source_page:'20986916'});setCur(0)}},[patient.chart,mhsu266Pending])
+  const [descriptionConfirm, setDescriptionConfirm] = useState(false)
+  useScreenReport(descriptionConfirm ? { dialog: 'cih-order-description-confirm' } : {})
   const exportedOrders = draft ? [draft, ...exported] : exported
   const offset = draft ? 1 : 0
 
-  const records = useNodeRecords('orders')
+  const records = savedRecords
   const chartData = useChartExport()
   /* the current order, by the id its row is anchored on, so a lesson can
      grade "that order is the one you are on" (host.screen.row) */
   const currentOrderId = draft && cur === 0 ? null : records[cur - offset]?.id_order
-  useScreenReport({ draft: !!draft, row: draft && cur === 0 ? 'order-new' : currentOrderId ? `order-${currentOrderId}` : null })
+  useScreenReport(leadershipOrderSelectionSnapshot(patient.chart,currentOrderId??''))
+  const baseRecord = records[cur - offset]
+  const savedCurrent = (orderSession.records[patient.chart] ?? []).find(x => x.id_order === currentOrderId)
+  const original = exportData?.order.find(x => x.id_order === currentOrderId)
+  const savedWorkflowChildren = currentOrderId ? workflowChildren[patient.chart]?.[currentOrderId] : undefined
+  const displayedOfficeNotes = officeNotesDraft ?? savedWorkflowChildren?.notes ?? []
+  const [tbAttachments,setTbAttachments]=useState(false),[tbRequired,setTbRequired]=useState(false)
+  cihTbPapers.use()
+  useScreenReport(cihClinicalSourceOrderOutcomes(patient.chart))
+  useScreenReport({...root40CcmComplementOutcomes(patient.chart),...root40CcmOutcomes(patient.chart),...nhvcAssessmentOrderOutcomes(patient.chart)})
+  useScreenReport(sourceProfile==='tb'?{...cihTbPaperOutcomes(patient.chart,currentOrderId??undefined),cihTbOrderRequired:tbRequired}:{})
+  useScreenReport(sourceProfile==='medication'?cihBpmhOrderSnapshot(savedCurrent):{})
+  useScreenReport(cihRcdSourceOutcomes(patient.chart,historicalEncounters.session))
+  useScreenReport(cihProgrammeSnapshot(patient.chart,historicalEncounters.session,cihOrderWorkflowChildren(patient.chart,currentOrderId??'').notes))
+  useScreenReport(sourceProfile === 'workflow' ? cihOrderWorkflowOutcomes(patient.chart, savedCurrent) : {})
+  useScreenReport({ draft: !!draft || Object.keys(patch).length > 0 || officeNotesDraft !== null, row: draft && cur === 0 ? 'order-new' : currentOrderId ? `order-${currentOrderId}` : null, orderSaves: orderSession.saves, orderToSaved: !!savedCurrent?.str_performed_by && savedCurrent.str_performed_by !== original?.str_performed_by, orderForSaved: !!savedCurrent?.str_code && savedCurrent.str_code !== original?.str_code, orderNoteSaved: !!savedCurrent?.str_note, orderTypeSaved: savedCurrent?.str_order_type ?? '',cihHistoricalOrderEncounterLinked:!!savedCurrent?.id_encounter&&historicalEncounters.session.saved.some(e=>e.id===savedCurrent.id_encounter),cihHistoricalOrderInternal:savedCurrent?.cih_referral_source==='INTERNAL',cihHistoricalOrderExternal:savedCurrent?.cih_referral_source==='EXTERNAL',cihFallsSirenOrderSaved:sourceProfile==='falls'&&savedCurrent?.str_order_type==='CONSULTATION'&&savedCurrent?.str_code==='PC18'&&savedCurrent?.str_order_by==='SELF'&&savedCurrent?.str_performed_by==='NORTHERN HEALTH VIRTUAL CLINIC 1 NHA'&&savedCurrent?.str_assignedto==='NORTHERN HEALTH VIRTUAL CLINIC 1 NHA'&&savedCurrent?.str_status==='ROUTINE'&&!!savedCurrent?.str_note?.includes('SIREN - FALLS'),cihCchOrderSaved:sourceProfile==='cch'&&savedCurrent?.str_order_type==='CONSULTATION'&&savedCurrent?.str_code==='MHSU94'&&savedCurrent?.str_order_by==='TRAINING CLINICIAN'&&savedCurrent?.str_performed_by==='TRAINING CCH TEAM'&&savedCurrent?.str_assignedto==='TRAINING CCH TEAM',cihPublicHealthOrderSaved:sourceProfile==='publichealth'&&savedCurrent?.str_code==='PH01'&&['CD COORDINATOR 1 NH','PH PRINCE GEORGE'].includes(savedCurrent?.str_performed_by??''),cihPublicHealthOrderAssigned:sourceProfile==='publichealth'&&savedCurrent?.str_assignedto==='CD COORDINATOR 1 NH',cihPublicHealthOrderAcknowledgeRequested:sourceProfile==='publichealth'&&savedCurrent?.cih_publichealth_ack==='Y' })
+  const edit = (key: string, value: string) => {
+    setPatch(x => ({ ...x, [key]: value }))
+    if (draft) setDraft(x => x ? { ...x, ...(key === 'str_order_by' ? { by: value } : key === 'str_performed_by' ? { to: value } : key === 'str_description' ? { for: value } : {}) } : x)
+  }
+  const sourcePhaseI175B12Order=!!phaseI175B12SourceOrder(patient.chart,baseRecord?.id_order??'')&&!draft&&!Object.keys(patch).length&&officeNotesDraft===null&&descriptionEdit===null
+  const sourceOrderOptions = useRecordOptionList({ node:'orders', record:baseRecord, commands:[], setCur, sourceOrderTaskOnly:(sourceProfile==='workflow'||rcdCoordinator||sourceCommunication) && !draft && !Object.keys(patch).length && officeNotesDraft===null && descriptionEdit===null && !!baseRecord?.id_order })
+  const save = () => {
+    if (!draft && !Object.keys(patch).length && officeNotesDraft === null) return
+    const record: MoisRecord = { ...(baseRecord ?? {}), ...(draft ? { id_order: `cih-order-${orderSession.saves + 1}`, dtm_ord_date: draft.date.replace(/\./g, '/'), str_order_type: draft.type, str_order_by: draft.by, str_performed_by: draft.to, str_description: draft.for, str_status: draft.st } : {}), ...patch }
+    Object.assign(record,phaseI175OrderMetadata(patient.chart,record,!!draft))
+    Object.assign(record,witset251IntakeMetadata(patient.chart),hfc251SnapshotOrderMetadata(patient.chart),cheat265ReferralMetadata(patient.chart),colon251ComplementMetadata(patient.chart,record),nhvc119Metadata(patient.chart,record),cheat265FinalMetadata(patient.chart),cheat265ResidualMetadata(patient.chart))
+    Object.assign(record,nhvsuc132Metadata(patient.chart,record,historicalEncounters.activeEncounter??undefined));if(!validNhvsuc132Order(patient.chart,record)){setNhvcRequired(true);return}
+    Object.assign(record,admin110Metadata(patient.chart))
+    Object.assign(record,overview615Metadata(patient.chart,record,historicalEncounters.activeEncounter??undefined));if(!validOverview615Order(patient.chart,record)){setNhvcRequired(true);return}
+    if(isCheat265Referral(patient.chart)&&!validCheat265ReferralOrder(patient.chart,record)){setNhvcRequired(true);return}
+    if(isSus251OrderPaper(patient.chart))Object.assign(record,{id_chart:patient.chart,id_encounter:baseRecord?.id_encounter??historicalEncounters.activeEncounter??(historicalEncounters.session.saved.some(enc=>enc.id==='500001')?'500001':undefined),cih_source_page:'236028273'})
+    if(patient.chart==='900239')Object.assign(record,{id_chart:patient.chart,id_encounter:baseRecord?.id_encounter??historicalEncounters.activeEncounter??undefined,cih_source_page:'44275457'})
+    if(sourceReferralEncounter&&isBilling252(patient.chart))Object.assign(record,{id_chart:patient.chart,id_encounter:sourceReferralEncounter,cih_source_page:'239404745'});
+    if(sourceReferralEncounter&&patient.chart==='900240')Object.assign(record,{id_chart:patient.chart,id_encounter:sourceReferralEncounter,cih_source_page:'32279596'})
+    if(isCprpSource(patient.chart))Object.assign(record,cprpOrderMetadata(patient.chart,record))
+    if(isKidneyInternalSource(patient.chart))Object.assign(record,kidneyInternalMetadata(patient.chart,record))
+    if(isWellnessSource(patient.chart))Object.assign(record,wellnessSourceOrderMetadata(patient.chart,record));if(isNhvcSopSource(patient.chart))Object.assign(record,nhvcSopOrderMetadata(patient.chart,{...record,id_encounter:baseRecord?.id_encounter??historicalEncounters.activeEncounter??undefined}))
+    if(nhvcAssessmentCase(patient.chart))Object.assign(record,bindNhvcAssessmentOrder(patient.chart,record,historicalEncounters.activeEncounter??undefined))
+    if(programme){if(record.cih_programme_provided_lab!=='Y')record.cih_programme_profile='Y';if(!validCihProgrammeOrder(patient.chart,record)){setNhvcRequired(true);return}setNhvcRequired(false)}
+    if(patient.chart==='900197'&&!nhvcGuide){record.id_chart=patient.chart;record.id_encounter=baseRecord?.id_encounter??historicalEncounters.activeEncounter??undefined;if(!validNhvcBpmhOrder(patient.chart,record)){setNhvcRequired(true);return}setNhvcRequired(false)}
+    if(isPostpartumOrigin(patient.chart))record.cih_primary_source='119538109'
+    if(nhvcGuide){if(nhvcGuide.kind==='clinical'){record.id_chart=patient.chart;record.id_encounter=baseRecord?.id_encounter??historicalEncounters.activeEncounter??undefined}if(!validNhvcGuideOrder(patient.chart,record)){setNhvcRequired(true);return}setNhvcRequired(false)}
+    if(phaseIILetter){record.id_chart=patient.chart;record.cih_source_page='17538410';record.cih_source_edition='2016 script/PPT';if(record.str_order_type==='CONSULTATION'&&!record.str_source)record.str_source='INT'}
+    if(sourceProfile==='tb'&&(!record.dtm_ord_date||!record.str_order_by||!['PLAIN X-RAY OF CHEST','STANDARD CHEST X-RAY','TB SPUTUM X3'].includes(record.cih_tb_term??'')||record.str_order_type!==(record.cih_tb_term==='TB SPUTUM X3'?'LAB':'IMAGE'))){setTbRequired(true);return}
+    if(isMhsu266(patient.chart)){Object.assign(record,mhsu266OrderMetadata(patient.chart,record,historicalEncounters.activeEncounter));if(!validMhsu266Order(patient.chart,record)){setNhvcRequired(true);return}setNhvcRequired(false)}
+    if(isMaternity257(patient.chart)){Object.assign(record,maternity257OrderMetadata(patient.chart,record));if(!validMaternity257Order(patient.chart,record)){setNhvcRequired(true);return}setNhvcRequired(false)}
+    if(patient.chart==='900256'&&isMaternity257Lab(patient.chart)&&record.id_order===MATERNITY257_LAB_ORDER){if(!validMaternity257LabOrder(patient.chart,record)){setNhvcRequired(true);return}setNhvcRequired(false)}
+    if(isProgramme251Colon(patient.chart)){if(!validColon251Order(patient.chart,record)){setColonRequired(true);return}setColonRequired(false);record.id_chart=patient.chart;record.cih_source_page='186027001'}
+    setTbRequired(false)
+    if(isCensusDeceased(patient.chart)&&(!['CA','CM'].includes(record.str_status??'')||record.cih_closure_reason!=='DECEASED'))return
+    if (sourceProfile === 'workflow' || communication || isCensusDeceased(patient.chart)) {
+      if(root40CcmKind(patient.chart))Object.assign(record,root40HandoffOrderMetadata(patient.chart,record))
+      if(sourceProfile==='workflow'||sourceProfile==='rnc'||sourceProfile==='covid'||sourceProfile==='postcovid')record.cih_workflow_profile = 'Y'
+      if(sourceProfile==='postcovid'){record.id_chart=patient.chart;record.cih_source_page=POSTCOVID_SOURCE}
+      if(sourceProfile==='publichealth'&&patient.chart==='900174'){record.id_chart=patient.chart;record.id_encounter=baseRecord?.id_encounter??historicalEncounters.activeEncounter??undefined;record.cih_source_page='160269568'}
+      if(sourceProfile==='publichealth'&&['900169','900170'].includes(patient.chart)){record.id_chart=patient.chart;record.id_encounter=baseRecord?.id_encounter??historicalEncounters.activeEncounter??undefined;record.cih_source_page='145883851'}
+      if(sourceProfile==='rnc'||sourceProfile==='covid'){record.id_chart=patient.chart;record.id_encounter=baseRecord?.id_encounter??historicalEncounters.activeEncounter??undefined;record.cih_source_page=sourceProfile==='rnc'?'156795490':'70471875'}
+      saveCihOrderWorkflowChildren(patient.chart, record, baseRecord, officeNotesDraft ?? cihOrderWorkflowChildren(patient.chart, record.id_order ?? '').notes)
+    }
+    saveCihOrder(patient.chart, record);recordAdmin110Save(patient.chart,record);recordNhvsuc132NativeSave(patient.chart,record);recordOverview615NativeSave(patient.chart,record);if(isNhvc119(patient.chart)&&retainNhvc119Order(patient.chart,record)&&draft)openWindow('cih-nhvc119-template');if(isCheat265Referral(patient.chart)&&retainCheat265ReferralOrder(patient.chart,record)&&draft)openWindow('cih-cheat265-referral-template');if(isMhsu266(patient.chart)&&mhsu266.get().referralEncounter)mhsu266.set(s=>({...s,referralEncounter:''}));if(sourceReferralEncounter&&isBilling252(patient.chart))billing252.set(state=>({...state,referralEncounter:''}));if(sopReferral)nhvcSopReferralDrafts.set(s=>Object.fromEntries(Object.entries(s).filter(([chart])=>chart!==patient.chart)));if(sourceReferralEncounter&&patient.chart==='900240')sourceBehaviour.set(state=>({...state,referralEncounter:''}));recordNhvcBpmhNativeSave(patient.chart,record);recordNhvcGuideSave(patient.chart,record); setOfficeNotesDraft(null); setDescriptionEdit(null); setDraft(null);setPatch({});setCur(0)
+  }
   /* Standard Mode's Create Referral Note and Respond act on this order
      (data/letterFlow.ts currentOrderId, screens/LetterResponseWindows.tsx) */
   useEffect(() => { setCurrentOrder(currentOrderId ?? null) }, [currentOrderId])
   const respond = useRespondToOrder()
   const responseLinks = useResponseLinks(currentOrderId ?? undefined)
-  const r = records[cur - offset]
+  const r = baseRecord ? { ...baseRecord, ...patch } : undefined
   /* a letter distributed from this order this session (screens/LetterWindows.tsx) */
   const sent = [
     ...session.distributions,
     /* the training overlay's already-sent letter (data/letterDocs.ts) */
     ...SEED_DISTRIBUTIONS.filter((d) => d.chart === patient.chart),
   ].filter((d) => d.orderId && d.orderId === r?.id_order)
-  const order: OrderRow | undefined = draft && cur === 0 ? { ...draft, detail: { orderedBy: DESKTOP_PROVIDER, status: 'IP', priority: 'ROUTINE' } }
-    : exportedOrders?.[cur] ? { ...exportedOrders[cur], linkRows: [...(exportedOrders[cur].linkRows ?? []), ...responseLinks], distribution: sent.map((d) => ({
+  useScreenReport(oatSourceOutcomes(patient.chart))
+  const order: OrderRow | undefined = draft && cur === 0 ? { ...draft, detail: { orderedBy: draft.by, referredTo: draft.to, referralNote: patch.str_note ?? '', status: patch.str_status??'IP',source:patch.str_source??'', priority: sourceProfile?(patch.str_priority_code??''): 'ROUTINE',assignedTo:patch.str_assignedto??'',referralSource:patch.cih_referral_source??'',bookedDate:patch.cih_workflow_booked_date??'',bookedTime:patch.cih_workflow_booked_time??'',finishedOn:patch.dtm_finish_date?.replaceAll('/','.'),finishedTime:patch.dtm_finish_time??'' } }
+    : exportedOrders?.[cur] ? { ...exportedOrders[cur], by: r?.str_order_by ?? exportedOrders[cur].by, to: r?.str_performed_by ?? exportedOrders[cur].to, for: r?.str_description ?? exportedOrders[cur].for, linkRows: [...(exportedOrders[cur].linkRows ?? []), ...responseLinks], distribution: sent.map((d) => ({
       sentAt: d.date, document: d.title, by: SESSION_USER,
       recipients: d.rows.map((x) => ({ method: x.method, type: x.type, name: x.name, location: '', status: x.status })),
     })), detail: {
     attending: r?.str_attending, orderedBy: r?.str_order_by, responsibleOrg: r?.str_responsible_org,
     referredTo: r?.str_performed_by, copiesTo: r?.str_copy_to, facility: r?.str_facility,
     facilityRef: r?.str_filler_ref_no, facilityLoc: r?.str_facility_loc,
-    referralNote: r?.str_note, assignedTo: r?.str_assignedto, priority: r?.str_priority_code,
+    referralNote: r?.str_note, referralSource:r?.cih_referral_source, assignedTo: r?.str_assignedto, priority: r?.str_priority_code,
     status: r?.str_status, finishedOn: r?.dtm_finish_date?.replace(/\//g, '.'),
     /* Finished is a date and a time (303526 "the date and time of its
        completion"): dtm_finish_date + dtm_finish_time */
     finishedTime: finishTime(r),
+    bookedDate: r?.cih_workflow_booked_date, bookedTime: r?.cih_workflow_booked_time,
     /* ids and flags no captured control prints (charts/orders.ts) */
     record: r ? orderRecordModel(r, chartData) : undefined,
     /* The footer, as evidence/MATRIX-R1060-attending (DEV) and
@@ -142,6 +327,13 @@ export function OrderView({ onAttachment }: { onAttachment: () => void }) {
     created: r ? [r.stp_date_create?.replace(/\//g, '.').replace(/(\d\d:\d\d):\d\d$/, '$1'), r.stp_user_create].filter(Boolean).join('  ') : undefined,
     encounter: r ? (r.id_encounter && r.id_encounter !== '0' ? r.id_encounter : 'EMPTY') : undefined,
   } } : undefined
+  if (order && (sourceProfile === 'workflow'||communication||isCensusDeceased(patient.chart))) {
+    order.notes = displayedOfficeNotes
+    order.history = savedWorkflowChildren?.history ?? []
+    order.st = r?.str_status ?? patch.str_status ?? draft?.st ?? 'IN PROCESS'
+  }
+  const rcdLinkedEncounter=rcdCoordinator?historicalEncounters.session.saved.find(e=>e.id===r?.id_encounter):undefined
+  if(order&&rcdLinkedEncounter)order.linkRows=[...(order.linkRows??[]).filter(x=>x.section!=='ENCOUNTER'),{section:'ENCOUNTER',date:rcdLinkedEncounter.date,desc:'ENC# '+rcdLinkedEncounter.id}]
   /* MOIS counts the children of the current order in the tab captions, and
      a distribution counts its recipients rather than its events. */
   const counts = useMemo(() => ({
@@ -152,6 +344,19 @@ export function OrderView({ onAttachment }: { onAttachment: () => void }) {
     History: order?.history?.length ?? 0,
   }), [order])
 
+  const confirmDescriptionEdit = (previous:string) => {
+    if(descriptionEdit===null || descriptionEdit===previous)return
+    const existingCode=r?.str_code??patch.str_code??''
+    // Capture116622229 documents terminal# suppression. It does not show
+    // whether the vendor strips the marker, so the supplied term is retained
+    // literally and only the proven prompt/code behavior is modelled.
+    if(!existingCode || descriptionEdit.endsWith('#')) {
+      edit('str_description',descriptionEdit);edit('cih_workflow_description_modified','Y')
+      if(existingCode && descriptionEdit.endsWith('#'))edit('cih_workflow_description_prompt_suppressed','Y')
+      setDescriptionEdit(null);setDescriptionConfirm(false);return
+    }
+    setDescriptionConfirm(true)
+  }
   const captions = TABS.map((t) => (counts[t] === null ? t : `${t} (${counts[t]})`))
   const caption = counts[tab] === null ? tab : `${tab} (${counts[tab]})`
 
@@ -173,8 +378,11 @@ export function OrderView({ onAttachment }: { onAttachment: () => void }) {
               label: 'New Record',
               exactWidth: 76,
               onClick: () => {
-                setDraft({ date: MOIS_TODAY, type: '', by: DESKTOP_PROVIDER, to: '', for: '', st: 'IP', links: '-', attach: '-' })
+                setDraft({ date: MOIS_TODAY, type: '', by: DESKTOP_PROVIDER, to: '', for: '', st: sourceProfile === 'workflow' ? 'IN PROCESS' : 'IP', links: '-', attach: '-' })
                 setCur(0)
+                setPatch({})
+                setOfficeNotesDraft(null)
+                setDescriptionEdit(null)
                 setTab('Report')
               },
             },
@@ -187,23 +395,20 @@ export function OrderView({ onAttachment }: { onAttachment: () => void }) {
               onClick: () => openWindow('quick-entry-chart', {
                 group: 'Order',
                 onApply: ({ template, values }: QuickEntryApplied) => {
-                  setDraft({
-                    date: values.orderDate || MOIS_TODAY, type: template.order?.type ?? '', by: values.orderBy || DESKTOP_PROVIDER,
-                    to: values.orderTo ?? '', for: template.order?.orderFor ?? '', st: 'IP', links: '-',
-                    attach: template.order?.attachment ? '1' : '-',
-                  })
+                  saveCihOrder(patient.chart, { id_order: `cih-order-${orderSession.saves + 1}`, dtm_ord_date: (values.orderDate || MOIS_TODAY).replace(/\./g,'/'), str_order_type: template.order?.type ?? '', str_order_by: values.orderBy || DESKTOP_PROVIDER, str_performed_by: values.orderTo ?? '', str_description: template.order?.orderFor ?? '', str_note: values.note ?? '', str_copy_to: [values.copyTo1,values.copyTo2].filter(Boolean).join('; '), str_attending: values.attending ?? '', str_status: 'IP' })
+                  setDraft(null);setPatch({})
                   setCur(0)
                   setTab('Report')
                 },
               }),
             },
-            { label: 'Delete Record', exactWidth: 76 },
+            { label: 'Delete Record', exactWidth: 76,...(phaseIILetter?{disabled:!!draft||Object.keys(patch).length>0||!canDeletePhaseIIHousingOrder(patient.chart,savedCurrent),onClick:()=>savedCurrent&&setCleanupOrder(structuredClone(savedCurrent))}:{}) },
             /* MOIS draws Save and Undo in full black here, not greyed — both
                captures of this window show them enabled at rest. */
-            { label: 'Save', exactWidth: 66, onClick: () => setDraft(null) },
-            { label: 'Undo', exactWidth: 66, onClick: () => { setDraft(null); setCur(0) } },
+            { label: 'Save', exactWidth: 66, onClick: save },
+            { label: 'Undo', exactWidth: 66, onClick: () => { setDraft(null); setPatch({}); setOfficeNotesDraft(null); setDescriptionEdit(null); setCur(0) } },
             { label: 'Refresh', exactWidth: 66 },
-            { label: 'Mark for Review', exactWidth: 88 }, { label: 'Attachment', exactWidth: 76, onClick: onAttachment },
+            { label: 'Mark for Review', exactWidth: 88 }, { label: 'Attachment', exactWidth: 76, onClick:sourcePhaseI175?()=>{if(!draft&&!Object.keys(patch).length&&officeNotesDraft===null&&currentOrderId&&phaseI175SavedOrder(patient.chart,currentOrderId))setPhaseI175Paper(currentOrderId)}:isAdmin110(patient.chart)?sourceOrderOptions.openAttachments:isHarbourOrder(patient.chart)?()=>openWindow('cih-harbour-referral-attachments'):isCheat265PgScan(patient.chart)||isCheat265Redirect(patient.chart)||isCheat265Gat(patient.chart)||isCprpSource(patient.chart)||isKidneyInternalSource(patient.chart)||isSus251OrderPaper(patient.chart)?sourceOrderOptions.openAttachments:isPostCovidSource(patient.chart)&&currentOrderId===POSTCOVID_ORDER?()=>openWindow('cih-postcovid-referral',{order:currentOrderId}):isMaternity257Lab(patient.chart,currentOrderId??'')?()=>openWindow('cih-maternity257-lab-attachments'):programme?.kind==='ngc'&&programme.scenario==='lab-cc'&&currentOrderId===PROGRAMME_NGC_LAB_ORDER?()=>openWindow('cih-programme-lab-attachments'):rcdCoordinator&&baseRecord?()=>{const target=documentAttachmentKey(patient.chart,baseRecord,'orders');historicalEncounters.update(s=>({...s,attachTarget:target}));openWindow(baseRecord.str_link?'cih-rcd-order-attachments':'add-attachment',{order:baseRecord.id_order,target})}:sourceProfile==='tb'?()=>setTbAttachments(true): ['900149','900167','900168','900218'].includes(patient.chart)?()=>openWindow('attached-letters',{orderId:currentOrderId??''}):onAttachment },
             { label: 'Print', exactWidth: 60 }, { label: 'Paste Provider Addr.', exactWidth: 107 },
             /* 2961349 `ad5aba34…`: answer the Information Request on this row */
             { label: 'Respond', exactWidth: 63, onClick: () => respond(currentOrderId ?? undefined, openWindow) },
@@ -232,9 +437,9 @@ export function OrderView({ onAttachment }: { onAttachment: () => void }) {
           group boxes and the Source / Created footer, as DEV shows them. At
           207 the tab page started 87px lower than DEV's and Order
           Management's Finished row and the footer fell off the bottom. */}
-      <PBFixed style={{ padding: '0 3px', height: 178, display: 'flex' }}>
+      <div className="pb-fixed" style={{ padding: '0 3px', height: 178, display: 'flex', position:'relative' }} onContextMenu={sourcePhaseI175B12Order||sourceProfile==='workflow'||rcdCoordinator||sourceCommunication?sourceOrderOptions.onContextMenu:undefined}>
         <PBDataWindow
-          columns={columns.map((c) => (c.key === 'type'
+columns={(isCprpSource(patient.chart)||isKidneyInternalSource(patient.chart)?[...columns.slice(0,2),{key:'source',header:'Source',width:54,render:(_row:OrderRow,i:number)=>i===cur?<PBSelect options={['','EXT','INT']} value={patch.str_source??baseRecord?.str_source??''} onChange={event=>edit('str_source',event.target.value)} data-tutorial-id={isKidneyInternalSource(patient.chart)?'host.mois.field.kidney-internal-source':'host.mois.field.cprp-order-source'}/>:records[i-offset]?.str_source},...columns.slice(2)]:columns).map((c) => (isKidneyInternalSource(patient.chart)&&['date','by','to'].includes(c.key)?{...c,render:(row:OrderRow,i:number)=>i===cur?<CihKidneyInternalOrderCell field={c.key as 'date'|'by'|'to'} value={c.key==='date'?(patch.dtm_ord_date??baseRecord?.dtm_ord_date??draft?.date??'').replaceAll('/','.'):c.key==='by'?(patch.str_order_by??row.by):(patch.str_performed_by??row.to)} onChange={value=>{edit(c.key==='date'?'dtm_ord_date':c.key==='by'?'str_order_by':'str_performed_by',c.key==='date'?value.replaceAll('.','/'):value);if(c.key==='to')edit('cih_kidney_ren10','N')}} onExpanded={()=>edit('cih_kidney_ren10','Y')}/>:c.key==='date'?row.date:c.key==='by'?row.by:row.to}:isCprpSource(patient.chart)&&c.key==='date'?{...c,render:(row:OrderRow,i:number)=>i===cur?<PBInput w='100%' value={(patch.dtm_ord_date??baseRecord?.dtm_ord_date??draft?.date??'').replaceAll('/','.')} onChange={event=>edit('dtm_ord_date',event.target.value.replaceAll('.','/'))} data-tutorial-id='host.mois.field.cprp-order-date'/>:row.date}:isCprpSource(patient.chart)&&c.key==='to'?{...c,render:(row:OrderRow,i:number)=>i===cur?<PBInput w='100%' value={patch.str_performed_by??row.to} onChange={event=>{edit('str_performed_by',event.target.value);edit('cih_cprp_to_selected','N')}} onKeyDown={event=>{if(['Tab','Enter'].includes(event.key)&&(patch.str_performed_by??row.to)==='`CPRP3'){if(event.key==='Enter')event.preventDefault();edit('str_performed_by',CPRP_PROVIDER);edit('cih_cprp_to_selected','Y')}}} data-tutorial-id='host.mois.field.cprp-order-to'/>:row.to}:(isCprpSource(patient.chart)||isKidneyInternalSource(patient.chart))&&c.key==='attach'?{...c,render:(_row:OrderRow,i:number)=>{const record=records[i-offset];const binding=record?documentAttachmentBinding(patient.chart,record,undefined,'orders'):undefined;return binding?.file?String(1+binding.otherAttachments):'-'}}:sourcePhaseI175&&c.key==='attach'?{...c,render:(_row:OrderRow,i:number)=>{const record=records[i-offset],saved=record&&phaseI175SavedOrder(patient.chart,record.id_order??'');return <span data-tutorial-id={i===cur?'host.mois.cell.phasei175-order-attachment':undefined} style={{display:'block',minHeight:18}} onDoubleClick={()=>{if(i===cur&&saved&&!draft&&!Object.keys(patch).length&&officeNotesDraft===null)setPhaseI175Paper(saved.id_order!)}}>{saved&&phaseI175OrderPaper(patient.chart,saved.id_order??'')?'1':'-'}</span>}}:isPostCovidSource(patient.chart)&&c.key==='attach'?{...c,render:(_row:OrderRow,i:number)=><span data-tutorial-id={i===cur?'host.mois.cell.postcovid-order-attachment':undefined} style={{display:'block'}} onDoubleClick={()=>{const record=records[i-offset];if(record?.id_order===POSTCOVID_ORDER&&record.str_link)openWindow('cih-postcovid-referral',{order:record.id_order})}}>{records[i-offset]?.str_link?'1':'-'}</span>}:(sourceProfile==='rnc'||sourceProfile==='covid'||phaseIILetter||!!sourcePhaseI175)&&((phaseIILetter||sourcePhaseI175)?['by','for','to']:['by','for']).includes(c.key)?{...c,render:(row:OrderRow,i:number)=>i===cur?<PBInput w='100%' value={c.key==='by'?(patch.str_order_by??row.by):c.key==='to'?(patch.str_performed_by??row.to):(patch.str_description??row.for)} data-tutorial-id={'host.mois.field.cih-clinical-order-'+c.key} onChange={event=>edit(c.key==='by'?'str_order_by':c.key==='to'?'str_performed_by':'str_description',event.target.value)} onKeyDown={event=>{if(phaseIILetter&&c.key==='by'&&event.key==='F4'){event.preventDefault();setLookup('by')}}}/>:(c.key==='by'?row.by:row.for)}:sourceProfile === 'workflow' && c.key === 'for' ? { ...c, render: (row: OrderRow, i: number) => i === cur ? <PBInput w="100%" value={descriptionEdit ?? row.for} data-tutorial-id="host.mois.field.cih-workflow-order-description" onChange={event=>setDescriptionEdit(event.target.value)} onKeyDown={event=>{if(isCprpSource(patient.chart)&&['Tab','Enter'].includes(event.key)&&descriptionEdit==='`CPRP1'){if(event.key==='Enter')event.preventDefault();edit('str_description',CPRP_DESCRIPTION);setDescriptionEdit(null);return}if(event.key==='Enter'){event.preventDefault();confirmDescriptionEdit(row.for)}}} onBlur={()=>confirmDescriptionEdit(row.for)} /> : row.for } : ['d1','d2','d3'].includes(c.key) ? { ...c, dots: false, render: (_row: OrderRow, i: number) => <PBButton bare size="sm" command={i === cur ? `cih-order-${c.key === 'd1' ? 'by' : c.key === 'd2' ? 'to' : 'for'}-lookup` : undefined} style={{ width: '100%', padding: 0, ...(sourceProfile==='workflow' && c.key==='d3' && r?.cih_workflow_description_modified==='Y' && r?.str_code ? { color:'#0000ff' } : {}) }} onClick={() => setLookup(c.key === 'd1' ? 'by' : c.key === 'd2' ? 'to' : 'for')}>...</PBButton> } : c.key === 'type'
             ? {
               ...c,
               render: (row: OrderRow, i: number) => (draft && i === 0
@@ -246,7 +451,7 @@ export function OrderView({ onAttachment }: { onAttachment: () => void }) {
                     tutorialId="host.mois.field.order-type"
                     columns={[{ key: 'type', header: 'Type', width: 100 }, { key: 'description', header: 'Description' }]}
                     rows={ORDER_TYPES}
-                    onSelect={(pick) => setDraft((d) => (d ? { ...d, type: pick.type } : d))}
+                    onSelect={(pick) => {setDraft((d) => (d ? { ...d, type: pick.type } : d));if(phaseIILetter&&pick.type==='CONSULTATION')setPatch(p=>({...p,str_source:'INT'}))}}
                   />
                 )
                 : row.type),
@@ -254,30 +459,54 @@ export function OrderView({ onAttachment }: { onAttachment: () => void }) {
             : c))}
           rows={exportedOrders}
           current={cur}
-          onCurrentChange={setCur}
+          onCurrentChange={i => { if (i !== cur) { setCur(i); setPatch({}); setOfficeNotesDraft(null); setDescriptionEdit(null) } }}
           /* by order id, so a lesson can put the cursor on the one it means */
           rowTutorialId={(_, i) => (draft && i === 0 ? 'host.mois.row.order-new'
             : records[i - offset]?.id_order ? `host.mois.row.order-${records[i - offset]!.id_order}` : undefined)}
         />
-      </PBFixed>
+        {(sourcePhaseI175B12Order||sourceProfile==='workflow'||rcdCoordinator||sourceCommunication) && sourceOrderOptions.menu}
+      </div>
 
       <PBFixed style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', padding: '4px 3px 3px' }}>
         <PBTabs
           /* a new row shifts every row down one, so the pages re-read */
           key={`${cur}:${draft ? 'new' : ''}`}
           tabs={captions}
+          tutorialSlugs={sourceProfile==='workflow'||communication?Object.fromEntries(captions.map((caption,index)=>[caption,TABS[index]!.toLowerCase().replaceAll(' ','-')])):undefined}
           active={caption}
           onChange={(next) => setTab(TABS.find((t) => next.startsWith(t)) ?? 'Report')}
           compact
           face
         >
-          {tab === 'Report' && <ReportPage order={order} />}
+          {tab === 'Report' && <ReportPage sourcePriorityChoices={programme251PriorityChoices(patient.chart,patch.str_code??baseRecord?.str_code??'')} nurseDistribute={patch.cih_cheatsites_distribute??baseRecord?.cih_cheatsites_distribute} ngcLabCopy={isHarbourOrder(patient.chart)||isMaternity257Lab(patient.chart,currentOrderId??'')||programme?.kind==='ngc'&&programme.scenario==='lab-cc'&&currentOrderId===PROGRAMME_NGC_LAB_ORDER} coordinator={communication} order={order} onNote={value => edit('str_note', value)} publicHealth={!!sourceProfile} falls={sourceProfile==='falls'} workflow={sourceProfile==='workflow'} medication={sourceProfile==='medication'} onEdit={edit} onAssigned={()=>setLookup('assign')} onEncounter={patient.chart==='900149'||rcdCoordinator?()=>setHistoricalEncounterOpen(true):undefined} onWellnessComplete={isProgramme251Colon(patient.chart)?()=>setColonStatus(true):isNhvcSopSource(patient.chart)&&patient.chart==='900235'?()=>setSopStatus(true):isWellnessSource(patient.chart)?()=>setWellnessStatus(true):undefined} onDeathStatus={isCensusDeceased(patient.chart)?(code,label)=>setDeathStatus({code,label}):undefined} />}
           {tab === 'Distribution' && <DistributionPage order={order} />}
-          {tab === 'Links' && <LinksPage order={order} />}
-          {tab === 'Office Notes' && <OfficeNotesPage order={order} />}
+          {tab === 'Links' && <LinksPage order={order} sourceEncounter={rcdLinkedEncounter} />}
+          {tab === 'Office Notes' && <OfficeNotesPage order={order} onNew={sourceProfile==='workflow'||communication||isCensusDeceased(patient.chart)?()=>setOfficeNoteOpen(true):undefined} />}
           {tab === 'History' && <HistoryPage order={order} />}
         </PBTabs>
       </PBFixed>
+      {historicalEncounterOpen&&<CihHistoricalEncounterPicker rows={historicalEncounters.session.saved} onClose={()=>setHistoricalEncounterOpen(false)} onPick={id=>{edit('id_encounter',id);setHistoricalEncounterOpen(false)}}/>}
+      {cleanupOrder&&<DesktopLayer><PBMessageBox title='Delete Record' icon='question' buttons={[{label:'Yes',value:'yes',command:'phaseii-order-delete-yes'},{label:'No',value:'no',default:true,command:'phaseii-order-delete-no'}]} onClose={answer=>{if(answer==='yes')recordPhaseIIHousingOrderDeletion(patient.chart,cleanupOrder,removeCihPhaseIITrainingOrder);setCleanupOrder(null);setCur(0)}}>Delete this saved synthetic Housing and Finance training Order?</PBMessageBox></DesktopLayer>}
+      {descriptionConfirm && <DesktopLayer><PBMessageBox title="Modifying a Coded Entry" icon="warn" buttons={[{ label: 'Yes', value: 'yes', command: 'cih-workflow-description-yes' }, { label: 'No', value: 'no', command: 'cih-workflow-description-no' }, { label: 'Cancel', value: 'cancel', default:true, command: 'cih-workflow-description-cancel' }]} onClose={answer=>{if(answer!=='cancel' && descriptionEdit!==null){edit('str_description',descriptionEdit);edit('cih_workflow_description_modified','Y');if(answer==='no')edit('str_code','')}setDescriptionEdit(null);setDescriptionConfirm(false)}}><div><p>You are modifying the term associated with a coded entry.<br />Would you like to keep the existing code ({r?.str_code??patch.str_code??''})?</p><p>Click 'Yes' to keep the existing code with the new term.<br />Click 'No' to remove the code, and use this term uncoded.<br />Click 'Cancel' to undo your changes.</p><p>Hint: add a hash symbol # at the end of your text to suppress this prompt and use the new term with the existing code.</p></div></PBMessageBox></DesktopLayer>}
+      {officeNoteOpen && <CihOrderOfficeNoteDialog count={displayedOfficeNotes.length} onClose={()=>setOfficeNoteOpen(false)} onOk={note=>{setOfficeNotesDraft([note,...displayedOfficeNotes]);setOfficeNoteOpen(false)}} />}
+      {colonRequired&&<div role='alert'>Select a source-supported Order code and, for Complete, the supplied Reason for Change before Save.</div>}
+      {colonStatus&&<CihProgramme251ColonCompletion close={()=>setColonStatus(false)} commit={code=>{edit('str_status','COMPLETED');edit('cih_colon_reason_code',code);setColonStatus(false)}}/>}
+      {sopStatus&&<CihNhvcSopCompletion onClose={()=>setSopStatus(false)} onContinue={(reason,comment)=>{edit('str_status','COMPLETED');edit('cih_nhvc_sop_reason',reason);edit('cih_nhvc_sop_comment',comment);setSopStatus(false)}}/>}
+      {wellnessStatus&&<CihWellnessOrderCompletion onClose={()=>setWellnessStatus(false)} onContinue={(reason,comment)=>{edit('str_status','COMPLETED');edit('cih_wellness_reason',reason);edit('cih_wellness_comment',comment);setWellnessStatus(false)}}/>}
+      {deathStatus&&<CihDeceasedOrderHistory status={deathStatus.label} onClose={()=>setDeathStatus(null)} onConfirm={(reason,note)=>{edit('str_status',deathStatus.code);edit('cih_closure_reason',reason);edit('cih_closure_note',note);edit('cih_closure_date',MOIS_TODAY);setDeathStatus(null)}}/>}
+      {assignmentTarget&&<CihPublicHealthAssignment target={assignmentTarget} requested={sourceProfile==='cch'?(patch.cih_cch_ack??baseRecord?.cih_cch_ack)==='Y':(patch.cih_publichealth_ack??baseRecord?.cih_publichealth_ack)==='Y'} onClose={()=>setAssignmentTarget('')} onConfirm={(ack,reason,comment,time)=>{edit('str_assignedto',assignmentTarget);edit(sourceProfile==='cch'?'cih_cch_ack':'cih_publichealth_ack',ack?'Y':'N');edit('cih_publichealth_assignment_reason',reason);edit('cih_publichealth_assignment_comment',comment);edit('cih_publichealth_assignment_date',MOIS_TODAY);edit('cih_publichealth_assignment_time',time);setAssignmentTarget('')}}/>}
+      {lookup === 'for' && sourceProfile==='medication'&&<UniversalSearchDialog systems={['SNOMED-CT','NH.SERVICE']} referenceSets={[]} checkedSets={[]} more={false} page={CIH_BPMH_ORDER_CODES} onClose={()=>setLookup(null)} onPick={row=>{edit('str_code',row.code);edit('str_description',row.term);edit('cih_bpmh_code_system',row.system);setLookup(null)}}/>}
+      {lookup === 'for' && !!sourceProfile&&sourceProfile!=='medication'&&sourceProfile!=='tb'&&sourceProfile!=='rnc'&&sourceProfile!=='covid'&&sourcePhaseI175!=='lab'&&<CihServiceLookup kind="episode" orderRequest={isCheat265Residual(patient.chart)||!!datedNhvcDefinition(patient.chart)||!!exposureCase(patient.chart)||isCheat265Final(patient.chart)||isNhvc119(patient.chart)||isCheat265Referral(patient.chart)||isSus251OrderPaper(patient.chart)||isMaternity257(patient.chart)||isProgramme251Colon(patient.chart)||!!nhvcAssessmentCase(patient.chart)||!!root40CcmKind(patient.chart)} onClose={()=>setLookup(null)} onSelect={row=>{if(isMaternity257(patient.chart))edit('cih_maternity_term_selected','Y');edit('str_code',row.code);edit('str_description',row.description);edit('cih_publichealth_code_system',(isMaternity257(patient.chart)||nhvcAssessmentCase(patient.chart)||isNhvcSopSource(patient.chart))&&!row.code||!!exposureCase(patient.chart)&&row.code==='V018'?'':'NH.SERVICE');if(nhvcAssessmentCase(patient.chart))edit('cih_nhvc_order_for_selected','Y');setLookup(null)}}/>}
+      {lookup==='for'&&sourcePhaseI175==='lab'&&<CihSourceClinicalOrderLookup profile='phasei175-lab' onClose={()=>setLookup(null)} onPick={term=>{edit('str_code',term.code);edit('str_code_system',term.system);edit('str_description',term.term);setLookup(null)}}/>}
+      {phaseI175Paper&&<CihPhaseI175OrderPaper orderId={phaseI175Paper} onClose={()=>setPhaseI175Paper('')}/>}
+      {lookup==='for'&&(sourceProfile==='rnc'||sourceProfile==='covid')&&<CihSourceClinicalOrderLookup profile={sourceProfile} onClose={()=>setLookup(null)} onPick={term=>{edit('str_code',term.code);edit('str_code_system',term.system);edit('str_description',term.term);edit('cih_source_page',sourceProfile==='rnc'?'153356708':'70471875');setLookup(null)}}/>}
+      {lookup==='for'&&sourceProfile==='tb'&&<CihTbOrderLookup onClose={()=>setLookup(null)} onPick={term=>{edit('str_code','');edit('str_description',term.term);edit('cih_tb_term',term.term);edit('cih_tb_code_system',term.system);edit('cih_tb_source_attachment',term.sourceAttachment);edit('cih_tb_source',term.term==='STANDARD CHEST X-RAY'?'20973033':'212274063');setLookup(null)}}/>}
+      {nhvcRequired&&<p role="alert">{isCheat265Referral(patient.chart)?'Retain the actual saved Encounter and explicitly supplied physician, team, assignee, HCC55 request, source and incomplete neutral note. Priority remains unprovided.':'Preserve the source branch’s responsible recipient, original description/priority and actual encounter. A responsible-team Order cannot be completed.'}</p>}
+      {sourceProfile==='tb'&&tbRequired&&<div role="alert">Enter the supplied Date, ordering provider and matching source IMAGE/chest or LAB/sputum term before saving.</div>}
+      {sourceProfile==='tb'&&tbAttachments&&currentOrderId&&savedCurrent&&<CihTbAttachmentList parentKind="order" parentId={currentOrderId} kind={savedCurrent.cih_tb_term==='PLAIN X-RAY OF CHEST'?'chest':'sputum'} onClose={()=>setTbAttachments(false)}/>}
+      {lookup === 'for' && !sourceProfile&&<UniversalSearchDialog preset="consult-requests" onClose={() => setLookup(null)} onPick={row => {edit('str_code',row.code);edit('str_description',row.term);setLookup(null)}} />}
+      {(isAdmin110(patient.chart)||isCheat265PgScan(patient.chart)||isCheat265Redirect(patient.chart)||isCheat265Gat(patient.chart)||isCprpSource(patient.chart)||isKidneyInternalSource(patient.chart)||isSus251OrderPaper(patient.chart)||isHfc251Snapshot(patient.chart))&&sourceOrderOptions.windows}
+      {(lookup === 'by' || lookup === 'to' || lookup==='assign') && <CihOrderProviderLookup initialSource={phaseIILetter?(patch.str_source??baseRecord?.str_source??'INT'):undefined} sourceProfile={sourceProfile} onClose={() => setLookup(null)} onPick={name => {if(isCprpSource(patient.chart)&&(lookup==='by'||lookup==='to'))edit(lookup==='by'?'cih_cprp_by_selected':'cih_cprp_to_selected','Y');if(lookup==='assign'){if(sourceProfile==='workflow'||sourceProfile==='medication')edit('str_assignedto',name);else setAssignmentTarget(name)}else edit(lookup === 'by' ? 'str_order_by' : 'str_performed_by', name);setLookup(null)}} />}
     </div>
   )
 }
@@ -306,18 +535,27 @@ export function OrderView({ onAttachment }: { onAttachment: () => void }) {
    The Referral Note is a monospaced text column ("ORDER BY: GHATAVI, …").  */
 const REPORT_ROWS = { ['--pb-row-gap' as string]: '1px' }
 
-function ReportPage({ order }: { order?: OrderRow }) {
+function ReportPage({ sourcePriorityChoices,nurseDistribute,ngcLabCopy, coordinator, order, onNote,publicHealth,falls,workflow,medication,onEdit,onAssigned,onEncounter,onDeathStatus,onWellnessComplete }: { sourcePriorityChoices?:readonly(string|{value:string;label:string})[];nurseDistribute?:string;ngcLabCopy?:boolean;coordinator?:boolean;order?: OrderRow; onNote: (value: string) => void;publicHealth?:boolean;falls?:boolean;workflow?:boolean;medication?:boolean;onEdit:(key:string,value:string)=>void;onAssigned:()=>void;onEncounter?:()=>void;onDeathStatus?:(code:string,label:string)=>void;onWellnessComplete?:()=>void }) {
+  const patient=usePatient()
+  const nhvcGuide=nhvcGuideProfiles.use()[patient.chart]
+  const [root40HhmPrompt,setRoot40HhmPrompt]=useState(false)
+  const root40Host=usePBInstrumentation()
+  const [copyLookup,setCopyLookup]=useState(false)
+  const [responsibleLookup,setResponsibleLookup]=useState(false)
   const d: OrderDetail = order?.detail ?? {}
   return (
     /* the page scrolls rather than letting the boxes run under the footer
        when the tab is shorter than the window it was painted in */
     <div className="pb-order-report" style={{ overflowY: 'auto' }}>
+      {root40HhmPrompt&&<CihFocusAreasPrompt sourceTemplate={{name:ROOT40_HHM_TEMPLATE,text:ROOT40_HHM_TEMPLATE_DRAFT}} onClose={()=>setRoot40HhmPrompt(false)} onSelect={text=>{onNote(text);setRoot40HhmPrompt(false)}}/>}
+      {(['900212','900239'].includes(patient.chart)||!!exposureCase(patient.chart)||!!datedNhvcDefinition(patient.chart)||isCheat265Gat(patient.chart))&&responsibleLookup&&<CihOrderProviderLookup sourceProfile="workflow" onPick={name=>{onEdit('str_responsible_org',name);setResponsibleLookup(false)}} onClose={()=>setResponsibleLookup(false)}/>}
+      {ngcLabCopy&&copyLookup&&<CihOrderProviderLookup sourceProfile="workflow" onPick={name=>{onEdit('str_copy_to',name);if(isHarbourOrder(patient.chart))onEdit('cih_harbour_copy_selected','Y');if(isMaternity257Lab(patient.chart))onEdit('cih_maternity_lab_copies_selected','Y');setCopyLookup(false)}} onClose={()=>setCopyLookup(false)}/>}
       <div className="pb-order-report__grid" style={{ flex: '1 0 auto', minHeight: 262, gap: '5px 5px' }}>
         <PBGroup title="Detail Information" style={{ width: 555 }}>
           <div className="pb-form" style={{ gridTemplateColumns: '84px 1fr', padding: '2px 0 0', ...REPORT_ROWS }}>
             <DetailRow label="Attending:" value={d.attending} right="Facility:" rightValue={d.facility} />
             <DetailRow label="Ordered By:" value={d.orderedBy} right="Facility Ref.:" rightValue={d.facilityRef} />
-            <DetailRow label="Responsible Org.:" value={d.responsibleOrg} right="Facility Loc.:" rightValue={d.facilityLoc} />
+            {(['900212','900239'].includes(patient.chart)||!!exposureCase(patient.chart)||!!datedNhvcDefinition(patient.chart)||isCheat265Gat(patient.chart))?<><span className="pb-form__label">Responsible Org.:</span><div className="pb-row"><span style={{flex:'none'}}><PBLookup w={260} name={isCheat265Gat(patient.chart)?'cih-cheat265-responsible-org':patient.chart==='900239'?'cih-tops-responsible-org':'cih-nhvc-responsible-org'} value={d.responsibleOrg??''} onDots={()=>setResponsibleLookup(true)}/></span><span style={{flex:'1 1 auto',textAlign:'right',whiteSpace:'nowrap'}}>Facility Loc.:</span><PBInput w={115} defaultValue={d.facilityLoc??''}/></div></>:<DetailRow label="Responsible Org.:" value={d.responsibleOrg} right="Facility Loc.:" rightValue={d.facilityLoc} />}
 
             <span className="pb-form__label">Referred To:</span>
             <div className="pb-row">
@@ -327,7 +565,7 @@ function ReportPage({ order }: { order?: OrderRow }) {
             </div>
 
             <span className="pb-form__label">Copies To:</span>
-            <div className="pb-row"><span style={{ flex: 'none' }}><PBLookup w={260} defaultValue={d.copiesTo ?? ''} /></span></div>
+            <div className="pb-row"><span style={{ flex: 'none' }}>{ngcLabCopy?<PBLookup w={260} name="cih-programme-lab-copies" fieldId="host.mois.field.cih-programme-lab-copies" value={d.copiesTo??''} onChange={value=>{onEdit('str_copy_to',value);if(isHarbourOrder(patient.chart))onEdit('cih_harbour_copy_selected','N');if(isMaternity257Lab(patient.chart))onEdit('cih_maternity_lab_copies_selected','N')}} onDots={()=>setCopyLookup(true)}/>:<PBLookup w={260} defaultValue={d.copiesTo ?? ''} />}</span></div>
 
             <span className="pb-form__label">Transcribed:</span>
             <div className="pb-row" style={{ gap: 3 }}>
@@ -348,8 +586,8 @@ function ReportPage({ order }: { order?: OrderRow }) {
 
             <span className="pb-form__label">Date / Time:</span>
             <div className="pb-row" style={{ gap: 4 }}>
-              <PBInput w={72} defaultValue={d.bookedDate ?? ''} />
-              <PBInput w={44} align="center" defaultValue={d.bookedTime ?? ':'} />
+              <PBInput w={72} value={workflow ? d.bookedDate ?? '' : undefined} defaultValue={workflow ? undefined : d.bookedDate ?? ''} onChange={workflow?event=>onEdit('cih_workflow_booked_date',event.target.value):undefined} data-tutorial-id={workflow?'host.mois.field.cih-workflow-booked-date':undefined} />
+              <PBInput w={44} align="center" value={workflow ? d.bookedTime ?? '' : undefined} defaultValue={workflow ? undefined : d.bookedTime ?? ':'} onChange={workflow?event=>onEdit('cih_workflow_booked_time',event.target.value):undefined} data-tutorial-id={workflow?'host.mois.field.cih-workflow-booked-time':undefined} />
             </div>
 
             <span className="pb-form__label">Notify:</span>
@@ -362,20 +600,20 @@ function ReportPage({ order }: { order?: OrderRow }) {
         <PBGroup title="Referral Note" fill style={{ width: 555 }}>
           <PBTextArea
             style={{ flex: '1 1 auto', width: '100%', height: '100%', fontFamily: 'var(--pb-font-mono)' }}
-            defaultValue={d.referralNote ?? ''}
+            value={d.referralNote ?? ''} onChange={e => onNote(e.target.value)} onKeyDown={root40CcmKind(patient.chart)?event=>{if(event.key==='F4'){event.preventDefault();setRoot40HhmPrompt(true);root40Host?.report('key',{field:'cih-order-referral-note',key:'F4'})}}:undefined} data-tutorial-id="host.mois.field.cih-order-referral-note"
           />
         </PBGroup>
 
         <PBGroup title="Order Management" style={{ width: 233 }}>
           <div className="pb-stack" style={{ paddingTop: 2 }}>
-            <span>Order Assigned to:</span>
-            <PBLookup w={209} defaultValue={d.assignedTo ?? ''} />
+            <span>Order Assigned to:</span>{isCheat265Nurse(patient.chart)&&<PBCheckbox label='Distribute' checked={nurseDistribute==='Y'} onChange={value=>onEdit('cih_cheatsites_distribute',value?'Y':'N')} tutorialId='host.mois.field.cheat265-order-distribute'/>}
+            {publicHealth?<PBLookup w={209} name="cih-publichealth-order-assigned" value={d.assignedTo??''} onDots={onAssigned}/>:<PBLookup w={209} defaultValue={d.assignedTo ?? ''} />}
           </div>
           <div className="pb-form" style={{ gridTemplateColumns: '77px 1fr', padding: '4px 0 0', ...REPORT_ROWS }}>
             <span className="pb-form__label">Referral Source:</span>
-            <PBSelect options={orderReferralSources} w={127} defaultValue={d.referralSource ?? ''} />
+            <PBSelect options={[...orderReferralSources,...(isSus251OrderPaper(patient.chart)?['ACUTE CARE']:[]),'INTERNAL','EXTERNAL']} w={127} value={d.referralSource??''} onChange={event=>onEdit('cih_referral_source',event.target.value)} data-tutorial-id="host.mois.field.historical-referral-source"/>
             <span className="pb-form__label">Priority:</span>
-            <PBSelect options={orderPriorities} w={127} defaultValue={d.priority ?? ''} />
+            {publicHealth?<PBSelect options={sourcePriorityChoices??orderPriorities} w={127} value={d.priority??''} data-tutorial-id="host.mois.field.cih-publichealth-order-priority" onChange={e=>onEdit('str_priority_code',e.target.value)}/>:<PBSelect options={orderPriorities} w={127} defaultValue={d.priority ?? ''} />}
             <span className="pb-form__label">Status:</span>
             <PBDropDownDataWindow
               w={127}
@@ -384,12 +622,13 @@ function ReportPage({ order }: { order?: OrderRow }) {
               value={statusWord(d.status)}
               tutorialId="host.mois.field.order-status"
               columns={[{ key: 'status', header: 'Status', width: 120 }, { key: 'description', header: 'Description' }]}
-              rows={ORDER_STATUS_ROWS}
+              rows={nhvsuc132Statuses(patient.chart)??overview615Statuses(patient.chart)??(isSus251OrderPaper(patient.chart)?[...CIH_ORDER_WORKFLOW_STATUS_ROWS,{code:'REFERRED OUT',status:'REFERRED OUT',description:'Referred Out — literal source236028273'}]:isHarbourOrder(patient.chart)?HARBOUR_ORDER_LITERAL_CHOICES.map(status=>({status,description:status==='Service in Place'?'Workspace paragraph literal; absent from eight-row Order table':status})):(isPhaseIICompositions(patient.chart)||phaseI175OrderKind(patient.chart)==='pcn')?[...ORDER_STATUS_ROWS,{status:'Assessment Complete',description:'Assessment Complete — source literal'}]:isPostCovidSource(patient.chart)?POSTCOVID_STATUS_CHOICES.map(status=>({code:status,status,description:status})):isOatSource(patient.chart)?[...ORDER_STATUS_ROWS,{code:'SERVICES IN PLACE',status:'SERVICES IN PLACE',description:'Services in place — source literal'}]:cihProgrammeProfile(patient.chart)?cihProgrammeOrderStatusChoices(patient.chart):workflow?(nhvcGuide?NHVC_GUIDE_STATUS_ROWS:CIH_ORDER_WORKFLOW_STATUS_ROWS):coordinator?[...ORDER_STATUS_ROWS,{code:'CONTACT ATTEMPTED',status:'CONTACT ATTEMPTED',description:'Contact attempted'},{code:'DECLINE SERVICES',status:'DECLINE SERVICES',description:'Decline services'}]:falls?[...ORDER_STATUS_ROWS,{status:'ROUTINE',description:'ROUTINE'}]:ORDER_STATUS_ROWS)}
+              onSelect={onWellnessComplete?row=>{if(row.status==='COMPLETED')onWellnessComplete();else onEdit('str_status',row.status)}:onDeathStatus?row=>{'code' in row&&['CA','CM'].includes(String(row.code))&&onDeathStatus(String(row.code),row.status)}:isPhaseIICompositions(patient.chart)||workflow||falls||medication||coordinator?row=>onEdit('str_status',(medication||coordinator)&&'code' in row?String(row.code??row.status):row.status):undefined}
             />
             <span className="pb-form__label">Finished:</span>
             <div className="pb-row" style={{ gap: 5 }}>
-              <PBInput w={72} defaultValue={d.finishedOn ?? ''} />
-              <PBInput w={50} defaultValue={d.finishedTime ?? ''} />
+              <PBInput w={72} value={workflow ? d.finishedOn ?? '' : undefined} defaultValue={workflow ? undefined : d.finishedOn ?? ''} onChange={workflow?event=>onEdit('dtm_finish_date',event.target.value.replaceAll('.','/')):undefined} data-tutorial-id={workflow?'host.mois.field.cih-workflow-finished-date':undefined} />
+              <PBInput w={50} value={workflow ? d.finishedTime ?? '' : undefined} defaultValue={workflow ? undefined : d.finishedTime ?? ''} onChange={workflow?event=>onEdit('dtm_finish_time',event.target.value):undefined} data-tutorial-id={workflow?'host.mois.field.cih-workflow-finished-time':undefined} />
             </div>
           </div>
         </PBGroup>
@@ -398,7 +637,7 @@ function ReportPage({ order }: { order?: OrderRow }) {
       <div className="pb-order-report__footer">
         <div className="pb-order-report__line">
           <span className="pb-order-report__key" style={{ width: 76 }}>Source:</span>
-          <span className="pb-order-report__val" style={{ width: 107 }}>{d.source ?? ''}</span>
+          {isPhaseIICompositions(patient.chart)?<PBSelect options={['','INT','EXT']} value={d.source??''} onChange={event=>onEdit('str_source',event.target.value)} w={107} data-tutorial-id='host.mois.field.phaseii-order-source'/>:<span className="pb-order-report__val" style={{ width: 107 }}>{d.source ?? ''}</span>}
           <span className="pb-order-report__key pb-order-report__key--2" style={{ width: 56 }}>Sent Date:</span>
           <span>{d.sentDate ?? ''}</span>
           <span className="pb-row__spacer" />
@@ -408,7 +647,7 @@ function ReportPage({ order }: { order?: OrderRow }) {
           <span className="pb-order-report__key" style={{ width: 76 }}>Created:</span>
           <span>{d.created ?? ''}</span>
           <span className="pb-row__spacer" />
-          {d.encounter && <button className="pb-link">ENC# {d.encounter}</button>}
+          {d.encounter && (onEncounter?<PBButton bare className="pb-link" command="historical-order-encounter" onClick={onEncounter}>ENC# {d.encounter}</PBButton>:<button className="pb-link">ENC# {d.encounter}</button>)}
         </div>
       </div>
     </div>
@@ -498,7 +737,7 @@ function DistributionPage({ order }: { order?: OrderRow }) {
    row in reference/order-links.png (TRAINING) giving the same 104 / 69
    column run. The kit's gutter is 13 to MOIS's 17, so Section takes the
    difference and Date and Description land where they were painted.      */
-function LinksPage({ order }: { order?: OrderRow }) {
+function LinksPage({ order,sourceEncounter }: { order?: OrderRow;sourceEncounter?:import('../host/encounterArea').SessionEncounter }) {
   return (
     <div className="pb-order-plainhead" style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
       <style href="mois-classic/order-plainhead" precedence="medium">{PLAIN_HEAD_CSS}</style>
@@ -512,7 +751,7 @@ function LinksPage({ order }: { order?: OrderRow }) {
           { key: 'date', header: 'Date', width: 69, align: 'right', headAlign: 'center' },
           {
             key: 'desc', header: 'Description', headAlign: 'left',
-            render: (r) => <button className="pb-link">{r.desc}</button>,
+            render: (r) => sourceEncounter&&r.section==='ENCOUNTER'?<CihRcdLinkedEncounter encounter={sourceEncounter}/>:<button className="pb-link">{r.desc}</button>,
           },
         ]}
         empty={false}
@@ -527,10 +766,10 @@ function LinksPage({ order }: { order?: OrderRow }) {
    SINGH, SANDEEP · CONTACT THE CLIENT): the date centred, the author and
    the note left in their columns. An order with no notes shows the header
    over white, no message.                                                  */
-function OfficeNotesPage({ order }: { order?: OrderRow }) {
+function OfficeNotesPage({ order, onNew }: { order?: OrderRow; onNew?: () => void }) {
   return (
     <>
-      <PBBandRow title="Office Notes" actions={['New', 'Delete']} />
+      <PBBandRow title="Office Notes" actions={['New', 'Delete']} onNew={onNew} />
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
         <PBDataWindow
           flush
@@ -579,14 +818,14 @@ function HistoryPage({ order }: { order?: OrderRow }) {
  *  black-edged like the Task Bar's, 52 / 53 wide (order-office.png and
  *  order-history.png, DEV 1:1: band y 363–386, New / Edit at 1185–1236,
  *  Delete at 1237–1289; the TRAINING office-notes capture agrees). */
-function PBBandRow({ title, actions }: { title: string; actions: string[] }) {
+function PBBandRow({ title, actions, onNew }: { title: string; actions: string[]; onNew?: () => void }) {
   return (
     <div className="pb-band" style={{ minHeight: 22, paddingRight: 0, borderTop: '1px solid #656565', borderBottom: '1px solid #656565' }}>
       {title}
       <span className="pb-band__spacer" />
       <span style={{ display: 'flex', alignSelf: 'stretch' }}>
         {actions.map((a, i) => (
-          <PBButton key={a} bare className="pb-cmdrow__btn" style={{ width: i === 0 ? 52 : 53, height: 'auto', fontWeight: 400 }}>{a}</PBButton>
+          <PBButton key={a} bare command={a==='New'&&onNew?'cih-workflow-note-new':undefined} onClick={a==='New'?onNew:undefined} className="pb-cmdrow__btn" style={{ width: i === 0 ? 52 : 53, height: 'auto', fontWeight: 400 }}>{a}</PBButton>
         ))}
       </span>
     </div>
@@ -607,7 +846,7 @@ function PBBandRow({ title, actions }: { title: string; actions: string[] }) {
    with no inset of its own.
    ========================================================================= */
 
-type EncounterListRow = typeof encounterRows[number]
+type EncounterListRow = typeof encounterRows[number] & {attach?:string;as?:string}
 
 /** A row of the lower pane's Report list, when a chart's export carries one. */
 type EncounterReportRow = {
@@ -692,7 +931,17 @@ export function EncounterListView({ onOpen, draft = false, onDraft }: {
   onDraft?: (next: boolean) => void
 }) {
   const patient = usePatient()
+  const narrativeProfile=useCihNarrative2014(),historical2014=narrativeProfile?.chart===patient.chart
+  const sourceProfile = cihEncounterProcedureProfile.use()
+  const metadata = useCihEncounterMetadata()[patient.chart] ?? {}
+  const [newFields, setNewFields] = useState<EncounterListRow>({ ...DRAFT_ENCOUNTER })
+  const [savedReasons]=useCihEncounterReasons(patient.chart)
+  const openWindow=useOpenWindow()
+  const instrumentation=usePBInstrumentation()
+  const [fallsContextAt, setFallsContextAt] = useState<ContextMenuAt>(null)
+  const [fallsContextId, setFallsContextId] = useState('')
   const [cur, setCur] = useState(0)
+  const [pendingApptStatus,setPendingApptStatus]=useState<Record<string,string>>({})
   const [tab, setTab] = useState<EncounterTab>('Report')
   /* the two filters over the grid. MOIS really drops rows from the retrieval
      when they are ticked; the captures only ever show them clear, so here
@@ -706,13 +955,17 @@ export function EncounterListView({ onOpen, draft = false, onDraft }: {
   const { session, update } = useEncounterSession()
   const listed = [...session.saved, ...exported].map((r) => ({
     ...r,
+    ...(metadata[r.id ?? ''] ? { loc: metadata[r.id ?? '']!.str_service_location ?? r.loc, mode: metadata[r.id ?? '']!.str_visit_mode ?? r.mode } : {}),
+    ...(isBilling252(patient.chart)&&metadata[r.id??'']?{issue:metadata[r.id??'']!.str_diag_code_1??'',services:metadata[r.id??'']!.str_fee_code_1??'',payor:metadata[r.id??'']!.str_payor??'',room:metadata[r.id??'']!.str_room_number??'',nbr:metadata[r.id??'']!.num_time_slots??r.nbr}:{}),
+    as:pendingApptStatus[r.id??'']??metadata[r.id??'']?.str_appt_status??(r as EncounterListRow).as,
+    reason:savedReasons[r.id??'']??r.reason,
     /* Mode is stored as a SNOMED CT concept; the list prints its short name */
-    mode: VISIT_MODE_CONCEPTS[r.mode ?? '']?.short ?? r.mode ?? '',
+    mode: cihVisitModeShort(metadata[r.id ?? '']?.str_visit_mode ?? VISIT_MODE_CONCEPTS[r.mode ?? '']?.short ?? r.mode ?? ''),
     attach: session.attachments[`encounter:${r.id}`]
       ? String((Number((r as { attach?: string }).attach) || 0) + session.attachments[`encounter:${r.id}`]!)
       : (r as { attach?: string }).attach,
   })) as unknown as EncounterListRow[]
-  const rows = draft ? [DRAFT_ENCOUNTER, ...listed] : listed
+  const rows = draft ? [sourceProfile ? newFields : DRAFT_ENCOUNTER, ...listed] : listed
   const current = rows[cur] ?? rows[0]
   /* Attachment acts on the row the cursor is on */
   const target = current?.id && current.id !== 'draft' ? `encounter:${current.id}` : null
@@ -720,16 +973,25 @@ export function EncounterListView({ onOpen, draft = false, onDraft }: {
     update((s) => (s.attachTarget === target ? s : { ...s, attachTarget: target }))
   }, [target, update])
   useScreenReport({
-    savedEncounters: session.saved.length,
+    ...censusClosureOutcomes(patient.chart),...cihNarrative2014Outcomes(patient.chart),...cihWrongNoteOutcomes(),savedEncounters: session.saved.length,
+    cihEncounterCreated: session.saved.some(row => !!row.date && !!row.hr && !!row.mn && !!row.code && !!row.mode && !!row.nbr && !!row.provider && !!row.reason && !!row.loc),
+    cihEncounterCode: session.saved[0]?.code ?? '',
+    cihEncounterMode: session.saved[0]?.mode ?? '',
+    cihEncounterSlots: session.saved[0]?.nbr ? Number(session.saved[0].nbr) : null,
     attached: Object.entries(session.attachments).filter(([k]) => k.startsWith('encounter:')).reduce((n, [, v]) => n + v, 0),
   })
   /* Save (F2) commits the draft: it becomes an encounter with a number */
   const saveDraft = () => {
+    if(isCihWrongNoteChart(patient.chart)||isCensusDeceased(patient.chart)||isPostCovidSource(patient.chart))for(const[id,status]of Object.entries(pendingApptStatus))saveCihEncounterMetadata(patient.chart,id,{...metadata[id],str_appt_status:status})
+    setPendingApptStatus({})
     if (draft) {
+      const id = nextEncounterId(patient.chart, session.saved)
+      const committed = sourceProfile ? { ...newFields, id } : { ...DRAFT_ENCOUNTER, id, date: MOIS_TODAY, hr: '', mn: '', code: '', mode: '', nbr: '', reason: '', loc: '' }
       update((s) => ({
         ...s,
-        saved: [{ ...DRAFT_ENCOUNTER, id: nextEncounterId(patient.chart, s.saved), date: MOIS_TODAY, hr: '', mn: '', code: '', mode: '', nbr: '', reason: '', loc: '' }, ...s.saved],
+        saved: [committed, ...s.saved],
       }))
+      if (sourceProfile) saveCihEncounterMetadata(patient.chart, id, { id_encounter: id, dtm_date: committed.date, num_time_slots: committed.nbr, str_visit_code: committed.code, str_visit_mode: committed.mode, str_service_location: committed.loc, str_appt_note: committed.reason, lkp_provider: committed.provider })
     }
     onDraft?.(false)
   }
@@ -747,10 +1009,11 @@ export function EncounterListView({ onOpen, draft = false, onDraft }: {
 
   return (
     <>
+      <style>{`.cih-source-encounter-cancelled td{text-decoration:line-through}`}</style>
       <PBViewHeader title="Encounter" right={<ChartHeaderIdentity />} />
       <PBCommandRow
         commands={[
-          { label: 'New Record', onClick: () => { onDraft?.(true); setCur(0) } },
+          { label: 'New Record', onClick: () => { setNewFields({ ...DRAFT_ENCOUNTER }); onDraft?.(true); setCur(0) } },
           { label: 'Delete Record' },
           /* enabled at rest, as the capture shows; the click still only means
              something while a draft row is open */
@@ -804,7 +1067,14 @@ export function EncounterListView({ onOpen, draft = false, onDraft }: {
 
       {/* the grid runs the full width; live TRAINING comparison gives a 240px list */}
       <div
-        style={{ height: 240, display: 'flex', flex: 'none' }}
+        style={{ height: 240, display: 'flex', flex: 'none', position: 'relative' }}
+        onContextMenu={isCihFallsSource(patient.chart) ? event => {
+          const tr = (event.target as HTMLElement).closest('tbody tr')
+          const index = tr?.parentElement ? Array.from(tr.parentElement.children).indexOf(tr) : -1
+          const clicked = rows[index]
+          if (!clicked?.id || clicked.id === 'draft') return
+          setCur(index); setFallsContextId(clicked.id); setFallsContextAt(contextPoint(event))
+        } : undefined}
         onKeyDown={(event) => {
           if (!event.ctrlKey || event.altKey || event.shiftKey || event.metaKey
             || event.key.toLowerCase() !== 'z' || !current || current.id === 'draft') return
@@ -818,10 +1088,25 @@ export function EncounterListView({ onOpen, draft = false, onDraft }: {
           current={cur}
           onCurrentChange={setCur}
           onActivate={(r) => { if (r.id !== 'draft') onOpen?.(r) }}
+          rowClassName={r=>(isCihWrongNoteChart(patient.chart)||isCensusDeceased(patient.chart)||isPostCovidSource(patient.chart))&&metadata[r.id??'']?.str_appt_status==='C'?'cih-source-encounter-cancelled':undefined}
           rowStatus={(r) => (future(r) ? 'alert' : 'normal')}
           rowTutorialId={(r) => `host.mois.row.encounter-${r.id}`}
-          columns={encounterColumns}
+          columns={encounterColumns.filter(column=>!historical2014||!['mode','loc'].includes(column.key)).map(originalColumn => {
+            const column=historical2014?{...originalColumn,header:({provider:'Doctor',reason:'Note',issue:'Diag 1',services:'Fee 1'} as Record<string,string>)[originalColumn.key]??originalColumn.header}:originalColumn
+            if(column.key==='as'&&(isCihWrongNoteChart(patient.chart)||isCensusDeceased(patient.chart)||isPostCovidSource(patient.chart)))return {...column,render:(row:EncounterListRow)=><PBDropDownDataWindow columns={[{key:'code',header:'Code',width:40},{key:'description',header:'Description',width:160}]} rows={apptStatusCodes} value={row.as??''} onSelect={entry=>setPendingApptStatus(previous=>({...previous,[row.id??'']:entry.code}))} w="100%" listW={200} tutorialId={`host.mois.field.cih-source-encounter-as-${row.id}`}/> }
+            if (sourceProfile && ['date','hr','mn','code','mode','nbr','provider','reason','loc'].includes(column.key)) return { ...column, render: (row: EncounterListRow) => {
+              if (row.id !== 'draft') return String(row[column.key as keyof EncounterListRow] ?? '')
+              const value = String(newFields[column.key as keyof EncounterListRow] ?? '')
+              const set = (next: string) => setNewFields(previous => ({ ...previous, [column.key]: next }))
+              const anchor = `host.mois.field.cih-encounter-new-${column.key}`
+              if (column.key === 'code') return <PBDropDownDataWindow columns={[{ key: 'code', header: 'Code', width: 45 }, { key: 'description', header: 'Description', width: 230 }]} rows={[...visitCodeRows, ...(isPnrSource(patient.chart)?[{code:'PV',description:'PV — captured Prenatal Registry code',mode:'',slots:''}]:[]), ...(cihProgrammeProfile(patient.chart)?.kind==='ngc'?[{code:'V',description:'Virtual — source Northern Gender Clinic',mode:'',slots:''}]:[]), ...(cihProgrammeProfile(patient.chart)?.kind==='icy-hazelton'?[{code:'O',description:'Outreach',mode:'',slots:''}]:[]), { code:'R', description:'Routine', mode:'', slots:'' }, { code:'SA', description:'Short Assessment', mode:'', slots:'' }]} value={value} onSelect={entry => set(entry.code)} w="100%" listW={330} tutorialId={anchor} />
+              if (column.key === 'mode') return <PBSelect options={['','DE','TL','OC','CP','OCH','TM',...(colon251ComplementKind(patient.chart)==='postcall'?['V']:[]),...(cihProgrammeProfile(patient.chart)?.kind.startsWith('icy')?[...CIH_PROGRAMME_THIRD_PARTY_MODES,...CIH_PROGRAMME_CLIENT_INCLUDED_MODES]:cihProgrammeProfile(patient.chart)?.kind==='ngc'?['DIRECT ENCOUNTER WITH THIRD PARTY']:[])]} value={value} onChange={event => set(event.target.value)} w="100%" data-tutorial-id={anchor} />
+              return <PBInput value={value} onChange={event => set(column.key==='reason'?cihCcmVisitReason(patient.chart,event.target.value):event.target.value)} onBlur={()=>{if(column.key!=='reason')return;if(isCollateralSource(patient.chart)&&value==='`COC'){set(COLLATERAL_SOURCE_REASON);return}const oatSnippet=isOatSource(patient.chart)?OAT_SNIPPETS[value as keyof typeof OAT_SNIPPETS]:undefined;if(oatSnippet!==undefined){set(oatSnippet);return}if((cihRcdSource.get()[patient.chart]?.role==='coordinator'||isCihStiSource(patient.chart))&&value==='`RCD20')set('RCD SERVICE EPISODE');else if(isCihStiSource(patient.chart)&&value==='`SRH')set('SEXUAL REPRODUCTIVE HEALTH')}} onKeyDown={event=>{if(event.key!=='Enter'||column.key!=='reason')return;const v=event.currentTarget.value;if(root40CcmKind(patient.chart)&&v in ROOT40_OLD_SNIPPETS){event.preventDefault();set(ROOT40_OLD_SNIPPETS[v as keyof typeof ROOT40_OLD_SNIPPETS]);return}if(isCollateralSource(patient.chart)&&v==='`COC'){event.preventDefault();set(COLLATERAL_SOURCE_REASON);return}const programmeSnippet=cihProgrammeSnippet(patient.chart,v);const oatSnippet=isOatSource(patient.chart)?OAT_SNIPPETS[v as keyof typeof OAT_SNIPPETS]:undefined;if(oatSnippet!==undefined){event.preventDefault();set(oatSnippet)}else if(programmeSnippet!==undefined){event.preventDefault();set(programmeSnippet)}else if((cihRcdSource.get()[patient.chart]?.role==='coordinator'||isCihStiSource(patient.chart))&&v==='`RCD20'){event.preventDefault();set('RCD SERVICE EPISODE')}else if(isCihStiSource(patient.chart)&&v==='`SRH'){event.preventDefault();set('SEXUAL REPRODUCTIVE HEALTH')}}} w="100%" data-tutorial-id={anchor} />
+            } }
+            return column.key === 'attach' ? { ...column, render: (row: EncounterListRow) => <span data-tutorial-id={`host.mois.row.cih-encounter-attachments-${row.id}`} onDoubleClick={event => { event.stopPropagation(); instrumentation?.report('activateRow', { row: `cih-encounter-attachments-${row.id}` }); update(values => ({ ...values, attachTarget: `encounter:${row.id}` })); openWindow('add-attachment', { target: `encounter:${row.id}` }) }} style={{ display:'block', cursor:'pointer' }}>{row.attach ?? '-'}</span> } : column
+          })}
         />
+        {fallsContextAt && <RowContextMenu at={fallsContextAt} items={[{ label: 'Create Task', onSelect: () => openWindow('create-task', { chart: patient.chart, patient: `${patient.last}, ${patient.first}`, linkedTo: `Encounter ${fallsContextId}` }) }]} onClose={() => setFallsContextAt(null)} reportDialog="record-option-list" />}
       </div>
 
       {/* The lower pane belongs to the current encounter, so it is remounted

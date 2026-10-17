@@ -54,3 +54,9 @@ export function renamePatientEdits(from: string, to: string) {
     opens is the chart as exported. (The session reset runs this as the frame
     mounts — data/sessionStore.ts.) */
 export const resetPatientEdits = () => changes.reset()
+
+/** Commit only source-supplied synchronized fields, leaving unrelated draft edits unsaved. */
+export function commitPatientFields(chart:string,patch:Partial<Patient>){const current=entries.get(chart)??{draft:{},saved:{}};entries.set(chart,{draft:{...current.draft,...patch},saved:{...current.saved,...patch}});emit()}
+
+/** Actual committed fields, kept separate from pending chart edits. */
+export function patientSavedEdits(chart:string){return entries.get(chart)?.saved??empty}

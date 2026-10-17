@@ -1,0 +1,5 @@
+import {cihProgrammeProfile} from './cih-programme-source'
+import {patientSavedEdits} from './patient-edits'
+export const PROGRAMME_ICY_MAIN_CONTACT={name:'TRAINING MAIN CONTACT',type:'Emergency Contact',relationship:'GUARDIAN',home:'250-555-0198',notes:'Supplied fictional primary intake contact. Contact permission and relationship have already been confirmed; no disclosure or notification is performed.'} as const;
+/** Source DOCX-specific values are read from committed demographic fields only. */
+export function cihProgrammeCoreContactSnapshot(chart:string):Record<string,boolean|number|string>{const p=cihProgrammeProfile(chart);if(!p||!['icy-dawson','icy-hazelton'].includes(p.kind))return {};const saved=patientSavedEdits(chart);return {cihProgrammeIcyRelationshipOtherSaved:saved.relationshipStatus==='O',cihProgrammeIcyMainContactSaved:!!saved.associatedParties?.some(row=>row.name===PROGRAMME_ICY_MAIN_CONTACT.name&&row.type===PROGRAMME_ICY_MAIN_CONTACT.type&&row.relationship===PROGRAMME_ICY_MAIN_CONTACT.relationship&&row.home===PROGRAMME_ICY_MAIN_CONTACT.home&&row.notes===PROGRAMME_ICY_MAIN_CONTACT.notes)};}

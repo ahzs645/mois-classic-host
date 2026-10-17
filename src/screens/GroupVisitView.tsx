@@ -1,7 +1,10 @@
+import {phaseIICleanupFollowups,phaseIICleanupFollowupOutcomes,deletePhaseIIGroupCounterpart} from '../data/cih-phaseii-cleanup-followups'
+import {isPhaseIIGroupProfile,PHASEII_GROUP_MODE,phaseIIGroupOutcomes,commitPhaseIIGroupVisit,phaseIIGroupEncounter} from '../data/cih-phaseii-groups'
+import type {EncounterRecord} from './EncounterWindow'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { RESOURCES } from '../data/daybook'
 import { daybookProviders, groupVisitRows } from '../data/mois'
-import { usePatientRoster } from '../data/patient-context'
+import {usePatient, usePatientRoster } from '../data/patient-context'
 import { schedulerStore } from '../data/schedulerStore'
 import { DESKTOP_PROVIDER_DEFAULT } from '../data/session'
 import { groupKeyOf, schedulerExtras, useSchedulerExtras, type GroupVisitRow } from '../data/schedulerExtras'
@@ -13,7 +16,7 @@ import {
 import { AdvancedLookupDialog } from './AdvancedLookupDialog'
 import { useOpenWindow } from './areaWindowRegistry'
 import { GRID_BOX, PickButtons, PickListWindow, SIZE } from './lookupKit'
-import { groupListsFor, updateGroup } from './scheduler/GroupBookingWindows'
+import { groupListsFor, updateGroup,blankGroup } from './scheduler/GroupBookingWindows'
 import { DialogButton, WorkspaceDialogFrame } from './WorkspaceDialogFrame'
 
 type Visit = GroupVisitRow
@@ -93,7 +96,8 @@ const TAB_CSS = `
 
 const TODAY = '2026.08.11'
 
-export function GroupVisitView() {
+export function GroupVisitView({onOpenPatient}:{onOpenPatient?:(chart:string,encounter:EncounterRecord)=>void}={}) {
+  const phaseII=isPhaseIIGroupProfile(usePatient().chart)
   const extras = useSchedulerExtras()
   const openWindow = useOpenWindow()
   const roster = usePatientRoster()
@@ -114,14 +118,16 @@ export function GroupVisitView() {
     .filter((r) => !(hideSeries && r.series && r.date > TODAY))
     .filter((r) => !(hideFuture && r.date > TODAY)), [drafts, extras.addedVisits, extras.removedVisits, hideSeries, hideFuture])
   const visit = rows[Math.min(cur, Math.max(0, rows.length - 1))]
-  const lists = groupListsFor(visit, extras.groups)
+  const lists = phaseII?(visit?extras.groups[groupKeyOf(visit)]??blankGroup():blankGroup()):groupListsFor(visit, extras.groups)
   const others = tab === 'Other Resource(s)' ? lists.resources : lists.providers
 
   /* the windows the command row opens act on the current visit */
   useEffect(() => { schedulerExtras.setCurrentVisit(visit ?? null) }, [visit])
-  useScreenReport({ visit: visit ? `${visit.date.replace(/\./g, '')}-${visit.hr}${visit.min}` : '', patients: lists.patients.length })
+  phaseIICleanupFollowups.use()
+  useScreenReport({...phaseIICleanupFollowupOutcomes(usePatient()),...phaseIIGroupOutcomes(), visit: visit ? `${visit.date.replace(/\./g, '')}-${visit.hr}${visit.min}` : '', patients: lists.patients.length, savedSeries: extras.series.length, groupSeries: extras.series.filter((series) => series.kind === 'group').length, savedGroupVisits: extras.addedVisits.length, seriesLast: extras.last, activeSeriesAppointments: extras.series.flatMap(series => series.keys).filter(key => !schedulerStore.get().removed.includes(key)).length })
 
   const newAppt = () => {
+    if(phaseII){setDrafts([{date:'',hr:'',min:'',n:'',provider:DESKTOP_PROVIDER_DEFAULT,topic:'',desc:'',code:'G',loc:'',series:false},...drafts]);setCur(0);return}
     setDrafts([{ date: '2026.08.18', hr: '13', min: '00', n: '12', provider: DESKTOP_PROVIDER_DEFAULT, topic: '', desc: '', code: 'G', loc: 'PRINCE GEORGE CLINIC', series: false }, ...drafts])
     setCur(0)
   }
@@ -152,7 +158,7 @@ export function GroupVisitView() {
     if (p && visit && !lists.patients.some((x) => x.chart === chart)) {
       updateGroup(visit, {
         patients: [...lists.patients, {
-          chart, first: p.first.toUpperCase(), last: p.last.toUpperCase(), code: visit.code || 'G', mode: 'DE',
+          chart, first: p.first.toUpperCase(), last: p.last.toUpperCase(), code: visit.code || 'G', mode: phaseII?'':'DE',
           reason: visit.desc, issue: '', services: '', as: '', ds: 'I', bs: 'I', t: '-',
         }],
       })
@@ -167,8 +173,8 @@ export function GroupVisitView() {
         commands={[
           { label: 'New Appt', onClick: newAppt },
           { label: 'Appt Series', onClick: () => { openWindow('appointment-series', { kind: 'group' }) } },
-          { label: 'Save' },
-          { label: 'Delete Appt', disabled: !visit, onClick: () => { if (visit) { schedulerExtras.removeVisit(groupKeyOf(visit)); setCur(0) } } },
+          { label: 'Save',...(phaseII?{onClick:()=>{if(visit&&commitPhaseIIGroupVisit(visit)){setDrafts(prev=>prev.filter(r=>r!==visit));setCur(0)}}}:{}) },
+          { label: 'Delete Appt', disabled: !visit, onClick: () => { if (visit) { if(!deletePhaseIIGroupCounterpart(visit))schedulerExtras.removeVisit(groupKeyOf(visit)); setCur(0) } } },
           { label: 'Undo' }, { label: 'Refresh' },
           { label: 'Prepare for Meeting', width: 116, disabled: !visit, onClick: () => { openWindow('prepare-for-meeting') } },
           { label: 'Create MSP Claims', width: 110, disabled: !visit, onClick: () => { openWindow('group-visit-bill-msp') } },
@@ -191,7 +197,7 @@ export function GroupVisitView() {
 
       <div style={{ height: 249, display: 'flex', padding: '0 3px', ...GRID_VARS }}>
         <PBDataWindow
-          columns={columns}
+          columns={phaseII?columns.map(column=>['date','hr','min','n','topic','code'].includes(String(column.key))?{...column,render:(r:Visit,index:number)=><PBInput w="100%" value={String(r[column.key as keyof Visit])} readOnly={!drafts.includes(r)} data-tutorial-id={index===cur?'host.mois.field.phaseii-group-'+column.key:undefined} onChange={e=>setDrafts(all=>all.map(v=>v===r?{...v,[column.key]:e.target.value,...(column.key==='topic'?{desc:e.target.value}:{})}:v))}/>} :column):columns}
           rows={rows}
           current={cur}
           onCurrentChange={setCur}
@@ -238,6 +244,7 @@ export function GroupVisitView() {
                 rows={lists.patients}
                 current={patCur}
                 onCurrentChange={setPatCur}
+                onActivate={phaseII&&onOpenPatient?(p)=>{if(visit)onOpenPatient(p.chart,phaseIIGroupEncounter(p.chart,visit))}:undefined}
                 rowClassName={(p) => (['C', 'R', 'N'].includes(p.as) ? 'pb-dw--struck' : undefined)}
                 rowTutorialId={(p) => `host.mois.row.group-patient-${p.chart}`}
                 style={GRID_VARS}
@@ -247,7 +254,7 @@ export function GroupVisitView() {
                   { key: 'first', header: 'First Name', width: 80 },
                   { key: 'last', header: 'Last Name', width: 103 },
                   { key: 'code', header: 'Code', width: 40, align: 'center' },
-                  { key: 'mode', header: 'Mode', width: 46, align: 'center' },
+                  { key: 'mode', header: 'Mode', width: 46, align: 'center',...(phaseII?{render:(r:typeof lists.patients[number])=><PBSelect w="100%" value={r.mode} options={['',PHASEII_GROUP_MODE]} data-tutorial-id={'host.mois.field.phaseii-group-mode-'+r.chart} onChange={e=>visit&&updateGroup(visit,{patients:lists.patients.map(p=>p.chart===r.chart?{...p,mode:e.target.value}:p)})}/>}:{}) },
                   { key: 'reason', header: 'Visit Reason', width: 168 },
                   { key: 'd2', header: '', width: 16, dots: true },
                   { key: 'issue', header: 'Health Issue', width: 72 },
@@ -309,7 +316,7 @@ export function GroupVisitView() {
       </div>
 
       {picker === 'patient' && (
-        <AdvancedLookupDialog chart="" roster={roster} onPick={addPatient} onClose={() => setPicker('')} zIndex={90} />
+        <AdvancedLookupDialog chart="" roster={roster} rowTutorialId={phaseII?r=>'host.mois.row.phaseii-group-pick-'+r.chart:undefined} onPick={addPatient} onClose={() => setPicker('')} zIndex={90} />
       )}
       {(picker === 'provider' || picker === 'resource') && (
         <OtherPicker
@@ -331,7 +338,7 @@ export function GroupVisitView() {
 
 function OtherPicker({ kind, onPick, onClose }: { kind: 'provider' | 'resource'; onPick: (name: string) => void; onClose: () => void }) {
   const rows = kind === 'provider'
-    ? daybookProviders.map((p) => ({ name: p.provider, detail: p.type }))
+    ? [...(isPhaseIIGroupProfile('900218')?[{provider:'IPT 1 MHAC 3 PRG',type:'Original2016 provider caption; canonical directory identifier unprovided'}]:[]),...daybookProviders].map((p) => ({ name: p.provider, detail: p.type }))
     : RESOURCES.map((r) => ({ name: r, detail: 'Resource' }))
   const [cur, setCur] = useState(0)
   return (

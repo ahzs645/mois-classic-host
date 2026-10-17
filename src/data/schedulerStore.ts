@@ -1,3 +1,6 @@
+import {legacyResource286Only,legacyResource286ProviderOnly} from './cih-historical-resource286-session'
+import {SUS251_ROLES} from './cih-programme251-sus-contract'
+import {cihProgrammeProfiles,cihProgrammeDirectory} from './cih-programme-source'
 import { createStore, onSessionReset } from './sessionStore'
 import { SCHEDULER_TODAY, pad2 } from './clock'
 import { slug as pbSlug } from './text'
@@ -59,6 +62,9 @@ export type SchedulerState = {
   noted: Record<string, boolean>
   /** Quick Registration wrote this chart number onto the row */
   charted: Record<string, string>
+  /** Local documentation corrections; Save commits the edited row values. */
+  rowEdits: Record<string, Partial<Pick<Appointment, 'code' | 'chart' | 'first' | 'last'>>>
+  savedRowEdits: Record<string, Partial<Pick<Appointment, 'code' | 'chart' | 'first' | 'last'>>>
   /** the day book's current appointment, as the day book last reported it */
   current: { key: string; provider: string; offset: number } | null
   /** the appointment whose Encounter Detail Window the day book opened */
@@ -69,6 +75,9 @@ export type SchedulerState = {
   resourceBlocks: Record<string, ReservationBlock[]>
   shifts: ShiftRow[]
   resourceShifts: ShiftRow[]
+  shiftWeeks: Record<string, ShiftRow[]>
+  resourceShiftWeeks: Record<string, ShiftRow[]>
+  shiftCopy: { weeks:number; days:number; owners:number } | null
   /** the Shift Scheduler's current row and week, which Copy works from */
   shiftSelection: { owner: string; week: number; resource: boolean } | null
   /** the header menu's Turn Editor - On, and whether Save Layout was used */
@@ -84,10 +93,11 @@ export type SchedulerState = {
 }
 
 const initial = (): SchedulerState => ({
-  added: [], removed: [], statuses: {}, billed: {}, savedBills: {}, issues: {}, noted: {}, charted: {},
+  added: [], removed: [], statuses: {}, billed: {}, savedBills: {}, issues: {}, noted: {}, charted: {}, rowEdits: {}, savedRowEdits: {},
   current: null, openedFrom: null, blockOwner: null,
   blocks: initialReservationBlocks(), resourceBlocks: initialResourceBlocks(),
   shifts: initialShiftRows(), resourceShifts: initialResourceShiftRows(), shiftSelection: null,
+  shiftWeeks:{}, resourceShiftWeeks:{}, shiftCopy:null,
   editor: false, layout: 'default', columns: null, recalls: [], last: '', prefill: null,
 })
 
@@ -115,6 +125,11 @@ export function useSchedulerStore(): SchedulerState {
   return store.use()
 }
 
+/** Source18296589 shifts belong to the selected Monday, rather than all weeks. */
+export function shiftRowsForWeek(s:SchedulerState,week:number,resource=false):ShiftRow[]{
+  return (resource?s.resourceShiftWeeks:s.shiftWeeks)[week]??(week===-1?(resource?s.resourceShifts:s.shifts):(resource?initialResourceShiftRows():initialShiftRows()))
+}
+
 /* --- the frame reports provider and date as slug and stamp ---------------- */
 /* the day book's opening day (clock.ts SCHEDULER_TODAY) as a UTC timestamp */
 const EPOCH = (() => {
@@ -129,7 +144,7 @@ export function offsetOfStamp(stamp: string): number {
 }
 
 export function providerOfSlug(slug: string): string {
-  return daybookProviders.find((p) => pbSlug(p.provider) === slug)?.provider ?? 'TECHNICAL SUPPORT'
+  return Object.keys(cihProgrammeProfiles.get()).flatMap(chart=>cihProgrammeDirectory(chart).filter(r=>r.kind==='role')).find(r=>pbSlug(r.name)===slug)?.name??daybookProviders.find((p) => pbSlug(p.provider) === slug)?.provider ?? 'TECHNICAL SUPPORT'
 }
 
 /* --- one day ---------------------------------------------------------------- */
@@ -140,11 +155,12 @@ const byTime = (x: DayRow, y: DayRow) => (x.hr + x.mn).localeCompare(y.hr + y.mn
     session's changes laid over the training data. The index into this list
     is the "row" `host.mois.apptStatus` and the frame's current row mean. */
 export function dayRows(s: SchedulerState, provider: string, offset: number): DayRow[] {
-  const base: DayRow[] = daybookFor(provider, offset)
+  const programmeProvider=SUS251_ROLES.some(role=>role===provider)||provider==='PCIPT 1 NURSE 1 TER'||Object.keys(cihProgrammeProfiles.get()).some(chart=>cihProgrammeDirectory(chart).some(r=>r.kind==='role'&&r.name===provider))
+  const base: DayRow[] = (programmeProvider?[]:daybookFor(provider, offset))
     .map((row, i) => ({ ...row, key: `${provider}|${offset}|b${i}` }))
     .filter((row) => !s.removed.includes(row.key))
   const added: DayRow[] = s.added
-    .filter((x) => x.provider === provider && x.offset === offset && !s.removed.includes(x.key))
+    .filter((x) => x.provider === provider && x.offset === offset && !s.removed.includes(x.key) && !legacyResource286Only(x.key))
     .map((x) => ({ ...x.row, key: x.key }))
   return [...base, ...added].sort(byTime).map((row) => {
     const status = s.statuses[row.key]
@@ -160,6 +176,7 @@ export function dayRows(s: SchedulerState, provider: string, offset: number): Da
       ...(billed ? { services: '00100', bs: 'C' } : {}),
       ...(s.noted[row.key] ? { ds: 'C' } : {}),
       ...(chart ? { chart } : {}),
+      ...s.rowEdits[row.key],
     }
   })
 }
@@ -168,7 +185,7 @@ export function dayRows(s: SchedulerState, provider: string, offset: number): Da
 export function resourceRows(resource: string, offset: number): DayRow[] {
   const s = state()
   const base = resourceDayFor(resource, offset).map((row, i) => ({ ...row, key: `res:${resource}|${offset}|b${i}` }))
-  const added = s.added.filter(x => x.offset === offset && x.row.resource === resource && !s.removed.includes(x.key))
+  const added = s.added.filter(x => x.offset === offset && x.row.resource === resource && !s.removed.includes(x.key) && !legacyResource286ProviderOnly(x.key))
     .map(x => ({ ...x.row, key: x.key, provider: x.provider }))
   return [...base, ...added].sort(byTime)
 }
@@ -211,6 +228,11 @@ export function schedulerSnapshot(s: SchedulerState, provider: string, offset: n
       && Number(entry.row.n) > 0),
     /** whether the current row has a chart number behind it */
     charted: !!row?.chart,
+    nonCareVisitCodeSaved: !!row && ['X', 'TR'].includes(row.code) && !row.chart && s.savedRowEdits[row.key]?.code === row.code,
+    correctedVisitCodeSaved: !!row && !!s.rowEdits[row.key]?.code && !['X', 'T', 'TR'].includes(row.code)
+      && s.savedRowEdits[row.key]?.code === row.code,
+    chartIdentityRemovedSaved: !!row && ['X', 'T', 'TR'].includes(row.code)
+      && ['chart', 'first', 'last'].every(field => s.rowEdits[row.key]?.[field as 'chart'] === '' && s.savedRowEdits[row.key]?.[field as 'chart'] === ''),
     editor: s.editor ? 'on' : 'off',
     layout: s.layout,
     recalls: s.recalls.length,
@@ -277,6 +299,9 @@ export const schedulerStore = {
   setStatusByKey(key: string, code: string) {
     set({ statuses: { ...state().statuses, [key]: code } })
   },
+  correctRow(key: string, patch: Partial<Pick<Appointment, 'code' | 'chart' | 'first' | 'last'>>) {
+    set({ rowEdits: { ...state().rowEdits, [key]: { ...state().rowEdits[key], ...patch } } })
+  },
 
   /** New Appointment ▸ Save Appointment */
   book(provider: string, offset: number, draft: Parameters<typeof bookedAppointment>[0]) {
@@ -291,6 +316,22 @@ export const schedulerStore = {
     const added: Added[] = items.map((x) => ({ key: newKey(), provider: x.provider, offset: x.offset, row: { ...bookedAppointment(x.draft), ...x.extra }, kind: 'booked' as const }))
     set({ added: [...state().added, ...added], last })
     return added.map((a) => a.key)
+  },
+
+  /** Fill a current empty pre-slot in place; its captured scheduling fields and key remain intact. */
+  fillExistingAppointmentSlot(key: string, identity: {chart: string; first: string; last: string; reason: string}): boolean {
+    const existing = state().added.find(item => item.key === key && !state().removed.includes(key))
+    if (!existing || existing.kind !== 'slot' || existing.row.chart || !/^\d+$/.test(identity.chart) || !identity.first.trim() || !identity.last.trim() || !identity.reason.trim()) return false
+    set({added: state().added.map(item => item.key === key ? {...item, kind: 'booked' as const, row: {...item.row, ...identity}} : item), last: 'preset-booked', current: {provider:existing.provider,offset:existing.offset,key}})
+    return true
+  },
+
+  /** CIH 84884916: edit an existing local series booking while preserving its key and linked state. */
+  updateAppointment(key: string, patch: { provider?: string; offset?: number; row?: Partial<Appointment> }): boolean {
+    const found = state().added.find(item => item.key === key && !state().removed.includes(key))
+    if (!found) return false // Imported/native charted records require native lifecycle evidence.
+    set({ added: state().added.map(item => item.key === key ? { ...item, ...(patch.provider ? { provider: patch.provider } : {}), ...(patch.offset !== undefined ? { offset: patch.offset } : {}), row: { ...item.row, ...patch.row } } : item), last: 'series-appointment-updated' })
+    return true
   },
 
   /** Delete Recurring Appointment ▸ Select from series ▸ Ok ▸ Yes */
@@ -322,10 +363,12 @@ export const schedulerStore = {
   saveDay(provider: string, offset: number) {
     const s = state()
     const savedBills = { ...s.savedBills }
+    const savedRowEdits = { ...s.savedRowEdits }
     for (const row of dayRows(s, provider, offset)) {
       if (s.billed[row.key] && row.issue) savedBills[row.key] = row.issue
+      if (s.rowEdits[row.key]) savedRowEdits[row.key] = { ...s.rowEdits[row.key] }
     }
-    set({ savedBills, last: 'daybook-saved' })
+    set({ savedBills, savedRowEdits, last: 'daybook-saved' })
   },
 
   /** Action ▸ Bill MSP (all encounters), Ctrl+I: every row with a diagnosis */
@@ -385,8 +428,8 @@ export const schedulerStore = {
   },
 
   /** Quick Patient Registration Form ▸ Register (F2) */
-  register(key: string) {
-    const chart = String(19000 + Object.keys(state().charted).length + 1)
+  register(key: string, registeredChart?: string) {
+    const chart = registeredChart ?? String(19000 + Object.keys(state().charted).length + 1)
     set({ charted: { ...state().charted, [key]: chart }, last: 'registered' })
     return chart
   },
@@ -403,6 +446,9 @@ export const schedulerStore = {
   openedEncounter(key: string | null) {
     set({ openedFrom: key })
   },
+
+  /** Source note adapter writes the actual Complete bit for its own retained row. */
+  setDocumentStatus(key:string,complete:boolean){set({noted:{...state().noted,[key]:complete}})},
 
   /** Encounter Detail Window ▸ Save: the note is complete, DS reads C */
   noteSaved() {
@@ -462,8 +508,29 @@ export const schedulerStore = {
     set({ [key]: [...state()[key], ...fresh], last: 'shift-added' } as Partial<SchedulerState>)
   },
 
-  setShifts(rows: ShiftRow[], resource: boolean) {
-    set({ [resource ? 'resourceShifts' : 'shifts']: rows } as Partial<SchedulerState>)
+  setShifts(rows: ShiftRow[], resource: boolean, week = -1) {
+    const key=resource?'resourceShiftWeeks':'shiftWeeks'
+    set({ [key]:{...state()[key],[week]:rows}, ...(week===-1?{[resource?'resourceShifts':'shifts']:rows}:{}) } as Partial<SchedulerState>)
+  },
+
+  copyShiftWeeks({sourceWeek,startWeek,weeks,days,resource,owner,targetOwner,allOwners=false}:{sourceWeek:number;startWeek:number;weeks:number;days:number[];resource:boolean;owner:string;targetOwner?:string;allOwners?:boolean}) {
+    const source=shiftRowsForWeek(state(),sourceWeek,resource).filter(row=>allOwners||row.provider===owner)
+    if(!source.length||!days.length||!Number.isInteger(weeks)||weeks<1||weeks>52)return false
+    const key=resource?'resourceShiftWeeks':'shiftWeeks'
+    const next={...state()[key]}
+    for(let i=0;i<weeks;i++){
+      const week=startWeek+i*7
+      let destination=shiftRowsForWeek(state(),week,resource).map(row=>({...row,days:row.days.map(day=>({...day}))}))
+      for(const from of source){
+        const name=targetOwner||from.provider
+        let at=destination.findIndex(row=>row.provider===name)
+        if(at<0){at=destination.length;destination.push({provider:name,days:Array.from({length:7},()=>({from1:'',to1:'',from2:'',to2:'',note:''}))})}
+        destination[at]={...destination[at]!,days:destination[at]!.days.map((day,index)=>days.includes(index)?{...from.days[index]!}:day)}
+      }
+      next[week]=destination
+    }
+    set({[key]:next,...(next[-1]?{[resource?'resourceShifts':'shifts']:next[-1]}:{}),shiftCopy:{weeks,days:days.length,owners:source.length},last:'shifts-copied'} as Partial<SchedulerState>)
+    return true
   },
 
   setShiftSelection(owner: string, week: number, resource: boolean) {

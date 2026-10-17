@@ -1,3 +1,5 @@
+import {clericalTransfer} from '../data/cih-clerical-transfer-source'
+import {CihClericalTransfer} from './CihClericalTransfer'
 import { useState, type ReactNode } from 'react'
 import { CHART_IMPORT, EXPORT_CHARTS, EXPORT_LOGS, IMPORT_CHARTS, IMPORT_LOGS } from '../data/exchange'
 import { useScreenReport } from '../host/screen-state'
@@ -22,7 +24,8 @@ import { DialogFooter, FormLine, SectionCaption } from './formKit'
    ========================================================================= */
 
 /* --- Export Chart(s) ------------------------------------------------------ */
-export function ExportChartsView() {
+export function ExportChartsView(){const s=clericalTransfer.use();return s.enabled?<CihClericalTransfer kind='export'/>:<LegacyExportChartsView/>}
+function LegacyExportChartsView() {
   const [by, setBy] = useState(EXPORT_CHARTS.selectBy[0]!)
   const [format, setFormat] = useState(EXPORT_CHARTS.formats[0]!)
   const [log, setLog] = useState<{ chart: string; patient: string; status: string }[]>([])
@@ -140,11 +143,12 @@ function LogListView({ title, spec }: { title: string; spec: typeof EXPORT_LOGS 
   )
 }
 
-export const ExportLogsView = () => <LogListView title="Chart Export Log Reports" spec={EXPORT_LOGS} />
-export const ImportLogsView = () => <LogListView title="Chart Import Log Reports" spec={IMPORT_LOGS} />
+export const ExportLogsView = () => {const s=clericalTransfer.use();return s.enabled?<CihClericalTransfer kind='export-log'/>:<LogListView title="Chart Export Log Reports" spec={EXPORT_LOGS}/>}
+export const ImportLogsView = () => {const s=clericalTransfer.use();return s.enabled?<CihClericalTransfer kind='import-log'/>:<LogListView title="Chart Import Log Reports" spec={IMPORT_LOGS}/>}
 
 /* --- Import Chart(s) — 303497 image 9f0ea9c0 ------------------------------ */
-export function ImportChartsView() {
+export function ImportChartsView(){const s=clericalTransfer.use();return s.enabled?<CihClericalTransfer kind='import'/>:<LegacyImportChartsView/>}
+function LegacyImportChartsView() {
   const [stage, setStage] = useState<null | 'import' | 'log'>(null)
   useScreenReport(stage === 'import' ? { dialog: 'chart-import' } : stage === 'log' ? { dialog: 'print-preview' } : {})
   return (

@@ -1,3 +1,7 @@
+import {isHarbourIcbc} from '../data/cih-harbour-icbc-source'
+import {harbourNoCharge} from '../data/cih-harbour-nocharge-source'
+import {billing252Review} from '../data/cih-billing252-review-source'
+import {patientSavedEdits} from '../data/patient-edits'
 import { useState } from 'react'
 import {
   PBButton, PBCheckbox, PBCommandRow, PBDropDownDataWindow, PBMessageBox, PBSelect,
@@ -190,7 +194,8 @@ export function UnsentMspView({ onPrompt }: { onPrompt?: (prompt: ClaimPrompt) =
       insurance come in from the chart's Demographics. */
   const fromChart = (chart: string, base: ClaimForm = c) => {
     const state = base.state === 'saved' ? 'loaded' : base.state
-    const p = roster.find((r) => r.chart === chart.trim())
+    const basePatient=roster.find((r)=>r.chart===chart.trim())
+    const p=basePatient&&billing252Review.get().kind&&basePatient.chart==='900252'?{...basePatient,...patientSavedEdits(basePatient.chart)}:basePatient
     if (!p) {
       /* a chart that no longer matches takes the name it brought in with it */
       const was = roster.some((r) => r.chart === base.chart)
@@ -525,7 +530,7 @@ export function UnsentMspView({ onPrompt }: { onPrompt?: (prompt: ClaimPrompt) =
             return (
               <Line key={n}>
                 <LL>Ref To/By:</LL>
-                <Radios name={`ref-${n}`} at={`claim-ref-${n}`} value={mode} onChange={(v) => set(n === 1 ? { ref1: v } : { ref2: v })} options={[
+                <Radios name={`ref-${n}`} at={`claim-ref-${n}`} choiceLabels={harbourNoCharge.get().enabled&&c.chart==='900260'?{'N/A':'N/A',To:'To',By:'By'}:undefined} value={mode} onChange={(v) => set(n === 1 ? { ref1: v } : { ref2: v })} options={[
                   { value: 'N/A', label: 'N/A', x: 348 },
                   { value: 'To', label: 'To', x: 390 },
                   { value: 'By', label: 'By', x: 427 },
@@ -540,7 +545,7 @@ export function UnsentMspView({ onPrompt }: { onPrompt?: (prompt: ClaimPrompt) =
         <Band caption="OPTIONS:">
           <Line>
             <LL>MVA:</LL>
-            <Radios name="mva" at="claim-mva" value={c.mva ?? 'No'} onChange={(v) => set({ mva: v })} options={[
+            <Radios name="mva" at="claim-mva" choiceLabels={isHarbourIcbc(c.chart)?{Yes:'Yes',No:'No'}:undefined} value={c.mva ?? 'No'} onChange={(v) => set({ mva: v })} options={[
               { value: 'Yes', label: 'Yes', x: 348 },
               { value: 'No', label: 'No', x: 388 },
             ]} />
@@ -645,8 +650,8 @@ export function UnsentMspView({ onPrompt }: { onPrompt?: (prompt: ClaimPrompt) =
           </Line>
           <Line>
             <LL>Payee No.:</LL>
-            <At x={346} top={3}><span data-tutorial-id="host.mois.field.claim-payee-no">{rosterProvider(c.doctor)?.payee ?? '54321'}</span></At>
-            <At x={400}><PBCheckbox label="Change Payee" /></At>
+            <At x={346} top={3}>{isHarbourIcbc(c.chart)&&c.changePayee?<Field w={52} value={c.payeeOverride??''} onChange={value=>set({payeeOverride:value})} id="claim-payee-no"/>:<span data-tutorial-id="host.mois.field.claim-payee-no">{rosterProvider(c.doctor)?.payee ?? '54321'}</span>}</At>
+            <At x={400}>{isHarbourIcbc(c.chart)?<PBCheckbox label="Change Payee" checked={!!c.changePayee} onChange={value=>set({changePayee:value})} tutorialId="host.mois.field.claim-change-payee"/>:<PBCheckbox label="Change Payee" />}</At>
             <RL end={578}>Sub Facility:</RL>
             <At x={580}><Field w={60} value={c.subFacility ?? '00000'} onChange={(v) => set({ subFacility: v })} /></At>
             <At x={660}><Field w={76} value="FFS" style={G} readOnly /></At>

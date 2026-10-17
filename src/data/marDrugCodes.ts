@@ -39,6 +39,10 @@ export type MarDrugCode = {
   system: 'HC-DPD' | 'HC-NHP' | 'HISTORICAL'
   /** Reference Set membership */
   refSets: ('BCIMM' | 'APPMED')[]
+  /** Vendor-local identifiers captured in a dated source, not normalized clinical codes. */
+  sourceCode?:string
+  sourceCodeSystem?:string
+  sourceProvenance?:string
 }
 
 const dpd = (generic: string, brand: string, atc: string, atcName: string, agent = '', refSets: MarDrugCode['refSets'] = ['BCIMM'], extra: Partial<MarDrugCode> = {}): MarDrugCode => ({
@@ -46,6 +50,10 @@ const dpd = (generic: string, brand: string, atc: string, atcName: string, agent
 })
 
 export const MAR_DRUG_CODES: MarDrugCode[] = [
+  // Source32286305 capture102204694 supplies this historical label only.
+  // No product identifier, DIN, ATC or canonical coding is invented.
+  dpd('DTaP-IPV-HB','HISTORICAL IMMUNIZATION','','','DTaP-IPV-HB',['BCIMM'],{system:'HISTORICAL',sourceCode:'',sourceCodeSystem:'',sourceProvenance:'CIH32286305 capture102204694;historicalmedicationlabel;productidentifieruncaptured'}),
+  dpd('HEPATITIS B IMMUNOGLOBULIN (HUMAN)','HISTORICAL IMMUNIZATION','','','HBIg',['BCIMM'],{system:'HISTORICAL',sourceCode:'1025',sourceCodeSystem:'SNOMED-CT',sourceProvenance:'CIH18285637 screenshot;2016vendor-localcode1025;canonicalSNOMEDidentityunverified'}),
   /* 8898305e — the "tetanus" search, in the capture's order */
   dpd('MENINGOCOCCAL POLYSACCHARIDE VACCINE GRP C 10MCG', 'NEISVAC-C', 'J07AH07', 'MENINGOCOCCUS C, PURIFIED POLYSACCHARIDES ANTIGEN CONJUGATED', 'Men-C-C'),
   dpd('PNEUMOCOCCAL POLYSACC. SEROT. 18C CONJUG. TO TETANUS TOXOID', 'SYNFLORIX', 'J07AL02', 'PNEUMOCOCCUS, PURIFIED POLYSACCHARIDES ANTIGEN CONJUGATED', 'Pneu-C-10'),

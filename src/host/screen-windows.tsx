@@ -113,3 +113,12 @@ export function useSessionState<T>(key: string, initial: T): [T, (next: T | ((pr
   }, [bump, key, store])
   return [value, set]
 }
+
+/** Internal atomic transfer of already validated native frame records. Undefined
+ * removes a formerly absent entry, so normal hooks still get their own initial
+ * value after rollback. No data from this API is published in host snapshots. */
+export function useNativeSessionTransfer(){
+ const ctx=useContext(ScreenWindowContext),store=ctx?.store??fallbackStore
+ const [,localBump]=useReducer((n:number)=>n+1,0),bump=ctx?.bump??localBump
+ return (entries:readonly (readonly [string,unknown])[])=>{for(const [key,value] of entries){if(value===undefined)store.delete(key);else store.set(key,value)}bump()}
+}

@@ -13,9 +13,6 @@ import { PBMessageBox } from '../pb'
    ========================================================================= */
 
 export function RaisedMessageBox({ zIndex = 96, ...props }: ComponentProps<typeof PBMessageBox> & { zIndex?: number }) {
-  return (
-    <div style={{ position: 'absolute', inset: 0, zIndex }}>
-      <PBMessageBox {...props} />
-    </div>
-  )
+  // PBMessageBox portals its layer to the desktop; its own zIndex must be raised.
+  return <PBMessageBox {...props} zIndex={zIndex} />
 }

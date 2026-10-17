@@ -1,3 +1,4 @@
+import { cihHealthIssueRecords, useCihHealthIssueState } from './cih-health-issues'
 import { useMemo } from 'react'
 import { chartExportFor, useLoadedChart, type MoisChartExport, type MoisChartGroup, type MoisRecord } from './charts'
 import { ROW_MAPS, rowsFromExport } from './charts/to-rows'
@@ -9,7 +10,8 @@ export function useChartExport(): MoisChartExport | null {
 
 export function useChartRecords(group: MoisChartGroup, sort?: string): MoisRecord[] {
   const data = useChartExport()
-  return useMemo(() => sortedRecords(data?.[group] ?? [], sort), [data, group, sort])
+  const state=useCihHealthIssueState(),patient=usePatient()
+  return useMemo(() => sortedRecords(group==='health_issue'?cihHealthIssueRecords(data,patient.chart,state):data?.[group] ?? [], sort), [data, group, sort,patient.chart,state])
 }
 
 function sortedRecords(records: MoisRecord[], sort?: string): MoisRecord[] {
@@ -36,5 +38,6 @@ export function useChartRows(node: string): Record<string, string>[] {
 
 export function useNodeRecords(node: string): MoisRecord[] {
   const data = useChartExport()
-  return useMemo(() => recordsForNode(data, node), [data, node])
+  const state=useCihHealthIssueState(),patient=usePatient()
+  return useMemo(() => node==='conditions'?cihHealthIssueRecords(data,patient.chart,state):recordsForNode(data, node), [data, node,patient.chart,state])
 }

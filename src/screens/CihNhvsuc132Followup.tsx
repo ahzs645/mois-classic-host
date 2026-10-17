@@ -1,0 +1,13 @@
+import {usePatient} from '../data/patient-context'
+import {nhvsuc132,isNhvsuc132,actualNhvsuc132Order} from '../data/cih-nhvsuc132-source'
+import {nhvsuc132Followup,nhvsuc132FollowupOutcomes,nhvsuc132ActualFailedAttempts,beginNhvsuc132TcaMessage,NHVSUC132_ASSIGNED_TCA} from '../data/cih-nhvsuc132-followup'
+import {NHVSUC132_COORD} from '../data/cih-nhvsuc132-contract'
+import {useCihOrderSession} from '../data/cih-order-records'
+import {useCihOrderWorkflowChildren} from '../data/cih-order-workflow'
+import {useWorkspaceStore} from '../data/workspaceStore'
+import {useSchedulerStore} from '../data/schedulerStore'
+import {useScreenReport} from '../host/screen-state'
+import {PBButton,PBBand} from '../pb'
+import {useOpenWindow} from './areaWindowRegistry'
+export function CihNhvsuc132FollowupReporter(){const chart=usePatient().chart;nhvsuc132.use();nhvsuc132Followup.use();useCihOrderSession();useCihOrderWorkflowChildren();useWorkspaceStore();useSchedulerStore();useScreenReport(nhvsuc132FollowupOutcomes(chart));return null}
+export function CihNhvsuc132Followup(){const patient=usePatient(),open=useOpenWindow();nhvsuc132.use();nhvsuc132Followup.use();useCihOrderSession();useCihOrderWorkflowChildren();useWorkspaceStore();if(!isNhvsuc132(patient.chart))return null;const order=actualNhvsuc132Order(patient.chart),kind=nhvsuc132.get().kind;if(!['future-schedule','future-dawson','tca-two-attempts'].includes(kind))return null;const task=(role:string)=>{if(order)open('create-task',{chart:patient.chart,patient:patient.full,linkedTo:'Order - record id: '+order.id_order,assigneeOptions:[NHVSUC132_COORD,'OAT 1 DAW'],user:role})};return <div style={{padding:8}}><PBBand>NHVSUC — supplied future reminder and failed-contact follow-up</PBBand>{kind==='tca-two-attempts'?<PBButton command="nhvsuc132-tca-after-two" disabled={!order||nhvsuc132ActualFailedAttempts(patient.chart).length!==2} onClick={()=>{if(order&&beginNhvsuc132TcaMessage(patient.chart))open('create-message',{chart:patient.chart,patient:patient.full,linkedTo:'Order '+order.id_order,recordId:order.id_order,sendTo:NHVSUC132_ASSIGNED_TCA})}}>Message assigned TCA after two saved failed attempts</PBButton>:<><p>The requested date, unavailable schedule and reminder date are independently supplied administrative facts. This creates a reminder, with no appointment or live call.</p><PBButton command="nhvsuc132-future-task" disabled={!order} onClick={()=>task(NHVSUC132_COORD)}>Create local future reminder Task</PBButton>{kind==='future-dawson'&&<PBButton command="nhvsuc132-future-dawson-task" disabled={!order} onClick={()=>task('OAT 1 DAW')}>Request Dawson Creek companion reminder</PBButton>}</>}</div>}

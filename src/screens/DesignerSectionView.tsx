@@ -13,6 +13,8 @@ import { ConceptTransfer } from './ConceptTransferWindows'
 import { addConcept, conceptRow, useConcepts } from '../data/concepts'
 import { CarePlanTemplatesView } from './CarePlanTemplatesView'
 import { useScreenReport } from '../host/screen-state'
+import { useSessionState } from '../host/screen-windows'
+import {useTemplateMeta} from '../data/letterDocs'
 import { LAYER, ModalWindow } from './dialogKit'
 
 /* ============================================================================
@@ -88,7 +90,7 @@ export function DesignerSectionView({ node, onClose }: { node: string; onClose?:
 
 function DesignerList({ screen, onClose }: { screen: DesignerListScreen; onClose?: () => void }) {
   const host = usePBInstrumentation()
-  const [added, setAdded] = useState<DesignerRow[]>([])
+  const [added, setAdded] = useSessionState<DesignerRow[]>(`cih-designer-added:${screen.node}`,[])
   const [filter, setFilter] = useState<Record<string, string>>({})
   const [cur, setCur] = useState(0)
   const [detail, setDetail] = useState<DesignerRow | null>(null)
@@ -108,7 +110,12 @@ function DesignerList({ screen, onClose }: { screen: DesignerListScreen; onClose
   const concepts = useConcepts()
   const isConcept = screen.node === 'ad-concept'
   const base = useMemo(() => (isConcept ? concepts.map(conceptRow) : screen.rows), [isConcept, concepts, screen.rows])
-  const all = useMemo(() => [...base, ...added], [base, added])
+  const [templateMetadata]=useTemplateMeta()
+  const all = useMemo(() => [...base, ...added].map(row=>{
+    if(screen.node!=='ad-letters')return row
+    const metadata=templateMetadata.find(item=>item.name===row.name)
+    return metadata?{...row,type:metadata.type,desc:metadata.description}:row
+  }), [base, added,screen.node,templateMetadata])
   const rows = useMemo(() => all.filter((r) => screen.columns.every((c) => {
     if (c.filterCheck && onlyTicked[c.key]) return Boolean(r[c.key])
     const term = filter[c.key]?.trim().toLowerCase()
@@ -117,6 +124,7 @@ function DesignerList({ screen, onClose }: { screen: DesignerListScreen; onClose
   })), [all, filter, onlyTicked, screen.columns])
   const anchorKey = screen.anchorKey ?? screen.columns[0]!.key
   const rowId = (r: DesignerRow) => {
+    if(r.__cihKey)return String(r.__cihKey)
     const v = String(r[anchorKey] ?? '')
     return v ? pbSlug(v.slice(0, 32)) : ''
   }
@@ -127,7 +135,7 @@ function DesignerList({ screen, onClose }: { screen: DesignerListScreen; onClose
      Concept Mapping capture shows both windows stacked (f05574eb03be), and
      every other article's step list says the detail window opens next. */
   const createRecord = (values: Record<string, string>) => {
-    let row = rowFromDialog(screen.columns, values, screen.newRow)
+    let row = {...rowFromDialog(screen.columns, values, screen.newRow),__cihKey:`cih-designer-${added.length+1}`} as DesignerRow
     if (isConcept) {
       const c = addConcept({
         type: String(row.type || 'GRP'), hm: false, group: String(row.group ?? ''), hmCode: '0',

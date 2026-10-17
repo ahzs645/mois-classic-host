@@ -1,0 +1,9 @@
+/** Current145883752v64 /139723639v37, exact source-known local administrative tasks. Pure contract. */
+export const CURRENT_IMM_TASK_CHART='900299'
+export const CURRENT_IMM_TASK_FIXTURES={'cih-current-immunization-reminder-phone-task':'phone','cih-current-aefi-demographic-info-task':'demographic'} as const
+export type CurrentImmTaskKind=typeof CURRENT_IMM_TASK_FIXTURES[keyof typeof CURRENT_IMM_TASK_FIXTURES]
+export const CURRENT_IMM_TASK_GIVEN={phone:{page:'145883752',version:'64',id:'current-immunization-reminder-phone-task',user:'(RN) STRIM, PATRICIA',team:'',due:'2026.10.08',task:'IMMUNIZATION REMINDER PHONE CALL',group:'IMMUNIZATIONS',detail:'Message left to call PHN.'},demographic:{page:'139723639',version:'37',id:'current-aefi-demographic-info-task',user:'',team:'REGIONAL DATA ENTRY',due:'2026.09.18',task:'UPDATE CLIENT DEMOGRAPHICS IN PANORAMA',group:'INFO UPDATE',detail:'Update client address in Panorama'}} as const
+export const CURRENT_IMM_TASK_PATHS=['currentImmunizationTaskSaved','currentImmunizationTaskRetained','currentImmunizationTaskAckSaved','currentImmunizationTaskCompletedSaved','currentImmunizationTaskFollowUpSaved','currentImmunizationTaskSuccessfulContactDocumented','currentImmunizationTaskOriginalId','currentImmunizationTaskExternalDelivered','currentImmunizationTaskActualPhoneCall','currentImmunizationTaskPanoramaUpdated'] as const
+
+export const CURRENT_IMM_TASK_UNSUCCESSFUL='2026.09.18 — Message left to call PHN. Fictional completed contact attempt supplied by the responsible nurse; no real call is made.'
+export const CURRENT_IMM_TASK_SUCCESS='2026.09.18 — The fictional responsible nurse supplies that contact was successfully completed and administrative appointment information communicated. Supplied completed documentation only; no clinical assessment or real telephone call is performed.'

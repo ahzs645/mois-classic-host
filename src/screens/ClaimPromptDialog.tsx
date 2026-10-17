@@ -1,3 +1,5 @@
+import {historicalDaybook} from '../data/cih-historical-daybook-source'
+import {billing252ReconSubset} from '../data/cih-billing252-review-source'
 import { useMemo, useState } from 'react'
 import { PBCheckbox, PBInput, type PBColumn } from '../pb'
 import {
@@ -228,7 +230,7 @@ export function ClaimPromptDialog({
   }, [unsentStore.rows, sentStore.rows, filters, includeR1, prompt, sortKey, unsent, chartNo])
 
   const cursor = usePagedCursor(rows.length, PAGE)
-  useScreenReport({ rows: rows.length, row: `claim-${String(rows[cursor.at]?.last ?? '').toLowerCase()}` })
+  useScreenReport({ ...billing252ReconSubset(prompt,rows,filters),rows: rows.length, row: `claim-${String(rows[cursor.at]?.last ?? '').toLowerCase()}` })
 
   const type = (key: string, value: string) => {
     const next = { ...draft, [key]: value }
@@ -328,7 +330,7 @@ export function ClaimPromptDialog({
         current: cursor.at,
         onCurrentChange: cursor.setCurrent,
         onActivate: pick,
-        rowTutorialId: (r) => `host.mois.row.claim-${String(r.last ?? '').toLowerCase() || 'row'}`,
+        rowTutorialId: (r) => historicalDaybook.get().enabled&&r.sourceChart==='900255'&&typeof r.sourceEncounter==='string'?`host.mois.row.claim-historical-${r.sourceEncounter}`:`host.mois.row.claim-${String(r.last ?? '').toLowerCase() || 'row'}`,
         empty: 'No claim matches those filters.',
       }}
       below={prompt === 'recon' && (

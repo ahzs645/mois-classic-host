@@ -1,3 +1,38 @@
+import {isClericalMonth} from '../data/cih-clerical2016-month-source'
+import {slide182,saveSlide182} from '../data/cih-scheduler-slide182'
+import{CALL292_INLINE_KEY,call292,call292Case,beginCall292Inline,inlineCall292Rows,saveCall292Inline,commitCall292}from '../data/cih-callcentre292-source'
+import{CihCallCentre292InlineCell,CihCallCentre292Dialogs,CihCallCentre292Reason,CihCallCentre292Provider}from './CihCallCentre292'
+import{CALL290_INLINE_KEY,call290Inline,beginCall290Inline,inlineCall290Rows,saveCall290Inline}from '../data/cih-callcentre290-inline'
+import{CihCallCentre290InlineCell,CihCallCentre290InlineDialogs,CihCallCentre290OriginalChartLookup}from './CihCallCentre290Inline'
+import {call291}from '../data/cih-callcentre291-source'
+import {isHistoricalResource286} from '../data/cih-historical-resource286-source'
+import {call290,call290RowWritable}from '../data/cih-callcentre290-source'
+import {isNhvsuc132,nhvsuc132,nhvsuc132RoomValue,draftNhvsuc132Room,commitNhvsuc132Rooms} from '../data/cih-nhvsuc132-source'
+import {isPostpartumBooking,postpartumBookingRoom,draftPostpartumBookingRoom,commitPostpartumBookingRooms} from '../data/cih-postpartum-booking'
+import {isMhsu266,mhsu266} from '../data/cih-mhsu266-source'
+import {isHarbourNoShow,harbourNoShow,rememberHarbourNoShowStatus} from '../data/cih-harbour-noshow-source'
+import {isHarbourClinical,harbourClinical,harbourClinicalRoomValue,harbourClinicalRoomDraft,commitHarbourClinicalRoom,rememberHarbourClinicalStatus} from '../data/cih-harbour-clinical-source'
+import {isHarbourScheduling,harbourScheduling} from '../data/cih-harbour-scheduling-source'
+import {recordLeadershipGroupScheduleSelection} from '../data/cih-leadership-group-source'
+import {isMaternity257,maternity257,maternity257Directory,maternity257Draft,commitMaternity257} from '../data/cih-maternity257-source'
+import {useEncounterSession} from '../host/encounterArea'
+import {isTeladoc256,teladoc256,teladoc256Draft,commitTeladoc256} from '../data/cih-teladoc256-source'
+import {TELADOC256_PROVIDER,TELADOC256_ORG} from '../data/cih-teladoc256-contract'
+import {isNhvcSopSource,nhvcSopOutcomes,nhvcSopRoomDrafts,nhvcSopRoomValue,setNhvcSopRoomDraft,commitNhvcSopRooms} from '../data/cih-nhvc-sop-source'
+import {isWellnessSource} from '../data/cih-wellness-source'
+import {wellnessRoomDrafts,wellnessRoomValue,setWellnessRoomDraft,commitWellnessRooms,wellnessSchedulingOutcomes} from '../data/cih-wellness-scheduling'
+import {cnAdmOutcomes,cnAdmSavedRows,cnAdmCopies,commitCnAdmDay} from '../data/cih-cn-adm-source'
+import {isPhaseIIGroupProfile,phaseIIGroupOutcomes,phaseIIGroupRecords} from '../data/cih-phaseii-groups'
+import {isBpmhScheduler,bpmhRoomValue,setBpmhRoomDraft,commitBpmhRooms,bpmhComplementRoomDrafts,bpmhComplementOutcomes} from '../data/cih-nhvc-bpmh-complements'
+import {nhvcAssessmentOutcomes,nhvcAssessmentRoomDrafts,nhvcAssessmentRoomValue,setNhvcAssessmentRoomDraft,commitNhvcAssessmentRooms} from '../data/cih-nhvc-assessment-source'
+import {nhvcAssessmentCase} from '../data/cih-nhvc-assessment-contract'
+import {mhkScheduling,isMhkScheduling,mhkRowOnline,mhkSchedulingSnapshot} from '../data/cih-mhk-scheduling'
+import {oatAppointmentOutcomes} from '../data/cih-oat-appointments'
+import {cihCovidAppointments,cihCovidAppointmentOutcomes,commitCihCovidAppointments} from '../data/cih-covid-scheduler'
+import {isCihFallsSource} from '../data/cih-source-measure-panels'
+import {cihFallsAppointmentOutcomes,cihFallsRoomDrafts,cihFallsRoomValue,setCihFallsRoomDraft,commitCihFallsRooms} from '../data/cih-falls-scheduling'
+import {isSus251Booking} from '../data/cih-programme251-sus-booking-source'
+import {SUS251_BOOKING_RESOURCE} from '../data/cih-programme251-sus-booking-contract'
 import { useProviderRoster, useResourceRoster } from '../data/user-account-session'
 import { useScreenReport } from '../host/screen-state'
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
@@ -8,10 +43,10 @@ import {
 } from '../pb'
 import { dotsOf } from '../data/clock'
 import {
-  APPOINTMENT_STATUSES, HIDDEN_BY_DEFAULT, VISIT_CODE_FILL, weekdayOf,
+  APPOINTMENT_STATUSES, HIDDEN_BY_DEFAULT, VISIT_CODE_FILL, visitCodeRows, weekdayOf,
 } from '../data/daybook'
 import {
-  dayRows, encounterOf, resourceRows, schedulerStore, setSchedulerBridge, useSchedulerStore,
+  dayRows, encounterOf, resourceRows, shiftRowsForWeek, schedulerStore, setSchedulerBridge, useSchedulerStore,
   type DayRow, type EncounterOpen,
 } from '../data/schedulerStore'
 import { shiftMinutes } from '../data/schedulerSetup'
@@ -121,7 +156,7 @@ const tailColumns: PBColumn<Appt>[] = [
 /** the column keys in each View Type's order (art. 303795) */
 function viewColumns(view: string): PBColumn<Appt>[] {
   const resource: PBColumn<Appt> = { key: 'resource', header: 'Resource', width: 76 }
-  const room: PBColumn<Appt> = { key: 'room', header: 'Room', width: 58 }
+  const room: PBColumn<Appt> = { key: 'room', header: 'Room', width: 58, render:row=>isNhvsuc132(row.chart)&&schedulerStore.get().added.some(a=>a.key===row.key)?<PBInput w={56} value={nhvsuc132RoomValue(row.key,row.room)} data-tutorial-id={'host.mois.field.nhvsuc132-daybook-room-'+row.hr+row.mn} onChange={e=>draftNhvsuc132Room(row.key,e.target.value)}/>:isPostpartumBooking(row.chart)&&schedulerStore.get().added.some(a=>a.key===row.key)?<PBInput w={56} value={postpartumBookingRoom(row.key,row.room)} data-tutorial-id={'host.mois.field.postpartum-booking-room-'+row.chart} onChange={e=>draftPostpartumBookingRoom(row.key,e.target.value)}/>:isHarbourClinical(row.chart)&&row.key===harbourClinical.get().appointmentKey?<PBInput w={56} value={harbourClinicalRoomValue(row.key,row.room)} data-tutorial-id='host.mois.field.harbour-daybook-room' onChange={event=>harbourClinicalRoomDraft(row.key,event.target.value)}/>:isMaternity257(row.chart)&&schedulerStore.get().added.some(e=>e.key===row.key)?<PBInput w={56} value={maternity257.get().drafts[row.key]?.room??row.room} data-tutorial-id={'host.mois.field.maternity257-room-'+row.hr+row.mn} onChange={event=>maternity257Draft(row.key,{room:event.target.value})}/>:isTeladoc256(row.chart)&&schedulerStore.get().added.some(e=>e.key===row.key)?<PBInput w={56} value={teladoc256.get().drafts[row.key]?.room??row.room} data-tutorial-id='host.mois.field.teladoc256-daybook-room' onChange={event=>teladoc256Draft(row.key,{room:event.target.value})}/>:isNhvcSopSource(row.chart)&&schedulerStore.get().added.some(entry=>entry.key===row.key)?<PBInput w={56} value={nhvcSopRoomValue(row.key,row.room)} data-tutorial-id={`host.mois.field.nhvc-sop-daybook-room-${row.hr}${row.mn}`} onChange={e=>setNhvcSopRoomDraft(row.key,e.target.value)}/>:isWellnessSource(row.chart)&&schedulerStore.get().added.some(entry=>entry.key===row.key)?<PBInput w={56} value={wellnessRoomValue(row.key,row.room)} data-tutorial-id={`host.mois.field.wellness-daybook-room-${row.hr}${row.mn}`} onChange={e=>setWellnessRoomDraft(row.key,e.target.value)}/>:isBpmhScheduler(row.chart)&&schedulerStore.get().added.some(entry=>entry.key===row.key)?<PBInput w={56} value={bpmhRoomValue(row.key,row.room)} data-tutorial-id={`host.mois.field.bpmh-daybook-room-${row.hr}${row.mn}`} onChange={e=>setBpmhRoomDraft(row.key,e.target.value)}/>:isCihFallsSource(row.chart)&&schedulerStore.get().added.some(entry=>entry.key===row.key)?<PBInput w={56} value={cihFallsRoomValue(row.key,row.room)} data-tutorial-id={`host.mois.field.cih-falls-daybook-room-${row.hr}${row.mn}`} onChange={e=>setCihFallsRoomDraft(row.key,e.target.value)}/>:nhvcAssessmentCase(row.chart)&&schedulerStore.get().added.some(entry=>entry.key===row.key)?<PBInput w={56} value={nhvcAssessmentRoomValue(row.key,row.room)} data-tutorial-id={`host.mois.field.nhvc-assessment-daybook-room-${row.hr}${row.mn}`} onChange={e=>setNhvcAssessmentRoomDraft(row.key,e.target.value)}/>:row.room }
   const fees: PBColumn<Appt> = { key: 'fees', header: '# Fees', width: 44, align: 'center' }
   if (view === 'Provider') return [...identityColumns, room, ...flagColumns, ...tailColumns]
   if (view === 'Biller') {
@@ -145,8 +180,30 @@ function decorate(
   onStatus: (i: number, code: string) => void,
   onIssueDots: () => void,
   onReasonDots: () => void,
+  onMhkChartDots?: (row:Appt)=>void,
 ): PBColumn<Appt>[] {
   return cols.map((c) => {
+    if(call292.get().active&&shown.some(({row})=>row.key===CALL292_INLINE_KEY)){const prior=c.render;return {...c,render:(row:Appt,n:number)=>row.key===CALL292_INLINE_KEY?<CihCallCentre292InlineCell column={c.key}/>:prior?prior(row,n):row[c.key]}}
+    if(c.key==='reason'&&call292.get().enabled)return {...c,render:(row:Appt)=>row.key===call292.get().originalKey?<CihCallCentre292Reason/>:row.reason}
+    const originalRender=c.render;const inlineRender=(row:Appt,n:number)=>row.key===CALL290_INLINE_KEY?<CihCallCentre290InlineCell column={c.key}/>:originalRender?originalRender(row,n):row[c.key];
+    if(call290Inline.get().active&&shown.some(({row})=>row.key===CALL290_INLINE_KEY))return {...c,render:inlineRender};
+    if(c.key==='chartDots'&&call290.get().enabled)return {...c,render:(row:Appt)=>row.key===call290.get().originalKey?<CihCallCentre290OriginalChartLookup/>:'…'}
+    if(c.key==='reason')return {...c,render:(row:Appt,n:number)=>row.chart==='900223'&&n===current?<PBInput w="100%" value={row.reason} data-tutorial-id="host.mois.field.cn-adm-daybook-reason" onChange={e=>schedulerStore.setReason(row.key,e.target.value)}/>:row.reason}
+
+    if(isMhkScheduling()&&c.key==='chartDots')return {...c,render:(row:Appt)=>mhkRowOnline(row.key)?<span title="Remove from Online Schedule before booking this published slot." data-tutorial-id={`host.mois.field.mhk-published-blocked-${row.hr}${row.mn}`}> </span>:<button className="pb-dw__dots" data-tutorial-id={`host.mois.lookup.mhk-slot-chart-${row.hr}${row.mn}`} onClick={()=>{onMhkChartDots?.(row)}}>…</button>}
+    if(isMhkScheduling()&&c.key==='hr')return {...c,render:(row:Appt)=><span title={mhkRowOnline(row.key)?'myhealthkey — published local slot':undefined}>{row.hr}{mhkRowOnline(row.key)?<small style={{color:'#087e8b',marginLeft:2}}>◆</small>:null}</span>}
+    if (c.key === 'code') return { ...c, render: (row: Appt, n: number) => n !== current ? row.code :
+      <PBSelect w="100%" options={[...new Set([...Object.keys(VISIT_CODE_FILL), ...visitCodeRows.map(item => item.code), 'X', 'T'])]}
+        value={row.code} data-tutorial-id={`host.mois.field.daybook-code-${row.hr}${row.mn}`}
+        onChange={event => schedulerStore.correctRow(row.key, { code: event.target.value })} /> }
+    if (['chart', 'first', 'last'].includes(c.key)) return { ...c, render: (row: Appt, n: number) =>
+      <span data-tutorial-id={`host.mois.cell.${c.key}-${row.hr}${row.mn}`} style={{ display: 'block', minHeight: '1em' }}>
+        {n !== current ? String(row[c.key] ?? '') : <PBInput w="100%" value={String(row[c.key] ?? '')} readOnly={!call290RowWritable(row.key)||c.key==='chart'}
+          onChange={event=>{if(call290RowWritable(row.key)&&(c.key==='first'||c.key==='last'))schedulerStore.correctRow(row.key,{[c.key]:event.target.value})}}
+          data-tutorial-id={`host.mois.field.daybook-${c.key}-${row.hr}${row.mn}`}
+          style={{ border: 0, background: 'transparent', padding: 0, height: 16, color: 'inherit' }}
+          onKeyDown={event => { if (event.key === 'Delete') { event.preventDefault(); schedulerStore.correctRow(row.key, { [c.key]: '' }) } }} />}
+      </span> }
     if (c.key === 'as') {
       return {
         ...c,
@@ -161,6 +218,7 @@ function decorate(
                   key={i}
                   w="100%"
                   value={row.as}
+                  tutorialId={`host.mois.field.appt-status-${row.hr}${row.mn}`}
                   display="code"
                   columns={[
                     { key: 'code', header: 'Code', width: 46 },
@@ -212,8 +270,8 @@ function decorate(
    the Chart and Visit Reason "…" columns too, and a 77 px Provider */
 const resourceColumns: PBColumn<Appt>[] = [
   ...identityColumns,
-  { key: 'provider', header: 'Provider', width: 77 },
-  { key: 'room', header: 'Room', width: 58 },
+  { key: 'provider', header: 'Provider', width: 77,render:row=>isMaternity257(row.chart)&&schedulerStore.get().added.some(e=>e.key===row.key)?<PBSelect w={75} options={maternity257Directory(row.chart).filter(r=>r.kind==='role'||r.name.startsWith('TRAINING MATERNITY')).map(r=>r.name)} value={maternity257.get().drafts[row.key]?.provider??row.provider??''} data-tutorial-id={'host.mois.field.maternity257-provider-'+row.hr+row.mn} onChange={event=>maternity257Draft(row.key,{provider:event.target.value})}/>:isTeladoc256(row.chart)&&schedulerStore.get().added.some(e=>e.key===row.key)?<PBSelect w={75} options={[TELADOC256_ORG,TELADOC256_PROVIDER]} value={teladoc256.get().drafts[row.key]?.provider??row.provider??''} data-tutorial-id='host.mois.field.teladoc256-daybook-provider' onChange={event=>teladoc256Draft(row.key,{provider:event.target.value})}/>:row.provider },
+  { key: 'room', header: 'Room', width: 58, render:row=>isNhvsuc132(row.chart)&&schedulerStore.get().added.some(a=>a.key===row.key)?<PBInput w={56} value={nhvsuc132RoomValue(row.key,row.room)} data-tutorial-id={'host.mois.field.nhvsuc132-daybook-room-'+row.hr+row.mn} onChange={e=>draftNhvsuc132Room(row.key,e.target.value)}/>:isPostpartumBooking(row.chart)&&schedulerStore.get().added.some(a=>a.key===row.key)?<PBInput w={56} value={postpartumBookingRoom(row.key,row.room)} data-tutorial-id={'host.mois.field.postpartum-booking-room-'+row.chart} onChange={e=>draftPostpartumBookingRoom(row.key,e.target.value)}/>:isHarbourClinical(row.chart)&&row.key===harbourClinical.get().appointmentKey?<PBInput w={56} value={harbourClinicalRoomValue(row.key,row.room)} data-tutorial-id='host.mois.field.harbour-daybook-room' onChange={event=>harbourClinicalRoomDraft(row.key,event.target.value)}/>:isMaternity257(row.chart)&&schedulerStore.get().added.some(e=>e.key===row.key)?<PBInput w={56} value={maternity257.get().drafts[row.key]?.room??row.room} data-tutorial-id={'host.mois.field.maternity257-room-'+row.hr+row.mn} onChange={event=>maternity257Draft(row.key,{room:event.target.value})}/>:isTeladoc256(row.chart)&&schedulerStore.get().added.some(e=>e.key===row.key)?<PBInput w={56} value={teladoc256.get().drafts[row.key]?.room??row.room} data-tutorial-id='host.mois.field.teladoc256-daybook-room' onChange={event=>teladoc256Draft(row.key,{room:event.target.value})}/>:isNhvcSopSource(row.chart)&&schedulerStore.get().added.some(entry=>entry.key===row.key)?<PBInput w={56} value={nhvcSopRoomValue(row.key,row.room)} data-tutorial-id={`host.mois.field.nhvc-sop-daybook-room-${row.hr}${row.mn}`} onChange={e=>setNhvcSopRoomDraft(row.key,e.target.value)}/>:isWellnessSource(row.chart)&&schedulerStore.get().added.some(entry=>entry.key===row.key)?<PBInput w={56} value={wellnessRoomValue(row.key,row.room)} data-tutorial-id={`host.mois.field.wellness-daybook-room-${row.hr}${row.mn}`} onChange={e=>setWellnessRoomDraft(row.key,e.target.value)}/>:row.room },
   ...flagColumns.filter((c) => c.key !== 'issueDots' && c.key !== 'servicesDots'),
 ]
 
@@ -295,13 +353,15 @@ const NAME_LEFT = 3 + 13 + identityColumns
   .reduce((a, c) => a + Number(c.width), 0)
 
 export function SchedulerView({
-  mode = 'provider', offset = 0, onMove, provider = DESKTOP_PROVIDER_DEFAULT, onProvider,
+  mode = 'provider', offset = 0, onMove,onDate, provider = DESKTOP_PROVIDER_DEFAULT, onProvider,
   apptRow = 0, onApptRow, onApptStatus, chart, onOpenEncounter, onOpenNode,
 }: {
   mode?: 'provider' | 'resource'
   /** days from the day book's opening day; the frame owns it */
   offset?: number
   onMove?: (move: DaybookMove) => void
+  /** Source18285381 manual Date/F4 calendar selection. */
+  onDate?: (offset:number)=>void
   /** whose day book this is; the frame owns it so a lesson can check it */
   provider?: string
   onProvider?: (provider: string) => void
@@ -318,15 +378,35 @@ export function SchedulerView({
   /** @deprecated — booking, billing and statuses live in data/schedulerStore */
   apptStatuses?: unknown; booked?: unknown; billedRows?: unknown; onBill?: unknown; onNewAppt?: unknown
 }) {
+  const [enteredDate,setEnteredDate]=useState(daybookStamp(offset))
+  const datePicker=useRef<HTMLInputElement>(null)
+  useEffect(()=>setEnteredDate(daybookStamp(offset)),[offset])
+  const chooseDate=(value:string)=>{const normal=value.replaceAll('-','.');setEnteredDate(normal);if(!/^\d{4}\.\d{2}\.\d{2}$/.test(normal))return;const [year,month,day]=normal.split('.').map(Number);const date=new Date(year!,month!-1,day!);if(date.getFullYear()!==year||date.getMonth()+1!==month||date.getDate()!==day)return;onDate?.(Math.round((Date.UTC(year!,month!-1,day!)-Date.UTC(2026,7,11))/86400000))}
   const sched = useSchedulerStore()
+  cnAdmSavedRows.use()
+  cnAdmCopies.use()
+  useScreenReport(cnAdmOutcomes(chart??''))
+  mhkScheduling.use()
+  useScreenReport(mhkSchedulingSnapshot())
+  useScreenReport(oatAppointmentOutcomes(chart??''))
+  cihCovidAppointments.use()
+  useScreenReport(['900171','900191'].includes(chart??'')?cihCovidAppointmentOutcomes(sched,chart):{})
+  const teladocEncounterArea=useEncounterSession();teladoc256.use();maternity257.use();wellnessRoomDrafts.use()
+  useScreenReport(wellnessSchedulingOutcomes(chart??''))
+  nhvsuc132.use();cihFallsRoomDrafts.use()
+  bpmhComplementRoomDrafts.use()
+  useScreenReport(bpmhComplementOutcomes(chart??''))
+  nhvcAssessmentRoomDrafts.use();nhvcSopRoomDrafts.use();useScreenReport(nhvcSopOutcomes(chart??''))
+  useScreenReport(nhvcAssessmentOutcomes(chart??''))
   const extras = useSchedulerExtras()
   const ws = useWorkspaceStore()
   const openWindow = useOpenWindow()
   const roster = usePatientRoster()
   const [view, setView] = useState('Scheduler')
-  const [hide, setHide] = useState({ noshow: true, rebooked: true, cancelled: true, discharged: false })
-  const daybookProviders = useProviderRoster()
-  const resources = useResourceRoster()
+  const [hide, setHide] = useState({ noshow: !(call290.get().enabled||call291.get().enabled||(call292.get().enabled&&call292Case()?.mode!=='create')), rebooked: !(call290.get().enabled||call291.get().enabled||(call292.get().enabled&&call292Case()?.mode!=='create')), cancelled: !(call290.get().enabled||call291.get().enabled||(call292.get().enabled&&call292Case()?.mode!=='create')), discharged: false })
+  const daybookProviders = useProviderRoster(chart)
+  useScreenReport(phaseIIGroupOutcomes())
+  const resources = useResourceRoster(chart)
   const [resource, setResource] = useState('1')
   const [jump, setJump] = useState({ first: '', last: '' })
   /* or Show Only: AS / DS */
@@ -340,9 +420,10 @@ export function SchedulerView({
   const isResource = mode === 'resource'
   const host = usePBInstrumentation()
 
+  const earlyInline=call292.use();const callInline=call290Inline.use()
   const all: Appt[] = useMemo(
-    () => (isResource ? resourceRows(resource, offset) : dayRows(sched, provider, offset)) as Appt[],
-    [isResource, resource, offset, sched, provider],
+    () => (isResource ? resourceRows(resource, offset) : [...inlineCall292Rows(provider,offset),...inlineCall290Rows(provider,offset),...dayRows(sched, provider, offset)]) as Appt[],
+    [isResource, resource, offset, sched, provider,callInline,earlyInline],
   )
   const hidden = (code: string) => (
     (code === 'N' && hide.noshow) || (code === 'R' && hide.rebooked)
@@ -363,7 +444,7 @@ export function SchedulerView({
   /* the menus and the Scheduler windows act on the current appointment */
   useEffect(() => {
     if (isResource) return
-    if (current) schedulerStore.setCurrent(provider, offset, current.key)
+    if (current) {schedulerStore.setCurrent(provider, offset, current.key);recordLeadershipGroupScheduleSelection(provider,current.key)}
   }, [isResource, provider, offset, current?.key])
   useEffect(() => {
     if (isResource) return
@@ -380,7 +461,11 @@ export function SchedulerView({
   }, [isResource, chart, onOpenEncounter, onOpenNode, onProvider, onMove, offset])
 
   const setStatus = (i: number, code: string) => {
+    const key = all[i]?.key
+    if (code === 'C' && key && extras.seriesOf[key]) { openWindow('cancel-recurring-appointment', { key }); return }
     schedulerStore.setStatus(provider, offset, i, code)
+    rememberHarbourClinicalStatus(chart??'',key,code)
+    rememberHarbourNoShowStatus(chart??'',key,code)
     onApptRow?.(i)
     onApptStatus?.(i, code)
   }
@@ -501,30 +586,43 @@ export function SchedulerView({
     }, () => {
       host?.report('openUtility', { window: 'daybook-visit-reason' })
       openWindow('daybook-visit-reason')
-    }))
+    },row=>{const hit=shown.find(entry=>entry.row.key===row.key);if(hit)onApptRow?.(hit.i);schedulerStore.setCurrent(provider,offset,row.key);host?.report('lookup',{field:'mhk-slot-chart-'+row.hr+row.mn});openWindow('cih-mhk-published-chart')}))
   const form = schedulerExtras.daybookForm(provider, offset)
-  useScreenReport({ daybookAliasPresent: Boolean(form.alias), resource: isResource ? pbSlug(resource) : null, resourceAppointments: isResource ? all.length : 0 })
+  useScreenReport({clericalMonthDaybookDate:isClericalMonth(chart??'')?daybookStamp(offset):'',clericalMonthDaybookProvider:isClericalMonth(chart??'')?provider:'',cihOrderWorkflowSchedulerAppointmentVisible:!!current&&current.chart==='900129'&&current.reason==='INITIAL ASSESSMENT — FICTIONAL SUPPLIED BOOKING'&&provider==='BEARDWOOD, WALTER'&&sched.added.some(entry=>entry.key===current.key&&entry.kind==='booked'&&entry.offset===offset),...cihFallsAppointmentOutcomes('900126'), daybookAliasPresent: Boolean(form.alias), resource: isResource ? pbSlug(resource) : null, resourceAppointments: isResource ? all.length : 0, savedSeries: extras.series.length, groupSeries: extras.series.filter((series) => series.kind === 'group').length, seriesLast: extras.last, activeSeriesAppointments: extras.series.flatMap(series => series.keys).filter(key => !sched.removed.includes(key)).length, seriesProvider: extras.series[0] ? pbSlug(extras.series[0].provider) : '', seriesTime: extras.series[0] ? `${extras.series[0].hr}${extras.series[0].mn}` : '', cancelledSeriesAppointments: sched.added.filter(item => extras.seriesOf[item.key] && sched.statuses[item.key] === 'C').length })
   const setForm = (patch: Parameters<typeof schedulerExtras.setDaybookForm>[2]) => schedulerExtras.setDaybookForm(provider, offset, patch)
-  const LOCATIONS = ['', ...new Set([...all.map((r) => r.loc).filter(Boolean), ...daybookProviders.map((p) => p.loc)])]
+  const LOCATIONS = ['', ...new Set([...all.map((r) => r.loc), ...daybookProviders.map((p) => p.loc)].filter((location): location is string => typeof location === 'string' && location.length > 0))]
 
   /* the time bar: shift hours clear, the rest grey, and a bar per booking */
-  const shifts = isResource ? [] : shiftMinutes(sched.shifts, provider, weekdayOf(offset))
+  const shifts = isResource ? [] : shiftMinutes(shiftRowsForWeek(sched,offset-((weekdayOf(offset)+6)%7)), provider, weekdayOf(offset))
   const offShift = (h: number) => shifts.length > 0 && !shifts.some(([a, b]) => h * 60 >= a && h * 60 < b)
 
   /* the resource book's six are the provider book's first six, in the same
      order (`scheduler-resource-daybook-left.png`) */
   const commands: PBCommand[] = isResource
     ? [
-      { label: 'New Appt', onClick: () => openWindow('new-appointment') },
+      { label: 'New Appt', onClick: () => openWindow('new-appointment',isHistoricalResource286(chart??'')?{historicalResource2016:'1',resource}:chart==='900223'?{provider,date:daybookStamp(offset)}:undefined) },
       { label: 'Appt Series', onClick: () => openWindow('appointment-series', { kind: 'patient' }) },
-      { label: 'Save' }, { label: 'Delete Appt' }, { label: 'Undo' }, { label: 'Refresh' },
+      { label: 'Save',onClick:isHarbourClinical(chart??'')?()=>{commitHarbourClinicalRoom();schedulerStore.saveDay(provider,offset)}:isMaternity257(chart??'')?()=>{commitMaternity257(teladocEncounterArea.update);schedulerStore.saveDay(provider,offset)}:isTeladoc256(chart??'')?()=>{commitTeladoc256(teladocEncounterArea.update);schedulerStore.saveDay(provider,offset)}:isWellnessSource(chart??'')?()=>{commitWellnessRooms(chart??'');schedulerStore.saveDay(provider,offset)}:undefined }, { label: 'Delete Appt' }, { label: 'Undo' }, { label: 'Refresh' },
     ]
     : [
-      { label: 'New Appt', onClick: () => openWindow('new-appointment') },
+      { label: 'New Appt', onClick: () => {if(call292.get().enabled)beginCall292Inline(provider,daybookStamp(offset));else if(call290.get().enabled)beginCall290Inline(provider,daybookStamp(offset));else openWindow('new-appointment',chart==='900223'?{provider,date:daybookStamp(offset)}:undefined)} },
       { label: 'Appt Series', onClick: () => openWindow('appointment-series', { kind: 'patient' }) },
       { label: 'Save', onClick: () => {
+        if(slide182.get().enabled&&!saveSlide182(chart??'',provider,offset))return
+        if(call292.get().active){saveCall292Inline(teladocEncounterArea.session,teladocEncounterArea.update);return}
+        if(call292.get().enabled)commitCall292(provider,offset)
+        if(call290Inline.get().active){saveCall290Inline(teladocEncounterArea.session,teladocEncounterArea.update);return}
+        commitHarbourClinicalRoom()
+        commitPostpartumBookingRooms(chart??'',provider,offset)
+        commitMaternity257(teladocEncounterArea.update);commitTeladoc256(teladocEncounterArea.update);commitWellnessRooms(chart??'')
         commitDaybookMspLoc()
+        commitNhvsuc132Rooms(chart??'',provider,offset)
+        commitCihFallsRooms('900126',provider,offset)
+        commitBpmhRooms(chart??'',provider,offset)
+        commitNhvcAssessmentRooms(chart??'',provider,offset);commitNhvcSopRooms(chart??'',provider,offset)
         schedulerStore.saveDay(provider, offset)
+        commitCnAdmDay(chart??'',provider,offset)
+        if(['900171','900191'].includes(chart??''))commitCihCovidAppointments(schedulerStore.get(),provider,offset,chart)
       } },
       { label: 'Delete Appt', disabled: !current, onClick: () => openWindow('delete-appointment') },
       { label: 'Undo' },
@@ -554,7 +652,7 @@ export function SchedulerView({
         <div style={{ padding: '5px 8px 5px 12px', flex: 'none', width: 196 }}>
           <div className="pb-row">
             <span style={{ width: 39 }}>Date:</span>
-            <PBInput w={86} align="center" value={daybookStamp(offset)} readOnly style={{ background: '#fff' }} />
+            <PBInput w={86} align="center" value={enteredDate} onChange={event=>chooseDate(event.target.value)} onKeyDown={event=>{if(event.key==='F4'){event.preventDefault();datePicker.current?.showPicker?.()}}} data-tutorial-id="host.mois.field.cih-daybook-date" style={{ background: '#fff' }} /><input ref={datePicker} type="date" value={daybookStamp(offset).replaceAll('.','-')} onChange={event=>chooseDate(event.target.value)} tabIndex={-1} aria-label="Day Book calendar" style={{position:'absolute',width:1,height:1,opacity:0,pointerEvents:'none'}}/>
           </div>
           <div className="pb-row" style={{ marginTop: 6, gap: 3, width: 171 }}>
             {/* the captures paint these as plain ASCII, not guillemets */}
@@ -596,7 +694,7 @@ export function SchedulerView({
           <span className="pb-form__label pb-form__label--right" style={{ lineHeight: '19px' }}>Daybook For:</span>
           <div className="pb-row" data-tutorial-id={host?.anchor('daybookfor')}>
             {/* DEV: Daybook For 197 px, Service Location 157 px */}
-            <PBDropDownDataWindow
+            {call292.get().enabled?<CihCallCentre292Provider provider={provider} onProvider={onProvider}/>:<>            <PBDropDownDataWindow
               w={197}
               value={provider}
               display="provider"
@@ -610,7 +708,7 @@ export function SchedulerView({
                 host?.report('daybookFor', { provider: pbSlug(String(row.provider)) })
                 onProvider?.(String(row.provider))
               }}
-            />
+            /></>}
             {/* Members opens the Daybook For's member list (Desktop
                 11.44.08 PM: "Members List: TECHNICAL SUPPORT") */}
             <button className="pb-link" data-tutorial-id="host.mois.command.daybook-members" onClick={() => { host?.report('command', { command: 'daybook-members' }); openWindow('daybook-members', { provider }) }}>Members</button>
@@ -789,7 +887,7 @@ export function SchedulerView({
             if (code === 'A' || code === 'I' || code === 'S') return 'pb-dw--arrived'
             return HIDDEN_BY_DEFAULT.has(code) ? 'pb-dw--struck' : undefined
           }}
-          rowTutorialId={(row) => `host.mois.row.appt-${row.hr}${row.mn}`}
+          rowTutorialId={(row) => row.key===CALL292_INLINE_KEY?'host.mois.row.call292-inline-draft':call292.get().enabled&&row.key===call292.get().originalKey?'host.mois.row.call292-original':call292.get().enabled&&row.chart==='900292'?'host.mois.row.call292-created':row.key===CALL290_INLINE_KEY?'host.mois.row.call290-inline-draft':call290.get().enabled&&row.chart==='900290'&&schedulerStore.get().added.some(a=>a.key===row.key)&&row.key!==call290.get().originalKey?'host.mois.row.call290-booked':call290.get().enabled&&row.key===call290.get().originalKey?'host.mois.row.call290-original':call291.get().enabled&&row.chart==='900291'&&schedulerStore.get().added.some(a=>a.key===row.key)?'host.mois.row.call291-actual-appointment':call290.get().enabled&&row.key===call290.get().destinationKey?'host.mois.row.call290-empty-target':isMhsu266(row.chart)&&row.key===mhsu266.get().appointmentKey?'host.mois.row.mhsu266-actual-appointment':isHarbourNoShow(chart??'')&&row.key===harbourNoShow.get().key?'host.mois.row.harbour-noshow-appointment':isHarbourClinical(chart??'')&&row.key===harbourClinical.get().appointmentKey?'host.mois.row.harbour-clinical-appointment':isHarbourScheduling(chart??'')&&row.key===harbourScheduling.get().bookedKey?'host.mois.row.harbour-actual-appointment':isHarbourScheduling(chart??'')&&row.key===harbourScheduling.get().priorKey?'host.mois.row.harbour-prior-appointment':isSus251Booking(chart??'')&&isResource&&row.resource===SUS251_BOOKING_RESOURCE?(row.chart===chart?'host.mois.row.sus251-actual-appointment':'host.mois.row.sus251-provided-appointment'):isPhaseIIGroupProfile(chart??'')&&row.key===phaseIIGroupRecords.get().appointmentKey?'host.mois.row.leadership-original-group-appointment':isNhvcSopSource(row.chart)?'host.mois.row.nhvc-sop-appointment':isPhaseIIGroupProfile(chart??'')&&isResource&&row.resource==='GROUP ROOM'&&row.code==='G'&&!row.chart&&['Fall Prevention Assessment','Falls Prevention Assessment'].includes(row.reason)?'host.mois.row.phaseii-group-resource':isBpmhScheduler(row.chart)?'host.mois.row.bpmh-actual-appointment':isPhaseIIGroupProfile(chart??'')&&row.code==='X'&&!row.chart&&row.reason==='GROUP VISIT'?'host.mois.row.phaseii-group-provider-x':nhvcAssessmentCase(row.chart)?'host.mois.row.nhvc-assessment-appointment':row.chart==='900129'&&row.reason==='INITIAL ASSESSMENT — FICTIONAL SUPPLIED BOOKING'?'host.mois.row.cih-workflow-booked-appointment':`host.mois.row.appt-${row.hr}${row.mn}`}
           /* a day with no appointments paints a bare grid — every day-book
              capture reads "Appointment(s): 0" and carries no message */
           empty={false}
@@ -797,6 +895,8 @@ export function SchedulerView({
       </div>
 
       {!isResource && <PatientDetailSlide row={current} />}
+      {call292.get().enabled&&<CihCallCentre292Dialogs/>}
+      {call290.get().enabled&&<CihCallCentre290InlineDialogs/>}
     </>
   )
 }

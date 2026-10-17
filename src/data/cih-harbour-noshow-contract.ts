@@ -1,0 +1,7 @@
+/** Draft Harbour policy is not a live entitlement or an automatic charge rule. */
+export const HARBOUR_NOSHOW_DATE='2026.09.18'
+export const HARBOUR_NOSHOW_PROVIDER='TRAINING HARBOUR PHYSICIAN'
+export const HARBOUR_NOSHOW_FIXTURES:Record<string,'first'|'second'|'third'|'meet-greet'>={'cih-harbour-noshow-first-source':'first','cih-harbour-noshow-second-source':'second','cih-harbour-noshow-third-source':'third','cih-harbour-noshow-meet-greet-source':'meet-greet'}
+export const HARBOUR_NOSHOW_NOTE='Supplied fictional administrative facts: the 09:00 appointment was missed and the scenario time is 09:05. The responsible physician has explicitly supplied the applicable disposition for this training case. No replacement booking is created automatically. The Harbour source policy is IN PROCESS; this entry is not a clinical assessment or approval of current policy.'
+export const HARBOUR_NOSHOW_DISCHARGE_NOTE='The fictional responsible physician explicitly supplies clinic discharge on 18 September after the documented third missed appointment. Record the same original clinic Connection end date; preserve its original identity and all prior history.'
+export const HARBOUR_NOSHOW_PATHS=['harbourNoShowActualStatus','harbourNoShowCompletedNote','harbourNoShowNoAutomaticBooking','harbourNoShowGivenInvoice','harbourNoShowOriginalConnectionEnded','harbourNoShowOriginalPeersRetained','harbourNoShowComplete']

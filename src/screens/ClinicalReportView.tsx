@@ -1,4 +1,37 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {phaseI175ChartReviewDraftOutcomes} from '../data/cih-phasei175-chart-review'
+import {paper2023Readonly,isPaperRecovery2023} from '../data/cih-paper-recovery2023-source'
+import {PAPER2023_ORIGINAL} from '../data/cih-paper-recovery2023-contract'
+import {isCurrentPreviousAefi,currentPreviousAefi} from '../data/cih-current-aefi-previous-documentary'
+import{isDental280,dental280}from'../data/cih-dental280-reaction'
+import {currentAefiReturn,isCurrentAefiReturn,projectCurrentAefiReturn,inspectCurrentAefiReturn} from '../data/cih-current-aefi-return'
+import {isSource770,source770,projectSource770,reviewSource770} from '../data/cih-source770'
+import {phaseI175ViolencePreference} from '../data/cih-phasei175-preferences'
+import {isTbCurrentConsentPaper} from '../data/cih-tb-current-consent-paper'
+import {isHarbourFax} from '../data/cih-harbour-fax-source'
+import {HARBOUR_FAX_DOC} from '../data/cih-harbour-fax-contract'
+import {isHarbourRoi} from '../data/cih-harbour-roi-source'
+import {HARBOUR_ROI_RECORD} from '../data/cih-harbour-roi-contract'
+import {isPanel268} from '../data/cih-historical-panel268'
+import {useHistoricalPanel268} from './useHistoricalPanel268'
+import {isPath251Papers} from '../data/cih-programme251-path-paper-source'
+import {root40ConditionPapers,root40ConditionParent,root40ConditionPaperOutcomes} from '../data/cih-root40-condition-papers'
+import {CihRoot40ConditionPapers} from './CihRoot40ConditionPapers'
+import {nhvcViolencePreference} from '../data/cih-nhvc-violence-draft'
+import {isMeasures70457124} from '../data/cih-measures-70457124-source'
+import {sourceMeasureNavigation,sourceMeasureConcepts} from '../data/cih-measures-70457124-navigation'
+import {CihSourceMeasureTrend247} from './CihSourceMeasureNavigation247'
+import {isMhaLeaveSource,mhaLeaveSourceOutcomes} from '../data/cih-mha-leave-source'
+import {scp2017ReportProfile} from '../data/cih-scp2017-records'
+import {tbRecommendationEnabled} from '../data/cih-tb-recommendation-followups'
+import {CihTbRecommendationsConsults} from './CihTbRecommendationWindows'
+import {isCihMhsu2017} from '../data/cih-mhsu-2017-source'
+import {aefiReturnOutcomes} from '../data/cih-aefi-recommendation-return'
+import {useScreenReport} from '../host/screen-state'
+import {isClericalSource,CLERICAL_REVIEW,clericalOutcomes} from '../data/cih-clerical-phase-two'
+import {CihHistoricalConsultsView} from './CihHistoricalReferralWindows'
+import {cihMultiReportPriorAck,CIH_MULTI_ACK} from '../data/cih-multi-report-source'
+import {AddAttachmentDialog} from './AddAttachmentDialog'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNodeRecords } from '../data/chart-records'
 import { bindReportField, stamp } from '../data/charts/detail'
 import type { MoisRecord } from '../data/charts'
@@ -12,6 +45,7 @@ import {
 } from '../pb'
 import { PreferencesDetail } from './PreferencesDetail'
 import { PREFERENCE_SEARCH_FIELDS, preferenceCommands, usePreferenceFolder } from './PreferenceWindows'
+import { useCihReactionRiskEdits } from './CihReactionRiskEdits'
 import { CarePlanNoteFolder } from './CarePlanNoteFolder'
 import { useNoKnown } from './NoKnown'
 import { SearchForBand, searchFieldsFor, useFolderSearch } from './SearchForBand'
@@ -19,6 +53,9 @@ import { ChartIdentityStrip } from './patientKit'
 import { PreferenceEncounterDialog } from './PreferenceEncounterDialog'
 import { MeasurePanelPane, MeasureReportPane } from './MeasureReportPane'
 import { useMeasuresFolder } from './measuresFolder'
+import {isPhaseI175Aefi,phaseI175AefiMessageArgs} from '../data/cih-phasei175-aefi'
+import {isPhaseI175Reactions} from '../data/cih-phasei175-reactions'
+import {MOIS_TODAY} from '../data/patients'
 import { SignatureLink, recordKeyOf, useReportRecordEdits } from './reportRecordEdits'
 import { RECORD_FOLDERS, useReportRecords } from './reportRecords'
 import { useFolderReviews } from '../data/folder-reviews'
@@ -101,24 +138,25 @@ function paintedChoiceKey(chart: string, node: string, record: MoisRecord | unde
   if (!local) { local = `painted-draft-${++paintedDraftSequence}`; paintedDraftKeys.set(row, local) }
   return `${chart}:${node}:${local}`
 }
-function PaintedChoice({ field, choiceKey, node, value, style }: { field: PaintedField; choiceKey: string; node: string; value: string; style: CSSProperties }) {
+function PaintedChoice({ field, choiceKey, node, value, style, onCommit }: { field: PaintedField; choiceKey: string; node: string; value: string; style: CSSProperties; onCommit?:(value:string)=>void }) {
   const choice = field.choices!
   const name = pbSlug(field.label.replace(/:$/, ''))
   const [selected, setSelected] = useSessionState<string | null>(`painted-choice:${choiceKey}:${name}`, null)
   return <span style={style}><PBDropDownDataWindow
     w="100%" listW={365} disabled={field.disabled}
-    value={selected ?? value}
+    value={onCommit?value:selected ?? value}
     tutorialId={`host.mois.field.${node}-${name}`}
     columns={choice.singleColumn ? [{ key: 'value', header: choice.heading }] : [{ key: 'value', header: choice.heading, width: 124 }, { key: 'description', header: 'Description' }]}
     rows={choice.values.map((item, i) => ({ value: item, description: choice.descriptions?.[i] ?? '' }))}
-    onSelect={(row) => setSelected(row.value)}
+    onSelect={(row) => {if(onCommit)onCommit(row.value);else setSelected(row.value)}}
   /></span>
 }
 
 /* A detail page painted field by field (reportScreens' PaintedField): each
    caption and box at the x / y / width the capture measures, 16px boxes on
    the window face. */
-function PaintedForm({ fields, record, choiceKey, node, onSearch }: { fields: PaintedField[]; record?: MoisRecord; choiceKey: string; node: string; onSearch: (preset: string) => void }) {
+function PaintedForm({ fields, record, choiceKey, node, onSearch, onChange, onChoiceChange, choiceFields, tab }: { fields: PaintedField[]; record?: MoisRecord; choiceKey: string; node: string; onSearch: (preset: string) => void; onChange?: (label: string, value: string, index?: number, tab?: string) => void; tab?: string;onChoiceChange?:(label:string,value:string)=>void;choiceFields?:string[] }) {
+  const phaseI175PaintedChart=usePatient().chart
   const at = (f: PaintedField): CSSProperties => ({ position: 'absolute', left: f.x, top: f.y, width: f.w, height: f.h ?? 16 })
   return (
     <div className="pb-painted" style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, minWidth: 0 }}>
@@ -126,7 +164,8 @@ function PaintedForm({ fields, record, choiceKey, node, onSearch }: { fields: Pa
         const bound = f.kind === 'time' || f.kind === 'dots' ? f.value ?? '' : bindReportField({ label: f.label, kind: f.kind === 'date' ? 'date' : f.kind === 'check' ? 'check' : 'text' }, record)
         /* a fixed caption the capture prints inside the box (Reaction Risks'
            "Agent Category:" selector) wins over the record */
-        const stored = typeof bound === 'string' ? bound : ('value' in bound ? bound.value ?? '' : '')
+        const persisted = node === 'consults' && f.label === 'Date:' ? record?.[tab === 'Detail' ? i === 4 ? 'dtm_transcribed_date' : 'dtm_report_date' : i === 2 ? 'dtm_finish_date' : 'dtm_report_date'] : undefined
+        const stored = persisted ?? (typeof bound === 'string' ? bound : ('value' in bound ? bound.value ?? '' : ''))
         const value = f.value !== undefined && f.kind !== 'time' ? f.value : stored
         const caption = f.cap === false ? null : (
           <span
@@ -145,15 +184,15 @@ function PaintedForm({ fields, record, choiceKey, node, onSearch }: { fields: Pa
           ? <PaintedCheck checked={stored === 'Y' || stored === '1' || stored === '✓'} caption={f.value} style={at(f)} />
           : f.kind === 'combo'
           ? f.choices
-            ? <PaintedChoice field={f} choiceKey={choiceKey} node={node} value={value} style={at(f)} />
+            ? <PaintedChoice field={f} choiceKey={choiceKey} node={node} value={value} style={at(f)} onCommit={onChoiceChange&&choiceFields?.includes(f.label)?value=>onChoiceChange(f.label,value):undefined} />
             : <span style={at(f)}><PBDropField w="100%" defaultValue={value} disabled={f.disabled} /></span>
           : f.kind === 'lookup'
-          ? <span style={at(f)}><PBLookup w="100%" defaultValue={value} disabled={f.disabled} name={f.search ? `${f.search}-search` : undefined} onDots={f.search ? () => onSearch(f.search!) : undefined} /></span>
+          ? <span style={at(f)}><PBLookup w="100%" defaultValue={value} fieldId={onChange ? `host.mois.field.${node}-${pbSlug(f.label)}-${i}` : undefined} onChange={onChange ? value => onChange(f.label, value, i, tab) : undefined} disabled={f.disabled} name={f.search ? `${f.search}-search` : undefined} onDots={f.search ? () => onSearch(f.search!) : undefined} /></span>
           : f.kind === 'area'
-            ? <PBTextArea w={f.w} defaultValue={value} style={{ ...at(f), resize: 'none', ...freeText(f.label) }} />
+            ? <PBTextArea w={f.w} defaultValue={value} data-tutorial-id={onChange ? `host.mois.field.${node}-${pbSlug(f.label)}-${i}` : undefined} onChange={onChange ? event => onChange(f.label, event.target.value, i, tab) : undefined} style={{ ...at(f), resize: 'none', ...freeText(f.label) }} />
             : f.kind === 'dots'
               ? <PBButton bare className="pb-inputgroup__btn pb-inputgroup__btn--dots" style={{ ...at(f), height: 16 }}>…</PBButton>
-              : <PBInput w={f.w} align={f.kind === 'date' || f.kind === 'time' ? 'center' : undefined} defaultValue={value} disabled={f.disabled} style={at(f)} />
+              : <PBInput w={f.w} align={f.kind === 'date' || f.kind === 'time' ? 'center' : undefined} defaultValue={value} onKeyDown={isPhaseI175Reactions(phaseI175PaintedChart)&&node==='reaction'&&f.label==='Stop Date:'?event=>{if(event.ctrlKey&&event.key.toLowerCase()==='t'){event.preventDefault();event.currentTarget.value=MOIS_TODAY;onChange?.(f.label,MOIS_TODAY,i,tab)}}:undefined} data-tutorial-id={onChange ? `host.mois.field.${node}-${pbSlug(f.label)}-${i}` : undefined} onChange={onChange ? event => onChange(f.label, event.target.value, i, tab) : undefined} disabled={f.disabled} style={at(f)} />
         return <Fragment key={`${f.label}:${i}`}>{caption}{box}</Fragment>
       })}
     </div>
@@ -179,6 +218,9 @@ const RAIL_CAPTION_OFF: CSSProperties = { ...RAIL_CAPTION, color: '#868686' }
    screens/PaperFormsView.tsx. A different component per node, so switching
    folders remounts rather than changing the hooks this one calls. */
 export function ClinicalReportView(props: ReportViewProps) {
+  const historicalPatient=usePatient()
+  if(props.node==='consults'&&tbRecommendationEnabled(historicalPatient.chart))return <CihTbRecommendationsConsults/>
+  if(props.node==='consults'&&historicalPatient.chart==='900149')return <CihHistoricalConsultsView/>
   if (props.node === 'barriers' || props.node === 'resources') {
     /* Barriers to Care / Patient Resources: entered in the grid, Note on
        Detail (screens/CarePlanNoteFolder.tsx, art. 303512 / 303513) */
@@ -188,24 +230,28 @@ export function ClinicalReportView(props: ReportViewProps) {
 }
 
 function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewProps) {
+  useScreenReport(aefiReturnOutcomes())
   const nodeRecords = useNodeRecords(node)
   /* Preferences: this session's (New Preference, Quick Entry) first, saved
      edits and deletions applied, sortable (PreferenceWindows.tsx); a newly
      filed one becomes the current row */
   const prefs = usePreferenceFolder(node === 'prefs', nodeRecords, () => setCur(0))
-  const records = prefs.records
+  const records: MoisRecord[] = prefs.records
   const encounters = useNodeRecords('encounters')
   // Preference edits stay pending here until Save files them (data/carePlanRecords.ts), never export writes.
   const [drafts, setDrafts] = useState<Record<string, MoisRecord>>({})
   const [encounterOpen, setEncounterOpen] = useState(false)
+  const [sourcePreferenceAttachment,setSourcePreferenceAttachment]=useState(false)
   /* "… have not been reviewed for this patient" stands until a review is
      filed; then the title carries its date and a Last Reviewed line takes the
      banner's place (303791 `7d42bca7…png`, data/folder-reviews.ts) */
   const [nodeReviews] = useFolderReviews(node)
   const reviewed = layout.banner ? nodeReviews[0] : undefined
-  const screen = { ...layout, banner: reviewed ? undefined : layout.banner, title: reviewed ? `${layout.title} - (${reviewed.date})` : layout.title }
+  const historicalChart=usePatient().chart
+  const screen = { ...layout,...(node==='measures'&&isPanel268(historicalChart)?{filters:undefined,viewSelect:['Panel View','List View']}:{}), banner: reviewed ? undefined : layout.banner, title: reviewed ? `${layout.title} - (${reviewed.date})` : layout.title }
 
   const patient = usePatient()
+  useScreenReport(node==='prefs'&&isMhaLeaveSource(patient.chart)?mhaLeaveSourceOutcomes(patient.chart):{})
   const { open: openScreenWindow } = useScreenWindow()
   /* a "…" that searches codes opens the Universal Search Window on the
      field's preset (CodeLookupDialogs' `preset`, captures c11 / c13) */
@@ -214,14 +260,15 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
   const [tab, setTab] = useState(screen.tabs?.[0] ?? '')
   const [cur, setCur] = useState(() => initialRecordId && node === 'prefs' ? Math.max(0, records.findIndex(r => r.id_chart_preference === initialRecordId)) : 0)
   /* Measures' own taskbar, flag painting, filter and Panel tab (measuresFolder.tsx) */
-  const measures = useMeasuresFolder(node, screen.rows, cur)
+  const sourceTbCondition=node==='conditions'&&patient.chart==='900238'&&!!root40ConditionPapers.get().kind
+  const measures = useMeasuresFolder(node, sourceTbCondition?rowsFromExport('conditions',records).map((row,index)=>({...row,source2016Icd9:records[index]?.str_icd??''})):screen.rows, cur)
   /* New Record / Delete Record on the other report folders (reportRecordEdits.tsx) */
   /* New Record / Delete Record / Save / Undo, with Reaction Risks' New
      Reaction Risk window, on the allergy, adverse-event, condition and
      intervention folders (reportRecords.tsx). Where it is active it owns the
      rows, and the generic handler below passes straight through. */
   const own = useReportRecords({
-    node: RECORD_FOLDERS.has(node) ? node : '', rows: measures.rows, records, columns: layout.columns, cur, setCur,
+    node: RECORD_FOLDERS.has(node) && !scp2017ReportProfile(patient.chart,node) && !(node==='interventions'&&isCihMhsu2017(patient.chart)) ? node : '', rows: measures.rows, records, columns: layout.columns, cur, setCur,
     newWindow: node === 'reaction' || node === 'allergy' ? ALLERGY_WINDOWS.newRisk : node === 'events' ? ADVERSE_WINDOWS.newEvent : undefined,
   })
   const edits = useReportRecordEdits(own.active ? 'measures' : node, measures.rows, records, cur, setCur)
@@ -232,9 +279,16 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
     if (node !== 'prefs') return
     preferenceGrid.current?.querySelectorAll('tbody tr')[cur]?.scrollIntoView?.({ block: 'nearest' })
   }, [cur, node, records.length])
-  const sourceRecord = own.active ? own.recordAt(cur) : edits.records[cur]
+  const sourceRecord = node==='prefs' ? records[cur] : own.active ? own.recordAt(cur) : measures.active ? measures.record : edits.records[cur]
   const recordId = sourceRecord?.id_chart_preference ?? ''
-  const record = node === 'prefs' && sourceRecord ? { ...sourceRecord, ...drafts[recordId] } : sourceRecord
+  const rawRecord = node === 'prefs' && sourceRecord ? { ...sourceRecord, ...drafts[recordId] } : sourceRecord
+  const reactionEdits = useCihReactionRiskEdits(node, rawRecord)
+  const record = projectCurrentAefiReturn(patient.chart,node,tab,projectSource770(patient.chart,node,tab,reactionEdits.record))
+  useScreenReport(phaseI175ChartReviewDraftOutcomes(patient.chart,node,record,drafts))
+  useScreenReport(node==='documents'&&isPaperRecovery2023(patient.chart)?{paper2023OriginalSelected:record?.id_document===PAPER2023_ORIGINAL}:{})
+  useEffect(()=>inspectCurrentAefiReturn(patient.chart,node,tab,rawRecord?.id_adverse_event??''),[patient.chart,node,tab,rawRecord?.id_adverse_event])
+  useEffect(()=>reviewSource770(patient.chart,node,tab,rawRecord?.id_adverse_event??''),[patient.chart,node,tab,rawRecord?.id_adverse_event])
+  root40ConditionPapers.use();const [sourceConditionAttachment,setSourceConditionAttachment]=useState(false);useScreenReport(root40ConditionPaperOutcomes(patient.chart))
   /* Documents: Distribute, the editable Document Type, the Distribution tab (documentsDistribution.tsx, 303445) */
   const docs = useDocumentsDistribution({ node, record, records: edits.records, cur })
   const changePreference = (field: string, value: string) => {
@@ -246,7 +300,7 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
   /* Conditions' No Known and its ** NO KNOWN ** assertion (NoKnown.tsx, art. 303447) */
   const noKnown = useNoKnown(node === 'conditions' ? 'conditions' : '', own.rows.length)
   const base: PBCommand[] = screen.commands.map((c) => (c === null ? null : { label: c, disabled: screen.disabled?.includes(c) }))
-  const commands: PBCommand[] = noKnown.commands(own.commands(edits.commands(measures.commands(node !== 'prefs' ? base
+  let commands: PBCommand[] = noKnown.commands(own.commands(edits.commands(measures.commands(node !== 'prefs' ? base
     /* Preferences: New Record opens New Preference; Delete / Save / Undo /
        Refresh and Quick Entry as PreferenceWindows.tsx describes */
     : preferenceCommands(base, prefs, {
@@ -255,13 +309,22 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
       clearDrafts: () => setDrafts({}),
       undoDraft: () => setDrafts(({ [recordId]: _undone, ...rest }) => rest),
     })))))
+  const historicalPanel268=useHistoricalPanel268(node,measures.rows,cur,setCur)
+  commands = historicalPanel268.commands(reactionEdits.commands(commands))
   /* the record's right-click Option List (RecordOptionList.tsx) */
   const options = useRecordOptionList({ node, record, commands, setCur })
+  if(node==='prefs'&&(isTbCurrentConsentPaper(patient.chart)||isHarbourRoi(patient.chart)||isPath251Papers(patient.chart)||['900140','900174','900224'].includes(patient.chart)||isMhaLeaveSource(patient.chart)||!!nhvcViolencePreference(patient.chart,recordId)))commands=commands.map(command=>command?.label==='Attachment'?{...command,disabled:!recordId,onClick:()=>setSourcePreferenceAttachment(true)}:command)
+  if(node==='conditions'&&root40ConditionParent(patient.chart,record))commands=commands.map(command=>command?.label==='Attachment'?{...command,disabled:false,onClick:()=>setSourceConditionAttachment(true)}:command)
+  if (node === 'documents' || node === 'consults' || node === 'measures') commands = commands.map(command => command?.label === 'Attachment' ? { ...command, onClick: options.openAttachments } : command)
+  if(node==='documents'&&isHarbourRoi(patient.chart)&&record?.id_document===HARBOUR_ROI_RECORD)commands=commands.map(command=>command?.label==='Attachment'?{...command,onClick:()=>openArea('cih-harbour-roi-attachments')}:command)
   /* the rail's Acknowledgements: a Mark for Review filed on this record
      (RecordOptionWindows' reviewKeyOf, the same key its Workflow Summary reads) */
   const ws = useWorkspaceStore()
+  useScreenReport(clericalOutcomes())
+  if(isClericalSource(patient.chart)&&node==='measures')commands=commands.map(c=>c?.label==='Mark for Review'?{...c,label:'Set Aside',onClick:()=>openArea('mark-for-review',{rowKey:CLERICAL_REVIEW})}:c)
   const marked = !!record && ws.reviews.includes(reviewKeyOf(recordKeyOf(patient.chart, node, record)))
-  const acknowledgements = marked ? 1 : 0
+  const sourcePriorAck = patient.chart==='900145' && cihMultiReportPriorAck(record)
+  const acknowledgements = (marked ? 1 : 0) + (sourcePriorAck ? 1 : 0)
   /* a drop-down cell's pick (Family Hx's Relationship), per row, while the
      folder is open */
   const [picks, setPicks] = useState<Record<string, string>>({})
@@ -272,7 +335,7 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
     width: c.width,
     align: c.align,
     dots: c.dots,
-    render: c.check ? (r) => <PBCheckbox checked={r[c.key] === '✓' || r[c.key] === 'Y'} />
+    render: c.check ? (r,i) => node==='prefs'&&c.key==='s'?<PBCheckbox checked={r[c.key] === '✓' || r[c.key] === 'Y'} tutorialId={'host.mois.field.preference-grid-sensitive-'+(records[shown[i]?.index??i]?.id_chart_preference??'')} onChange={value=>{const index=shown[i]?.index??i,id=records[index]?.id_chart_preference;if(!id)return;setCur(index);setDrafts(previous=>({...previous,[id]:{...previous[id],str_sensitive:value?'Y':'N'}}))}}/>:<PBCheckbox checked={r[c.key] === '✓' || r[c.key] === 'Y'} />
       /* the current row's cell is the drop-down DataWindow; the others print
          their value (evidence/MATRIX-R0645-relationship) */
       : c.ddw ? (r, i) => {
@@ -296,11 +359,21 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
           style={{ border: 0, background: 'transparent', padding: 0, font: 'inherit', color: 'inherit', lineHeight: 'inherit' }}>...</PBButton>
       ) : undefined,
   })))
+  if(sourceTbCondition)columns.splice(Math.max(0,columns.findIndex(column=>column.key==='problem')),0,{key:'source2016Icd9',header:'ICD9',width:64})
+  if(scp2017ReportProfile(patient.chart,node))for(let i=0;i<columns.length;i++){
+    const column=columns[i]!
+    if(['date','performed'].includes(column.key))columns[i]={...column,render:(row,index)=>index===cur?<PBInput w="100%" value={row[column.key]??''} data-tutorial-id="host.mois.field.scp2017-report-date" onChange={event=>edits.sourcePatch({[node==='procedures'?'dtm_finish_date':'dtm_date']:event.target.value})}/>:row[column.key]}
+    else if(column.key==='by')columns[i]={...column,render:(row,index)=>index===cur?<PBInput w="100%" value={row.by??''} data-tutorial-id="host.mois.field.scp2017-report-by" onChange={event=>edits.sourcePatch({str_performed_by:event.target.value})}/>:row.by}
+    else if(column.key===(node==='procedures'?'d':'d2'))columns[i]={...column,render:(_row,index)=><PBButton bare command={index===cur?'scp2017-report-code':'scp2017-report-code-row-'+index} onMouseDown={()=>setCur(index)} onClick={edits.sourceLookup}>...</PBButton>}
+  }
+  if(node==='documents'&&patient.chart==='900145')for(let i=0;i<columns.length;i++){const column=columns[i]!;if(column.key==='date')columns[i]={...column,render:(row,index)=>index===cur?<PBInput w="100%" defaultValue={row.date??''} data-tutorial-id="host.mois.field.cih-multi-document-date" onChange={event=>edits.change?.('Date:',event.target.value)}/>:row.date}}
   /* Search For filters the grid (SearchForBand.tsx) without renumbering it:
      `cur` and the row anchors keep addressing the folder's own list */
   const searchFields = useMemo(() => (node === 'prefs' ? PREFERENCE_SEARCH_FIELDS
     : searchFieldsFor(layout.title, layout.columns, { concept: true })), [node, layout.title, layout.columns])
   const search = useFolderSearch(layout.title, searchFields)
+  const sourceNavigation=sourceMeasureNavigation.use(),sourceMeasures=node==='measures'&&isMeasures70457124(patient.chart)
+  const [sourceTrend,setSourceTrend]=useState(false)
   const gridRows = docs.rows(node === 'prefs' ? rowsFromExport('prefs', records.map(r => ({ ...r, ...drafts[r.id_chart_preference ?? ''] }))) : own.active ? own.rows : edits.rows)
   /* Measurements' Show: ticks. Show All ticks or clears the other three,
      and cleared it leaves the grid empty (2026-09-29 TRAINING capture c10).
@@ -317,7 +390,11 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
     if (/PATH|CYTO|HISTO/.test(cls)) return !!ticks.Pathology
     return !!ticks.Laboratory
   }
-  const shown = gridRows.map((row, index) => ({ row, index })).filter((x) => search.test(x.row) && admits(x.row))
+  const sourceRows:Record<string,string>[]=sourceMeasures?gridRows.map((row):Record<string,string>=>({...row,concept:sourceMeasureConcepts(row)})):gridRows
+  const sourceCategories=[...new Set(sourceRows.map(row=>row.category??'').filter(Boolean))].map(category=>category==='DCOBS'?'DCO':category).sort()
+  const shown = sourceRows.map((row, index) => ({ row, index })).filter((x) => search.test(x.row) && admits(x.row)&&(!sourceMeasures||!sourceNavigation.category||(x.row.category==='DCOBS'?'DCO':x.row.category)===sourceNavigation.category))
+  if(sourceMeasures&&sourceNavigation.view==='Panel View')shown.sort((a,b)=>(a.row.panel??a.row.id??'').localeCompare(b.row.panel??b.row.id??''))
+  useLayoutEffect(()=>{if(!sourceMeasures)return;sourceMeasureNavigation.set(state=>state.visible===shown.length&&state.filter===!!measures.filtering?state:{...state,visible:shown.length,filter:!!measures.filtering})},[sourceMeasures,shown.length,measures.filtering])
 
   /* the detail fields are uncontrolled (defaultValue), so they remount per
      record, not per row index: a record filed at the top of the list (New
@@ -337,7 +414,9 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
      footer (set 3 c01, set 2 c10, imaging-empty-screen.png). A New Record
      row has no export record behind it yet and still paints every field
      (TRAINING c12, Imaging Detail on a new record). */
-  const detail = !gridRows[cur] && painted ? null : painted ? <PaintedForm key={`${detailKey}:${cur}:${tab}`} fields={painted} record={docs.detail(record)} choiceKey={choiceKey} node={node} onSearch={searchCodes} /> : (
+  const sourcePaperReadonly=node==='documents'&&paper2023Readonly(patient.chart,record)
+  const paintedDetail = painted ? <PaintedForm key={`${detailKey}:${cur}:${tab}:${scp2017ReportProfile(patient.chart,node)?record?.str_code_term??'':''}`} fields={painted} record={docs.detail(record)} choiceKey={choiceKey} node={node} onSearch={searchCodes} onChoiceChange={reactionEdits.choiceChange} choiceFields={reactionEdits.choiceFields} onChange={(label,value,index,activeTab)=>{if(!reactionEdits.change(label,value))edits.change?.(label,value,index,activeTab)}} tab={tab} /> : null
+  const detail = !gridRows[cur] && painted ? null : painted ? (sourcePaperReadonly ? <fieldset disabled style={{border:0,padding:0,margin:0,minWidth:0,display:'flex',flex:'1 1 auto'}}>{paintedDetail}</fieldset> : paintedDetail) : (
     <div style={{ display: 'flex', gap: 10, padding: '6px 8px', alignItems: 'flex-start', minWidth: 0 }}>
       <div className="pb-form" style={{ padding: 0, gridTemplateColumns: '104px 1fr', flex: '1 1 auto', minWidth: 0, alignItems: 'start' }}>
         {form.left.map((f, i) => <Fragment key={`${detailKey}:${cur}:${tab}:${i}`}><Field f={bindReportField(f, record)} /></Fragment>)}
@@ -359,21 +438,23 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
 
   return (
     <>
+      {historicalPanel268.window}
+      {sourceMeasures&&sourceTrend&&<CihSourceMeasureTrend247 panelName={measures.panel.name} onClose={()=>{setSourceTrend(false);sourceMeasureNavigation.set(state=>({...state,trend:false}))}}/>}
       <PBViewHeader title={screen.title} right={<ChartHeaderIdentity />} />
       <PBCommandRow commands={docs.commands(commands)} />
 
       <ChartIdentityStrip
         search={<SearchForBand context={layout.title} fields={searchFields} value={search.text} onChange={search.setText} style={{ padding: 0, flex: '1 1 auto' }}
-          right={screen.viewSelect ? <PBSelect options={screen.viewSelect} w={120} />
+          right={screen.viewSelect ? <PBSelect options={screen.viewSelect} w={120} {...(historicalPanel268.active?historicalPanel268.viewProps:sourceMeasures?{value:sourceNavigation.view,'data-tutorial-id':'host.mois.field.source-measure-view',onChange:(event:import('react').ChangeEvent<HTMLSelectElement>)=>sourceMeasureNavigation.set(state=>({...state,view:event.target.value}))}:{})}/>
             : screen.hideLinked ? <span style={{ marginLeft: 12, whiteSpace: 'nowrap' }}><PBCheckbox label="Hide Linked Elsewhere" /></span> : undefined} />}
       />
 
       {screen.filters && (
         <div className="pb-row pb-row--gap-lg" style={{ padding: '0 8px 3px' }}>
           <span>Show:</span>
-          {screen.filters.map((f) => <PBCheckbox key={f.label} label={f.label} checked={!!ticks[f.label]} onChange={(on) => tick(f.label, on)} />)}
+          {screen.filters.map((f) => <PBCheckbox key={f.label} label={f.label} checked={!!ticks[f.label]} onChange={(on) => tick(f.label, on)} tutorialId={sourceMeasures?'host.mois.field.source-measure-show-'+pbSlug(f.label):undefined}/>)}
           <span className="pb-row__spacer" />
-          <span>Category:</span><PBSelect options={['', 'PSYCH', 'LAB', 'VITALS']} w={130} />
+          <span>Category:</span><PBSelect options={sourceMeasures?['',...sourceCategories]:['', 'PSYCH', 'LAB', 'VITALS']} w={130} {...(sourceMeasures?{value:sourceNavigation.category,'data-tutorial-id':'host.mois.field.source-measure-category',onChange:(event:import('react').ChangeEvent<HTMLSelectElement>)=>sourceMeasureNavigation.set(state=>({...state,category:event.target.value}))}:{})}/>
         </div>
       )}
 
@@ -386,21 +467,31 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
         </div>
       )}
 
-      <div ref={preferenceGrid} onContextMenu={options.active ? options.onContextMenu : undefined} style={{ padding: '0 3px', height: gridHeight, flex: 'none', display: 'flex', position: 'relative' }}>
+      <div ref={preferenceGrid} tabIndex={isPhaseI175Aefi(patient.chart)&&node==='events'?0:undefined} data-tutorial-id={isPhaseI175Aefi(patient.chart)&&node==='events'?'host.mois.field.phasei175-aefi-source':undefined} onKeyDown={isPhaseI175Aefi(patient.chart)&&node==='events'?event=>{if(event.ctrlKey&&event.key.toLowerCase()==='m'){const args=phaseI175AefiMessageArgs(patient.chart,record?.id_adverse_event??'');if(args){event.preventDefault();event.stopPropagation();openArea('create-message',args)}}}:undefined} onContextMenu={options.active ? options.onContextMenu : undefined} style={{ padding: '0 3px', height: gridHeight, flex: 'none', display: 'flex', position: 'relative' }}>
         <PBDataWindow
           columns={docs.columns(columns)}
           rows={shown.map((x) => x.row)}
+          groupBy={sourceMeasures&&sourceNavigation.view==='Panel View'?row=>row.panel||'individual:'+row.id:undefined}
+          groupLabel={sourceMeasures&&sourceNavigation.view==='Panel View'?(_group,group)=>[group[0]?.collected,group[0]?.by,group[0]?.cih_source_panel??group[0]?.test].filter(Boolean).join(' — '):undefined}
           current={Math.max(0, shown.findIndex((x) => x.index === cur))}
           rowTutorialId={(r, i) => {
             const index = shown[i]?.index ?? i
-            if (node === 'prefs') return `host.mois.row.preference-${records[index]?.id_chart_preference}`
+            if(isCurrentPreviousAefi(patient.chart)&&node==='events'&&(own.active?own.recordAt(index):records[index])?.id_adverse_event===currentPreviousAefi.get().event)return 'host.mois.row.current-previous-aefi-event'
+            if(isCurrentAefiReturn(patient.chart)&&node==='events'&&(own.active?own.recordAt(index):records[index])?.id_adverse_event===currentAefiReturn.get().event)return 'host.mois.row.current-aefi-return-event'
+            if(isSource770(patient.chart)){const actual=own.active?own.recordAt(index):records[index];if(node==='events'&&actual?.id_adverse_event===source770.get().event)return 'host.mois.row.source770-event';if(node==='reaction'&&actual?.str_substance_code==='02362384')return 'host.mois.row.source770-risk'}
+            if(sourceTbCondition&&records[index]?.id_health_issue)return `host.mois.row.root40-condition-${records[index]!.id_health_issue}`
+            if(node==='reaction'&&isDental280(patient.chart)){const actual=own.active?own.recordAt(index):records[index];if(actual?.id_allergy===dental280.get().target)return 'host.mois.row.dental280-source-risk'}
+            if(node==='reaction'&&isPhaseI175Reactions(patient.chart)){const agent=(own.active?own.recordAt(index):records[index])?.str_substance; if(agent==='LATEX')return 'host.mois.row.phasei175-risk-latex';if(agent==='PENICILLIN')return 'host.mois.row.phasei175-risk-penicillin'}
+            if (node === 'prefs') return phaseI175ViolencePreference(patient.chart,records[index]?.id_chart_preference)?'host.mois.row.phasei175-violence-preference':`host.mois.row.preference-${records[index]?.id_chart_preference}`
             /* Documents rows: host.mois.row.documents-<n>, for activateRow */
+            if(docs.active&&isHarbourFax(patient.chart)&&edits.records[index]?.id_document===HARBOUR_FAX_DOC)return 'host.mois.row.harbour-fax-special-authority'
+            if(docs.active&&isHarbourRoi(patient.chart)&&edits.records[index]?.id_document===HARBOUR_ROI_RECORD)return 'host.mois.row.harbour-roi-sensitive-record'
             if (docs.active) return `host.mois.row.documents-${index}`
             return (measures.rowTutorialId ?? options.rowTutorialId)?.(r, index)
           }}
           onCurrentChange={i => { setCur(shown[i]?.index ?? 0); setEncounterOpen(false) }}
           /* Documents: a double-click opens the record's file (DocumentFileWindows.tsx) */
-          onActivate={docs.onActivate && ((_r, i) => docs.onActivate!(shown[i]?.index ?? i))}
+          onActivate={docs.onActivate && ((_r,i)=>{const index=shown[i]?.index??i;if(isHarbourFax(patient.chart)&&edits.records[index]?.id_document===HARBOUR_FAX_DOC){openArea('cih-harbour-fax-paper',{file:edits.records[index]!.str_link});return}if(isHarbourRoi(patient.chart)&&edits.records[index]?.id_document===HARBOUR_ROI_RECORD){openArea('cih-harbour-roi-paper',{file:edits.records[index]!.str_link});return}docs.onActivate!(index)})}
           rowStatus={(r) => (!measures.active && screen.flagKey && r[screen.flagKey] === 'H' ? 'flag' : 'normal')}
           /* Preferences' blue column titles sort (art. 300925 step 3 note) */
           onSort={node === 'prefs' ? prefs.onSort : undefined}
@@ -467,10 +558,10 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
                   <LinkedEventsPane key={record?.id_allergy} record={record}
                     onLink={() => openScreenWindow(ADVERSE_WINDOWS.linkEvents, { risk: record?.id_allergy ?? '' })} />
                 ) : measures.active && activeTab === measures.panel.caption ? (
-                  <MeasurePanelPane panel={measures.panel} />
+                  <MeasurePanelPane panel={measures.panel} onTrend={sourceMeasures&&measures.panel.name&&measures.panel.name!=='POCT ACUTE'?()=>{sourceMeasureNavigation.set(state=>({...state,trend:true}));setSourceTrend(true)}:undefined}/>
                 ) : tab === 'Panel (0)' ? (
                   <div className="pb-dw__empty" style={{ padding: 24 }}>No panel detail available.</div>
-                ) : node === 'prefs' ? <PreferencesDetail key={recordId} record={record} records={records} onChange={changePreference} /> : screen.title === 'Measurements' ? <MeasureReportPane detail={tab === 'Detail'} row={measures.rows[cur]} /> : detail}
+                ) : node === 'prefs' ? <PreferencesDetail key={recordId} record={record} records={records} onChange={changePreference} /> : screen.title === 'Measurements' ? <MeasureReportPane onChange={measures.reportChange} detail={tab === 'Detail'} row={measures.rows[cur]} /> : detail}
               </PBTabs>
             ) : (
               <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', ...(painted ? { borderTop: '1px solid var(--pb-border)' } : { background: 'var(--pb-window)', border: '1px solid var(--pb-border)', overflow: 'auto' }) }}>
@@ -521,7 +612,9 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
             <span className="pb-row__spacer" />
             {/* every record carries the link, EMPTY when it hangs off no
                 encounter (#34, #35: "ENC# EMPTY") */}
-            {node === 'prefs'
+            {node === 'measures'
+              ? record && <PBButton bare className="pb-link" command="measure-change-encounter" disabled={!record.id_measure||measures.rows[cur]?.id==='new'} onClick={()=>openArea('cih-change-measure-encounter',{chart:patient.chart,measure:record.id_measure,record})}>ENC# {encounterId||'EMPTY'}</PBButton>
+              : node === 'prefs'
               ? record && <button type="button" className="pb-link" onClick={() => setEncounterOpen(true)}>ENC# {encounterId || 'EMPTY'}</button>
               : record && <button type="button" className="pb-link">ENC# {encounterId || 'EMPTY'}</button>}
           </div>}
@@ -548,6 +641,7 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
                     empty tick, the reviewer, and "R" and their initials in
                     grey under it (2026-09-29 TRAINING capture c01; c03's
                     tooltip) */}
+                {sourcePriorAck && !linked && <div title={CIH_MULTI_ACK} style={{padding:'2px 0'}}><PBCheckbox label="TRAINING REVIEWER" checked disabled /><div style={{color:'#a0a0a0'}}>2026.09.17 · supplied prior acknowledgment</div></div>}
                 {marked && !linked && (
                   <div title={'Marked for Review - Not Checked\nRecord age: 0 days old'} style={{ margin: '0 -6px 0 -14px', padding: '2px 4px 1px', background: '#ffff5f' }}>
                     <PBCheckbox label={CURRENT_USER.name} checked={false} />
@@ -578,7 +672,12 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
       {node === 'prefs' && record && encounterOpen && <PreferenceEncounterDialog key={recordId} encounterId={encounterId}
         encounters={encounters} onChange={id => changePreference('id_encounter', id)} onClose={() => setEncounterOpen(false)} />}
       {own.active && <AllergyFolderWindows record={record} onMark={own.mark} />}
+      {sourceConditionAttachment&&node==='conditions'&&record&&<CihRoot40ConditionPapers record={record} onClose={()=>setSourceConditionAttachment(false)}/>}
+      {sourcePreferenceAttachment&&node==='prefs'&&recordId&&<AddAttachmentDialog target={`preference:${recordId}`} fileLocation="OneDrive" onOk={()=>setSourcePreferenceAttachment(false)} onClose={()=>setSourcePreferenceAttachment(false)}/>}
+      {node==='prefs'&&prefs.notice}
       {options.windows}
+      {measures.sourceValuePicker}
+      {edits.windows}
       {docs.windows}
       {noKnown.windows}
     </>

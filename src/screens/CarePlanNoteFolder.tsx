@@ -1,7 +1,9 @@
+import {phaseIIScriptSupportOutcomes} from '../data/cih-phaseii-script-plan'
+import {useScreenReport} from '../host/screen-state'
 import { useState } from 'react'
 import { useNodeRecords } from '../data/chart-records'
 import { stamp } from '../data/charts/detail'
-import { ChartHeaderIdentity } from '../data/patient-context'
+import { ChartHeaderIdentity,usePatient } from '../data/patient-context'
 import type { ReportScreen } from '../data/reportScreens'
 import {
   PBCheckbox, PBCommandRow, PBDataWindow, PBTabs, PBTextArea, PBViewHeader,
@@ -63,6 +65,7 @@ export function CarePlanNoteFolder({ screen, node }: { screen: ReportScreen; nod
   const descKey = node === 'barriers' ? 'barrier' : 'resource'
   const folder = useCarePlanFolder(node, exported)
   const { list, cur, setCur, record, edit } = folder
+  useScreenReport(phaseIIScriptSupportOutcomes(usePatient().chart))
   const [tab, setTab] = useState('Detail')
 
   const rows: Row[] = list.map((r) => ({

@@ -1,0 +1,12 @@
+import {useState} from 'react'
+import {usePatient} from '../data/patient-context'
+import {useAllergySession} from '../data/allergySession'
+import {useWorkspaceStore} from '../data/workspaceStore'
+import {aefiManagerProfile,aefiManagerOutcomes,AEFI_MANAGER_EMAIL,validAefiManagerAdvisory,saveAefiManagerAdvisory} from '../data/cih-aefi-manager-outgoing'
+import {useScreenReport} from '../host/screen-state'
+import {PBInput,PBTextArea,PBButton} from '../pb'
+import {ModalWindow} from './dialogKit'
+import {registerAreaWindow,type AreaWindowProps} from './areaWindowRegistry'
+export function CihAefiManagerBridge(){const {chart}=usePatient();useAllergySession(chart);useWorkspaceStore();aefiManagerProfile.use();useScreenReport(aefiManagerOutcomes(chart));return null}
+function Advisory({close}:AreaWindowProps){const {chart}=usePatient(),p=aefiManagerProfile.use(),state=useAllergySession(chart),event=state.events[0]?.id??'',saved=p.saved?.event===event?p.saved:null,[subject,setSubject]=useState(saved?.subject??''),[body,setBody]=useState(saved?.body??'');useWorkspaceStore();const draft={chart,event,to:AEFI_MANAGER_EMAIL,subject,body};return <ModalWindow id='cih-aefi-manager-advisory' title='AEFI manager advisory — local draft' onClose={close} zIndex={98} windowStyle={{width:800,height:480}}><div style={{padding:16,display:'grid',gap:12}}><p>The historical source calls for an Outlook advisory. This isolated local draft has no external Send action and is not a reproduction of an uncaptured Outlook layout. The supplied fictional address receives nothing.</p><label>To: <PBInput w={400} readOnly value={AEFI_MANAGER_EMAIL}/></label><label>Subject: <PBInput w={520} value={subject} data-tutorial-id='host.mois.field.aefi-manager-advisory-subject' onChange={e=>setSubject(e.target.value)}/></label><label>Body: <PBTextArea w='100%' rows={6} value={body} data-tutorial-id='host.mois.field.aefi-manager-advisory-body' onChange={e=>setBody(e.target.value)}/></label><p>Use the exact source non-identifying advisory. Only this chart's Community MOIS ID may optionally be added. Names and PHNs are excluded; an actual same-report Manager message must already be saved.</p><div className='pb-row'><PBButton command='aefi-manager-advisory-save' disabled={!validAefiManagerAdvisory(draft)} onClick={()=>saveAefiManagerAdvisory(draft)}>Save Local Draft</PBButton><PBButton command='aefi-manager-advisory-close' onClick={close}>Close</PBButton></div></div></ModalWindow>}
+registerAreaWindow('cih-aefi-manager-advisory',Advisory)

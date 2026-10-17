@@ -1,3 +1,4 @@
+import {mhkAccessOutcomes} from '../data/cih-mhk-source'
 import { useUserAccounts, accountSettingsKey, initialAccountSettings, accountOutcomes, type AccountSettings } from '../data/user-account-session'
 import { useSessionState } from '../host/screen-windows'
 import { useState } from 'react'
@@ -130,6 +131,7 @@ function UserListView({ spec, onClose }: { spec: UserListSpec; onClose?: () => v
   const [profiles, setProfiles] = useSecurityProfiles()
   const profileNode = spec.node === 'ad-security-profiles'
 
+  useScreenReport(mhkAccessOutcomes())
   const all = spec.node === 'ad-users' ? accounts : profileNode ? profiles : spec.rows
   const filter = useColumnFilters(all, spec.columns.map((c, i) => {
     const box = spec.filter?.find((b) => b.col === i)

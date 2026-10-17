@@ -1,10 +1,20 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import {isCurrentPreviousAefi,currentPreviousAefiDraftMissing,saveCurrentPreviousAefiDraft} from '../data/cih-current-aefi-previous-documentary'
+import {isAefiHistoricalDetails,aefiHistoricalDetailsMissing,aefiAgeUnder2} from '../data/cih-aefi-historical-details'
+import {cihMarSavedRecords} from '../data/cihMarSaved'
+import {historicalAefiProfile,isDuplicateHistoricalAefi} from '../data/cih-historical-immunization'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import {isPhaseI175Aefi} from '../data/cih-phasei175-aefi'
+import {PHASEI175_AEFI_UNKNOWN} from '../data/cih-phasei175-aefi-contract'
 import { addSignatureEvent, nowStamp, SESSION_LOGIN, useSignatureHistory } from '../data/chart-basics-state'
 import type { MoisRecord } from '../data/charts'
-import { addAdverseEvent, saveAefi, setEventParts, type EventAgent } from '../data/allergySession'
+import { useEncounterSession } from '../host/encounterArea'
+import { useScreenReport } from '../host/screen-state'
+import { cihAefiMissing } from '../data/cih-aefi-source'
+import { addAdverseEvent, saveAefi, selectCihAefi, setEventParts, type EventAgent } from '../data/allergySession'
 import { usePatient } from '../data/patient-context'
 import { PBBand, PBButton, PBCheckbox, PBInput, PBRadio, PBSelect, PBTextArea } from '../pb'
 import { ADVERSE_WINDOWS, AgentList, BandCommands, blankAgent, eventAgents, pickAgent, useAllergyIndex } from './AdverseEventWindows'
+import { CihAefiMarSelection } from './CihAefiMarSelection'
 import { RecordHistoryDialog } from './ChartBasicsWindows'
 import { MasterReactionAgentList } from './CodeListLookupWindows'
 import { CmdButton, DemographicModal, DialogButtons } from './DemographicDialogs'
@@ -58,7 +68,7 @@ import { StageWindow } from './StageWindow'
      `dtm_administered` / `num_administered_hr|min` (the Detail tab's Onset
      and Time are the vaccine's administration date and time).
 
-   INFERRED (no capture below section 6):
+   NEWER-SOURCE LAYOUT ADAPTATION (historical18284655 originals independently show sections7–10; their geometry is a separate edition):
    · the layout of sections 7–10: drawn in the captured sections' style —
      bold numbered headings over 2px rules, ticks on the 19px pitch in the
      19 / 259 / 495 columns 5) and 6) use;
@@ -77,15 +87,15 @@ import { StageWindow } from './StageWindow'
    · the form's own signed state is `stp_record_state2` — an event carries
      two, and `stp_record_state` already locks the Recommendations tab
      (AllergyWindows.tsx, practiceRecords.ts).
-   DRAFT-ONLY (evidenced controls with no column in any export, so they
-   bind to nothing and stay blank when opened): 1a / 1b / 2, 3), the
+   LOCAL SUPPLEMENTAL (captured controls without a vendor export column;
+   ui keys persist in the local saved AEFI and are not vendor schema claims): 1a / 1b / 2, 3), the
    province, 5)'s Yes / No / Unknown and its Other text, 7a–7d, 8, 9a's
    Other and Site(s), 9b's type and Angioedema Other text, 9c's seizure
    types and Other text, and 10. `str_comment` is not 10: the export puts
    the Recommendations tab's Comments there (AllergyWindows.tsx).
-   LEFT OUT: Print; Select MAR Record's "Select Medication Administration
-   Record" window (139723980; the button is drawn, inert); the mandatory-
-   field warning on Save Form; 9b's "Increased use of accessory muscles"
+   SOURCE FOLLOW-UP: Select MAR Record now reads actual saved MAR records;
+   source-case Save/Sign validate Appendix A choices. Print opens a bounded
+   local saved-report preview, with no physical or provincial submission; 9b's "Increased use of accessory muscles"
    and the skin Generalized / Localized choice (no column in the export);
    and the follow-up outcome columns `str_without_aefi`,
    `str_recurrence_aefi`, `str_other_aefi`, `str_without_info_aefi`,
@@ -271,12 +281,21 @@ export function AefiWindow({ eventId: openedOn, record: given, onClose, onSaved 
 }) {
   const ix = useAllergyIndex()
   const chart = ix.chart
+  const encounterArea=useEncounterSession()
+  const historicalDetails=isAefiHistoricalDetails(chart),patient=usePatient()
+  const sourceCase=chart==='900123'||historicalDetails||isPhaseI175Aefi(chart)||isCurrentPreviousAefi(chart)
+  const activeEncounter=encounterArea.session.open.at(-1)??encounterArea.session.activeEnc??null
+  const [missing,setMissing]=useState<string[]>([])
+  const [printed,setPrinted]=useState(false)
+  const [marSelection,setMarSelection]=useState(false)
   const [eventId, setEventId] = useState(openedOn ?? '')
+  useEffect(()=>{if(sourceCase&&eventId)selectCihAefi(chart,eventId)},[chart,eventId,sourceCase])
   const record = given ?? ix.events.find((e) => e.id === eventId)?.record
-  const initial = useMemo(() => aefiValues(record, eventId ? ix.session.aefi[eventId] : undefined),
+  const initial = useMemo(() => {if(isCurrentPreviousAefi(chart))return{...(eventId?ix.session.aefi[eventId]:{})};const values=aefiValues(record,eventId?ix.session.aefi[eventId]:undefined);if(sourceCase&&!record&&!eventId)delete values.str_previous_aefi;return values},
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [record, eventId])
   const [v, setV] = useState<Values>(initial)
+  const [marIds,setMarIds]=useState<string[]>(()=>{try{return JSON.parse(initial['cih:mar-records']??'[]')}catch{return []}})
   const set = (k: string, value: string) => setV((x) => ({ ...x, [k]: value }))
   const [agents, setAgents] = useState<EventAgent[]>(() => (openedOn ? eventAgents(ix, openedOn, record) : []))
   const [agentsEdited, setAgentsEdited] = useState(false)
@@ -293,17 +312,21 @@ export function AefiWindow({ eventId: openedOn, record: given, onClose, onSaved 
   const [viewHistory, setViewHistory] = useState(false)
 
   const changeAgents = (next: EventAgent[]) => { setAgents(next); setAgentsEdited(true) }
+  const validate=()=>isPhaseI175Aefi(chart)?['Original golden clinical report body and selected immunization are unprovided',...cihAefiMissing(v,agents,activeEncounter)]:historicalDetails?aefiHistoricalDetailsMissing(v,agents,activeEncounter,cihMarSavedRecords(chart).map(row=>row.id),aefiAgeUnder2(patient.dob,v.dtm_administered??'')):cihAefiMissing(v,agents,activeEncounter)
   const save = (): string => {
+    if(isCurrentPreviousAefi(chart)){const required=currentPreviousAefiDraftMissing(chart,eventId,activeEncounter,v,agents,marIds);setMissing(required);if(required.length||!saveCurrentPreviousAefiDraft(chart,eventId,activeEncounter,v,agents,marIds))return '';onSaved?.(false);return eventId}
+    if(sourceCase){const required=validate();setMissing(required);if(required.length)return ''}
+    if(historicalAefiProfile.get().enabled&&isDuplicateHistoricalAefi(chart,eventId??'',marIds,agents,v.dtm_administered??'')){historicalAefiProfile.set(p=>({...p,duplicateBlocked:true}));setMissing(['This agent and administration date already have a retained AEFI. Reopen the original record.']);return ''}
     const changed = Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== initial[k]))
     let id = eventId
     if (!id) {
       id = addAdverseEvent(chart, {
-        onset: dotted(v.dtm_administered), time: hm(v), type: '', severity: '', comment: '', agents, reactions: [], eventType: 'AEFI FORM',
+        onset: dotted(v.dtm_administered), time: hm(v), type: '', severity: '', comment: '', agents, reactions: [], eventType: 'AEFI FORM',...(activeEncounter?{encounterId:activeEncounter}:{}),
       })
       setEventId(id)
-      saveAefi(chart, id, v)
+      saveAefi(chart, id, {...v,...(activeEncounter?{'cih:encounter':activeEncounter}:{}),'cih:mar-records':JSON.stringify(marIds),'cih:source':historicalAefiProfile.get().enabled?'18284655':'139723639',...(historicalDetails?{'cih:historical-conditional':'18284655'}:{})})
     } else {
-      if (Object.keys(changed).length) saveAefi(chart, id, changed)
+      if (Object.keys(changed).length || agentsEdited) saveAefi(chart, id, {...changed,'cih:mar-records':JSON.stringify(marIds),'cih:source':historicalAefiProfile.get().enabled?'18284655':'139723639',...(historicalDetails?{'cih:historical-conditional':'18284655'}:{})})
       if (agentsEdited) setEventParts(chart, id, { agents })
     }
     setAgentsEdited(false)
@@ -321,16 +344,16 @@ export function AefiWindow({ eventId: openedOn, record: given, onClose, onSaved 
   /** a draft-only tick: evidenced, but no column in any export */
   const draftTick = (key: string, label: ReactNode, style?: CSSProperties) => (
     <span key={key} style={style} data-aefi-draft={key}>
-      <PBCheckbox label={label} checked={v[`ui:${key}`] === 'Y'} onChange={(on) => set(`ui:${key}`, on ? 'Y' : 'N')} />
+      <PBCheckbox label={label} tutorialId={`host.mois.field.aefi-${key}`} checked={v[`ui:${key}`] === 'Y'} onChange={(on) => set(`ui:${key}`, on ? 'Y' : 'N')} />
     </span>
   )
   const draftRadio = (group: string, option: string, label: ReactNode = option, style?: CSSProperties) => (
     <span key={option} style={style} data-aefi-draft={`${group}:${option}`}>
-      <PBRadio name={`aefi-${group}`} label={label} checked={v[`ui:${group}`] === option} onChange={() => set(`ui:${group}`, option)} />
+      <PBRadio name={`aefi-${group}`} tutorialId={`host.mois.field.aefi-${group}-${slug(option.toLowerCase().replace(/ /g,'_'))}`} label={label} checked={v[`ui:${group}`] === option} onChange={() => {set(`ui:${group}`, option);if(historicalDetails&&group==='allergic-type'&&option==='None')set('str_allergic_event','N')}} />
     </span>
   )
   const draftText = (key: string, style: CSSProperties) => (
-    <PBInput style={{ ...FIELD, ...style }} value={v[`ui:${key}`] ?? ''} onChange={(e) => set(`ui:${key}`, e.target.value)} data-aefi-draft={key} />
+    <PBInput style={{ ...FIELD, ...style }} value={v[`ui:${key}`] ?? ''} onChange={(e) => set(`ui:${key}`, e.target.value)} data-aefi-draft={key} data-tutorial-id={`host.mois.field.aefi-${historicalDetails&&['error-other','angio-other','anaesthesia-other','local-other','neuro-other'].includes(key)?key+'-detail':key}`} readOnly={sourceCase&&['episode','region'].includes(key)} />
   )
   const num = (col: string, w = 36) => (
     <PBInput key={col} align="right" style={{ ...FIELD, width: w }} value={v[col] ?? ''} data-aefi-column={col}
@@ -362,25 +385,31 @@ export function AefiWindow({ eventId: openedOn, record: given, onClose, onSaved 
     </span>
   )
 
+  const persisted=eventId?ix.session.aefi[eventId]:undefined
+  useScreenReport({cihHistoricalAefiSigned:historicalAefiProfile.get().enabled&&!!persisted&&signed&&history.some(h=>h.action==='SIGNED'&&h.reason==='AEFI Completed'),cihHistoricalAefiDuplicateBlocked:historicalAefiProfile.get().duplicateBlocked,cihHistoricalAefiRetained:historicalAefiProfile.get().enabled&&ix.session.events.length===1&&!!persisted})
+  useScreenReport({cihAefiDraftAgentCount:agents.length,cihAefiDraftMarCount:marIds.length,cihAefiActualMarCount:cihMarSavedRecords(chart).length,cihAefiSaved:!!persisted,cihAefiEncounterLinked:!!persisted?.['cih:encounter'],cihAefiSupplementalSaved:!!persisted?.['ui:supplemental']?.trim(),cihAefiInformationSourceSaved:!!persisted?.['ui:source-first']?.trim()&&!!persisted?.['ui:source-relation']?.trim(),cihAefiSigned:!!persisted&&signed,cihAefiHistoryCount:history.length,cihAefiMandatoryMissing:missing.length>0,cihAefiPrinted:printed,cihAefiMarLinked:!!persisted&&persisted['cih:mar-records']!==undefined&&persisted['cih:mar-records']!=='[]',cihAefiReporterAmended:!!persisted&&persisted['ui:reporter-name']==='TRAINING REPORTER — CORRECTED',cihAefiReportSectionsSaved:!!persisted&&['impact','outcome','care','treatment','errors'].every(key=>!!persisted[`ui:${key}`])})
+
   const reportTypes = [{ value: 'INITIAL', label: 'INITIAL REPORT' }, ...(v.str_report_type && v.str_report_type !== 'INITIAL' ? [{ value: v.str_report_type, label: v.str_report_type }] : [])]
 
   return (
     <StageWindow id={ADVERSE_WINDOWS.aefi} title={openedOn ? 'Adverse Events Following Immunization (AEFI)' : 'Edit AEFI'} width={834} height={717} onClose={onClose}
       footer={<>
         <PBButton command="aefi-view-history" style={BTN} onClick={() => setViewHistory(true)}>View History</PBButton>
-        <PBButton command="aefi-print" style={BTN}>Print</PBButton>
+        <PBButton command="aefi-print" style={BTN} disabled={isCurrentPreviousAefi(chart)} onClick={()=>{if(!isCurrentPreviousAefi(chart))setPrinted(true)}}>Print</PBButton>
         <span className="pb-footer__spacer" />
-        <PBButton command={signed ? 'aefi-unsign-form' : 'aefi-sign-form'} style={BTN} onClick={() => setSigning(true)}>{signed ? 'Unsign Form' : 'Sign Form'}</PBButton>
+        <PBButton command={signed ? 'aefi-unsign-form' : 'aefi-sign-form'} style={BTN} disabled={isCurrentPreviousAefi(chart)} onClick={() => {if(isCurrentPreviousAefi(chart))return;if(sourceCase&&!signed){const required=validate();setMissing(required);if(required.length)return}setSigning(true)}}>{signed ? 'Unsign Form' : 'Sign Form'}</PBButton>
         <PBButton command="aefi-save-form" style={BTN} disabled={signed} onClick={save}>Save Form</PBButton>
         <PBButton command="aefi-close-form" style={BTN} onClick={onClose}>Close Form</PBButton>
       </>}>
       <PatientBlock />
+      {isPhaseI175Aefi(chart)&&<p style={{margin:'4px 8px'}}>{PHASEI175_AEFI_UNKNOWN}</p>}
       <div style={{ flex: 'none', margin: '0 5px', '--pb-band-h': '20px' } as CSSProperties}>
         <PBBand>Adverse Events Following Immunization (AEFI)</PBBand>
       </div>
       <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'scroll', overflowX: 'hidden', margin: '0 12px 0 5px', borderBottom: '1px solid #a0a0a0' }}
         data-tutorial-id="host.mois.group.aefi-form">
-        <fieldset disabled={signed} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, width: BODY_W }}>
+        <fieldset disabled={signed||isPhaseI175Aefi(chart)} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, width: BODY_W }}>
+          {isCurrentPreviousAefi(chart)?<><p role="note" style={{padding:8}}>Appendix C — incomplete local documentary draft for an independently supplied previously reported AEFI outside Northern Health and other than Panorama. Only supplied Section10 facts are available in this case. Unprovided clinical answers remain blank. No clinical report completion, signature, new recommendation or provincial submission is performed.</p><Section title="10) SUPPLEMENTAL INFORMATION"><PBTextArea rows={12} w="100%" value={v['ui:supplemental']??''} onChange={e=>set('ui:supplemental',e.target.value)} data-aefi-draft="supplemental" data-tutorial-id="host.mois.field.aefi-supplemental"/></Section></>:<>
           {/* --- 1 – 6, as `9e3c48f1` paints them ------------------------- */}
           <div style={{ position: 'relative', height: CAPTURED_H, '--pb-row-h': '17px' } as CSSProperties}>
             <span style={P(18, 95)} data-aefi-column="str_report_type">
@@ -419,8 +448,8 @@ export function AefiWindow({ eventId: openedOn, record: given, onClose, onSaved 
             <div style={{ ...P(7, 318, BODY_W), height: 'auto' }}>
               <BandCommands commands={[
                 { id: 'aefi-new-agent', label: 'New Agent', w: 103, onClick: () => { changeAgents([...agents, blankAgent()]); setAgentCur(agents.length) } },
-                { id: 'aefi-delete-agent', label: 'Delete Agent', w: 106, onClick: () => { if (agents.length) { changeAgents(agents.filter((_, i) => i !== agentCur)); setAgentCur(0) } } },
-                { id: 'aefi-select-mar-record', label: 'Select MAR Record', w: 105 },
+                { id: 'aefi-delete-agent', label: 'Delete Agent', w: 106, onClick: () => { if (agents.length) { const removed=agents[agentCur]; const kept=agents.filter((_, i) => i !== agentCur); changeAgents(kept); if(removed?.sourceMarRecordId&&!kept.some(agent=>agent.sourceMarRecordId===removed.sourceMarRecordId))setMarIds(ids=>ids.filter(id=>id!==removed.sourceMarRecordId)); setAgentCur(0) } } },
+                { id: 'aefi-select-mar-record', label: 'Select MAR Record', w: 105,onClick:()=>setMarSelection(true) },
               ]} />
             </div>
             <div style={{ ...P(7, 340, BODY_W), height: 160, display: 'flex', flexDirection: 'column' }}>
@@ -466,7 +495,7 @@ export function AefiWindow({ eventId: openedOn, record: given, onClose, onSaved 
             <Sub>7c) Highest Level of Care Obtained</Sub>
             <Grid>
               <span className="pb-row" style={{ gap: 6, gridColumn: 'span 2' }}>
-                {draftRadio('care', 'Admitted to hospital')}<span>Days:</span>{num('num_days_hospital')}
+                {draftRadio('care', historicalDetails?'Required hospitalization':'Admitted to hospital')}<span>Days:</span>{num('num_days_hospital')}
                 <span>Admission:</span>{draftText('admission-date', { width: 82 })}<span>Discharge:</span>{draftText('discharge-date', { width: 82 })}
               </span>
               {draftRadio('care', 'Emergency visit')}
@@ -487,9 +516,10 @@ export function AefiWindow({ eventId: openedOn, record: given, onClose, onSaved 
             <div style={{ display: 'grid', gridTemplateColumns: '92px 260px 92px 1fr', gap: '2px 6px', alignItems: 'center' }}>
               <span>Name:</span>{draftText('reporter-name', { width: 250 })}
               <span>Phone:</span>{draftText('reporter-phone', { width: 120 })}
-              <span>Setting:</span>{draftText('reporter-setting', { width: 250 })}
+              <span>Setting:</span>{historicalDetails?<PBSelect w={250} options={['','Physician Office','Public Health','Hospital','Other, specify']} value={v['ui:reporter-setting']??''} onChange={e=>set('ui:reporter-setting',e.target.value)} data-tutorial-id="host.mois.field.aefi-reporter-setting"/>:draftText('reporter-setting', { width: 250 })}
               <span>Date Reported:</span>{draftText('reporter-date', { width: 82 })}
-              <span>Reporter Role:</span>{draftText('reporter-role', { width: 250 })}
+              <span>Reporter Role:</span>{historicalDetails?<PBSelect w={250} options={['','MD','RN','IMPACT','Other, specify']} value={v['ui:reporter-role']??''} onChange={e=>set('ui:reporter-role',e.target.value)} data-tutorial-id="host.mois.field.aefi-reporter-role"/>:draftText('reporter-role', { width: 250 })}
+              {historicalDetails&&<><span>Other setting:</span>{draftText('reporter-setting-other',{width:250})}<span>Other role:</span>{draftText('reporter-role-other',{width:120})}<span>Address:</span>{draftText('reporter-address',{width:250})}<span>City:</span>{draftText('reporter-city',{width:120})}<span>Province/Territory:</span>{draftText('reporter-province',{width:250})}<span>Postal Code:</span>{draftText('reporter-postal',{width:120})}<span>Extension:</span>{draftText('reporter-extension',{width:120})}<span>Fax:</span>{draftText('reporter-fax',{width:120})}</>}
             </div>
           </Section>
 
@@ -537,7 +567,7 @@ export function AefiWindow({ eventId: openedOn, record: given, onClose, onSaved 
                       <span className="pb-row" style={{ gap: 4, gridColumn: 'span 2' }}>{tick(['str_angio_other', 'Other, specify:'])}{draftText('angio-other', { width: 300 })}</span>
                     </Grid>
                     <Sub>Cardio-vascular:</Sub>
-                    <Grid>{CARDIO.map((t) => tick(t))}</Grid>
+                    <Grid>{CARDIO.map((t) => tick(t))}{historicalDetails&&<span>Loss of consciousness — Duration:{draftText('unconscious-duration',{width:220})}</span>}</Grid>
                     <Sub>Respiratory:</Sub>
                     <Grid>{RESPIRATORY.map((t) => tick(t))}</Grid>
                     <Sub>Gastrointestinal:</Sub>
@@ -552,10 +582,10 @@ export function AefiWindow({ eventId: openedOn, record: given, onClose, onSaved 
                     <Sub>Other Neurological Findings:</Sub>
                     <Grid>{NEURO_FINDINGS.map((t) => tick(t))}</Grid>
                     <Sub>Seizure Details:</Sub>
-                    <Grid>{SEIZURE.map((t) => tick(t))}</Grid>
+                    <Grid>{historicalDetails?SEIZURE.map(([col,label],index)=><div key={col} style={{gridColumn:'1 / -1'}}>{tick([col,label])}{['Yes','No','Unknown'].map(option=><PBRadio key={option} name={col+'-answer'} label={option} checked={v['ui:'+(index===0?'seizure-witnessed-answer':'seizure-consciousness-answer')]===option} tutorialId={'host.mois.field.aefi-'+(index===0?'seizure-witnessed-answer':'seizure-consciousness-answer')+'-'+option.toLowerCase()} onChange={()=>setV(old=>({...old,['ui:'+(index===0?'seizure-witnessed-answer':'seizure-consciousness-answer')]:option,[col]:option==='Yes'?'Y':'N'}))}/>)}</div>):SEIZURE.map(t=>tick(t))}</Grid>
                     <Grid>
                       <span style={{ gridColumn: '1 / -1' }}>Generalized:</span>
-                      {SEIZURE_TYPES.map((t) => draftTick(`seizure-${slug(t.toLowerCase())}`, t))}
+                      {historicalDetails?['Generalized',...SEIZURE_TYPES].map(type=><PBRadio key={type} name="aefi-seizure-classification" label={type} checked={v['ui:seizure-classification']===type} tutorialId={'host.mois.field.aefi-seizure-classification-'+slug(type.toLowerCase())} onChange={()=>set('ui:seizure-classification',type)}/>):SEIZURE_TYPES.map((t) => draftTick(`seizure-${slug(t.toLowerCase())}`, t))}
                     </Grid>
                     <Grid>
                       {tick(['str_seizure_history', 'Previous History of Seizures'])}
@@ -566,6 +596,7 @@ export function AefiWindow({ eventId: openedOn, record: given, onClose, onSaved 
                     <div key={e.event[0]}>
                       {tick(e.event)}
                       {e.signs && <div style={{ marginLeft: 20 }}><Grid>{e.signs.map((t) => tick(t))}</Grid></div>}
+                      {historicalDetails&&e.event[0]==='str_anaesthesia'&&<div><span>Other, specify:</span>{draftText('anaesthesia-other',{width:250})}{['Generalized','Localized (Site)'].map(option=><PBRadio key={option} name="aefi-anaesthesia-distribution" label={option} checked={v['ui:anaesthesia-distribution']===option} tutorialId={'host.mois.field.aefi-anaesthesia-distribution-'+slug(option.toLowerCase())} onChange={()=>set('ui:anaesthesia-distribution',option)}/>)}</div>}
                     </div>
                   ))}
                 </div>
@@ -578,9 +609,13 @@ export function AefiWindow({ eventId: openedOn, record: given, onClose, onSaved 
             <PBTextArea rows={8} w="100%" style={{ resize: 'none' }} value={v['ui:supplemental'] ?? ''} data-aefi-draft="supplemental"
               onChange={(e) => set('ui:supplemental', e.target.value)} data-tutorial-id="host.mois.field.aefi-supplemental" />
           </Section>
+          </>}
         </fieldset>
       </div>
 
+      {marSelection&&<CihAefiMarSelection onClose={()=>setMarSelection(false)} onPick={picked=>{const rows=picked.filter(row=>!marIds.includes(row.id));setMarIds(previous=>[...new Set([...previous,...rows.map(row=>row.id)])]);changeAgents([...agents,...rows.map(row=>({...blankAgent(),sourceMarRecordId:row.id,code:row.record?.str_medication_code??'',agent:row.generic||row.med,brand:row.med,lot:row.lot,series:row.series,doseQty:row.dose,doseUnit:row.units,route:row.record?.str_route??'',site:row.site}))]);if(rows[0]){set('dtm_administered',rows[0].date.replace(/\./g,'/'));setTime(rows[0].time);const [hr='',min='']=rows[0].time.split(':');setV(previous=>({...previous,num_administered_hr:hr,num_administered_min:min}))}setMarSelection(false)}}/>}
+      {missing.length>0&&<DemographicModal title="Missing mandatory AEFI information" width={440} onClose={()=>setMissing([])} dialog="cih-aefi-required"><div style={{padding:14}}>The report has not been saved or signed.<ul>{missing.map(label=><li key={label}>{label}</li>)}</ul></div><DialogButtons><CmdButton command="cih-aefi-required-ok" onClick={()=>setMissing([])}>Ok</CmdButton></DialogButtons></DemographicModal>}
+      {printed&&<DemographicModal title="Print Preview — AEFI" width={620} onClose={()=>setPrinted(false)} dialog="cih-aefi-print"><div style={{padding:16}}><h3>Adverse Events Following Immunization (AEFI)</h3><p>Local preview of the selected saved report. No physical printing or provincial submission occurs.</p><p>Encounter linked: {persisted?.['cih:encounter']?'Yes':'No'} · Saved report: {persisted?'Yes':'No'}</p><p>Supplemental Information: {persisted?.['ui:supplemental']??''}</p></div><DialogButtons><CmdButton command="cih-aefi-print-close" onClick={()=>setPrinted(false)}>Close</CmdButton></DialogButtons></DemographicModal>}
       {lookup !== null && agents[lookup] && (
         <MasterReactionAgentList onClose={() => setLookup(null)}
           onPick={(row) => changeAgents(agents.map((a, j) => (j === lookup ? pickAgent(a, row) : a)))} />
@@ -589,6 +624,7 @@ export function AefiWindow({ eventId: openedOn, record: given, onClose, onSaved 
         <SignFormDialog verb={signed ? 'Unsign' : 'Sign'} onClose={() => setSigning(false)}
           onConfirm={(reason) => {
             const id = signed ? eventId : (save() || eventId)
+            if(!id)return
             addSignatureEvent(`${chart}:events:${id || 'new'}:aefi`, { ...nowStamp(), action: signed ? 'UNSIGNED' : 'SIGNED', user: SESSION_LOGIN, reason })
             setSigning(false)
           }} />

@@ -1,3 +1,5 @@
+import {isCihDeterminantsSource} from '../data/cihDeterminantsSource'
+import {CihDeterminantsPanel} from './CihDeterminantsPanel'
 import { useState } from 'react'
 import { useChartRecords } from '../data/chart-records'
 import { SESSION_USER } from '../data/chartSession'
@@ -44,7 +46,7 @@ import { DialogButton, FormBand, WorkspaceDialogFrame } from './WorkspaceDialogF
 const tabOf = (v: unknown): DeterminantTab => (DETERMINANT_TABS.includes(v as DeterminantTab) ? v as DeterminantTab : 'Employment')
 
 /* --- Update --------------------------------------------------------------- */
-function DeterminantPanel({ args, close }: AreaWindowProps) {
+function LegacyDeterminantPanel({ args, close }: AreaWindowProps) {
   const chart = usePatient().chart
   const tab = tabOf(args.tab)
   const cfg = DETERMINANT_PANELS[tab]
@@ -190,3 +192,5 @@ function DeterminantLookup({ args, close }: AreaWindowProps) {
 registerAreaWindow('determinant-panel', DeterminantPanel)
 registerAreaWindow('determinant-trend', DeterminantTrend)
 registerAreaWindow('determinant-lookup', DeterminantLookup)
+
+function DeterminantPanel(props:AreaWindowProps){const chart=usePatient().chart;return isCihDeterminantsSource(chart)?<CihDeterminantsPanel tab={tabOf(props.args.tab)} onClose={props.close}/>:<LegacyDeterminantPanel {...props}/>}

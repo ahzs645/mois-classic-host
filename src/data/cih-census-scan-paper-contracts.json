@@ -1,0 +1,450 @@
+{
+  "sourcePageId": "66032377",
+  "sourceEdition": "MOIS2.30.35 In Process; captured2024 paper reference fragments",
+  "papers": {
+    "COBAS-WORKSHEET-TRAINING.pdf": {
+      "title": "Cobas H232 System — Cardiac Test Report Form",
+      "attachments": [
+        "153355678",
+        "153355681",
+        "153355697"
+      ],
+      "fields": [
+        "Site / Department",
+        "Diagnosis",
+        "Sample Type: Venous Whole Blood / EDTA Tube / Arterial Whole Blood / Lithium Heparin Syringe",
+        "Collection Date",
+        "Time",
+        "Collected By"
+      ],
+      "headers": [
+        "Test / Reference Ranges",
+        "Captured reference range",
+        "Result — left blank"
+      ],
+      "rows": [
+        [
+          "NT proBNP (pg/mL), Age <50",
+          "HF Unlikely <300 / HF Possible300–450 / HF Likely >450",
+          ""
+        ],
+        [
+          "NT proBNP, Age50–75",
+          "<300 /450–900 />900",
+          ""
+        ],
+        [
+          "NT proBNP, Age >75",
+          "<300 /900–1800 />1800",
+          ""
+        ],
+        [
+          "Troponin-T (ng/L)",
+          "<40;40–149 CRITICAL; ≥150 CRITICAL",
+          ""
+        ],
+        [
+          "D-Dimer (µg/mL FEU)",
+          "<0.31 Negative;0.32–0.5 Indeterminate;>0.5 Positive",
+          ""
+        ]
+      ],
+      "limit": "Captured historical table/ranges only; explanatory clinical text and current laboratory validation are not reproduced or inferred."
+    },
+    "URINALYSIS-ACUTE-TRAINING.pdf": {
+      "title": "POCT Urinalysis form — source table replica",
+      "attachments": [
+        "153355693",
+        "153355702"
+      ],
+      "fields": [
+        "Sample Type: Urine",
+        "Sample Collection — Date & time",
+        "Specimen appearance (color/clarity)",
+        "Date & time of Test",
+        "Tester ID (Name/Initials)"
+      ],
+      "headers": [
+        "TEST",
+        "Reference Interval",
+        "Result — left blank"
+      ],
+      "rows": [
+        [
+          "Specific Gravity (SG)",
+          "1.001 to1.030",
+          "Record result"
+        ],
+        [
+          "pH",
+          "5.0–8.5",
+          "Record result"
+        ],
+        [
+          "Leukocytes (Leu/µL)",
+          "Negative",
+          "Neg /25 /100 /500"
+        ],
+        [
+          "Nitrite",
+          "Negative",
+          "Neg /Pos"
+        ],
+        [
+          "Protein (g/L)",
+          "Negative",
+          "Neg /0.25 /0.75 /1.5 /5.0"
+        ],
+        [
+          "Glucose (mmol/L)",
+          "Negative",
+          "Record result"
+        ],
+        [
+          "Ketone (mmol/L)",
+          "Negative",
+          "Neg /0.5 /1.5 /5 /15"
+        ],
+        [
+          "Blood (Ery/µL)",
+          "Negative",
+          "Neg /10 /25 /50 /250"
+        ],
+        [
+          "BHCG",
+          "Negative",
+          "Neg (SG >1.005) /Neg (SG <1.005) /Pos"
+        ]
+      ],
+      "limit": "Bottom footnotes are cropped in supplied images. Choices are printed references, not selected observations or interpreted results."
+    },
+    "ISTAT-CHEMISTRY-TRAINING.pdf": {
+      "title": "iSTAT — General Chemistry and Troponin-I",
+      "attachments": [
+        "153355684",
+        "153355690",
+        "153355696",
+        "153355851"
+      ],
+      "fields": [
+        "Source note: Tests may not be available at all sites; confirm local validation."
+      ],
+      "headers": [
+        "Test",
+        "Captured reference range / critical range",
+        "Results — left blank"
+      ],
+      "rows": [
+        [
+          "Sodium (mmol/L)",
+          "136–145 / <120 or >160",
+          ""
+        ],
+        [
+          "Potassium (mmol/L)",
+          "3.5–5.1 / <2.8 or >6.2",
+          ""
+        ],
+        [
+          "Chloride (mmol/L)",
+          "98–107 / <80 or >125",
+          ""
+        ],
+        [
+          "TCO2 (mmol/L)",
+          "22–29 / n/a",
+          ""
+        ],
+        [
+          "Glucose (mmol/L)",
+          "Fasting3.6–6.1; Random4.0–11.0; under17years <2.5 or >11.1; Random <2.5 or >25",
+          ""
+        ],
+        [
+          "Urea (mmol/L)",
+          "3–8 / n/a",
+          ""
+        ],
+        [
+          "Creatinine (µmol/L)",
+          "Male59–104; Female45–84",
+          ""
+        ],
+        [
+          "Anion Gap (mmol/L)",
+          "10–20 / n/a",
+          ""
+        ],
+        [
+          "Troponin-I (ng/L)",
+          "0–50;50–99; ≥100",
+          ""
+        ]
+      ],
+      "limit": "Historical captured table only. No current-site validation, clinical interpretation or multiplication/calculation is performed."
+    },
+    "ISTAT-BLOOD-GAS-TRAINING.pdf": {
+      "title": "iSTAT Blood Gases / iSTAT INR",
+      "attachments": [
+        "153355687",
+        "153355688",
+        "153355692"
+      ],
+      "fields": [
+        "Arterial or venous association must match the supplied documented result."
+      ],
+      "headers": [
+        "Test",
+        "Venous / Arterial captured reference",
+        "Results — left blank"
+      ],
+      "rows": [
+        [
+          "pH",
+          "Venous7.35–7.45; Arterial7.35–7.45 / critical <7.2 or >7.6",
+          ""
+        ],
+        [
+          "pCO2 (mmHg)",
+          "Venous38–50; Arterial35–45 / critical <20 or >50",
+          ""
+        ],
+        [
+          "pO2 (mmHg)",
+          "Arterial80–100",
+          ""
+        ],
+        [
+          "HCO3 (mmol/L)",
+          "Venous23–27; Arterial20–26",
+          ""
+        ],
+        [
+          "TCO2 (mmol/L)",
+          "Venous22–29; Arterial24–30",
+          ""
+        ],
+        [
+          "sO2 (%)",
+          "Arterial95–100",
+          ""
+        ],
+        [
+          "Lactate (mmol/L)",
+          "Venous/Arterial0.5–2.2; critical >4",
+          ""
+        ],
+        [
+          "INR",
+          "0.9–1.2; critical >4.0 (source accuracy caveat)",
+          ""
+        ]
+      ],
+      "limit": "Diagnostic/critical-range interpretation is not performed. Association is supplied; no arterial/venous choice is inferred from clinical data."
+    },
+    "HEMOGLOBIN-REPORT-TRAINING.pdf": {
+      "title": "Point of Care Testing — Hemoglobin Report (captured fragment)",
+      "attachments": [
+        "153355677"
+      ],
+      "fields": [
+        "Site",
+        "Patient label (blank)",
+        "Diagnosis",
+        "Sample Type: Capillary Whole Blood / Venous Whole Blood-EDTA Tube / Arterial Whole Blood-Lithium Heparin Syringe",
+        "Collection Date / Time / Collected By / Collector Initials",
+        "Collection Comments",
+        "Test Performed by (Name/Initials) — RN / LPN / Physician / Other",
+        "Critical Result (Specify) / Reported To / Date/Time / By"
+      ],
+      "headers": [],
+      "rows": [],
+      "limit": "This source image captures the header/metadata fragment only; missing lower results questions are not invented."
+    },
+    "BRADEN-FRAGMENT-TRAINING.pdf": {
+      "title": "BRADEN RISK and Skin Assessment Flowsheet — captured fragment",
+      "attachments": [
+        "106923130"
+      ],
+      "fields": [
+        "Prediction of pressure sore risk (Braden scale)",
+        "Sensory perception",
+        "Moisture",
+        "Activity",
+        "Mobility",
+        "Nutrition",
+        "Friction and shear",
+        "Attach the completed worksheet to the last appropriate Measure, after clinician review."
+      ],
+      "headers": [],
+      "rows": [],
+      "limit": "Source overlay/crop obscures part of scoring table. No scores, categories, skin findings or risk interpretation are supplied."
+    },
+    "NEWBORN-FRAGMENT-TRAINING.pdf": {
+      "title": "British Columbia Newborn Record Part2 — captured fragment",
+      "attachments": [
+        "153355669",
+        "153355698",
+        "153355699",
+        "153355701"
+      ],
+      "fields": [
+        "9. Hearing Screening (completed by BC Early Hearing Program)",
+        "Test: Yes / No / Passed / Passed with Risk Factors for Delayed Onset / Declined / N/A",
+        "Comment / Needs Follow-up / Additional Screening / Diagnostic Assessment / Other",
+        "Print Name / Signature",
+        "10. Metabolic Screening",
+        "Blood Spot Collection: Age(h) / Yes / No / Comment",
+        "Bilirubin Screening: Age(h) / Yes / No / Comment (Nomogram on reverse)",
+        "11. Prophylaxis — HBIG (Hep B Ig) / Hepatitis B Vaccine"
+      ],
+      "headers": [],
+      "rows": [],
+      "limit": "Only captured Part2 sections reproduced; reverse-page nomogram, remaining fields, observations and screening decisions are not supplied."
+    },
+    "DIABETIC-RECORD-TRAINING.pdf": {
+      "title": "DIABETIC RECORD — captured fragment",
+      "attachments": [
+        "153355674"
+      ],
+      "fields": [
+        "Test frequency / Diet / Drug / Frequency",
+        "Patient label: ADDRESSOGRAPH (blank)"
+      ],
+      "headers": [
+        "Date / Time",
+        "URINE / BLOOD SUGAR",
+        "Other captured columns"
+      ],
+      "rows": [
+        [
+          "Date / Time",
+          "URINE: Sugar / Acetone",
+          ""
+        ],
+        [
+          "Date / Time",
+          "BLOOD SUGAR: meter value",
+          "TIME"
+        ],
+        [
+          "",
+          "",
+          "HYPOGLYCEMIC REACT / SIGNATURE"
+        ]
+      ],
+      "limit": "Only captured table fragment reproduced; no glucose values, insulin/diet/medication facts or signatures supplied."
+    },
+    "LAC-METER-FRAGMENT-TRAINING.pdf": {
+      "title": "POCT Fetal Scalp Lactate Form — Nova Lactate Meter (captured fragment)",
+      "attachments": [
+        "153355671",
+        "153355672",
+        "153355685"
+      ],
+      "fields": [
+        "Nova Lactate Meter — Patient Worksheet (one patient per worksheet)",
+        "Fetal Scalp Lactate Record — Nova Lactate Meter SN",
+        "WARD USE ONLY"
+      ],
+      "headers": [
+        "Date/Time / Operator ID",
+        "Patient Demographics",
+        "Fetal Scalp Lactate"
+      ],
+      "rows": [
+        [
+          "",
+          "First / Last Name / DOB / encounter number (blank)",
+          "Nova StatStrip Result LAC mmol/L"
+        ],
+        [
+          "",
+          "",
+          "Repeat if required / Clean Meter"
+        ]
+      ],
+      "limit": "Only captured fragment reproduced. No ward test, sample, lactate value or unspecified clinical record association is invented."
+    },
+    "URINALYSIS-PANEL-TRAINING.pdf": {
+      "title": "POCT Urinalysis form — separate panel association",
+      "attachments": [
+        "153355693",
+        "153355702"
+      ],
+      "fields": [
+        "Sample Type: Urine",
+        "Sample Collection — Date & time",
+        "Specimen appearance (color/clarity)",
+        "Date & time of Test",
+        "Tester ID (Name/Initials)"
+      ],
+      "headers": [
+        "TEST",
+        "Reference Interval",
+        "Result — left blank"
+      ],
+      "rows": [
+        [
+          "Specific Gravity (SG)",
+          "1.001 to1.030",
+          "Record result"
+        ],
+        [
+          "pH",
+          "5.0–8.5",
+          "Record result"
+        ],
+        [
+          "Leukocytes (Leu/µL)",
+          "Negative",
+          "Neg /25 /100 /500"
+        ],
+        [
+          "Nitrite",
+          "Negative",
+          "Neg /Pos"
+        ],
+        [
+          "Protein (g/L)",
+          "Negative",
+          "Neg /0.25 /0.75 /1.5 /5.0"
+        ],
+        [
+          "Glucose (mmol/L)",
+          "Negative",
+          "Record result"
+        ],
+        [
+          "Ketone (mmol/L)",
+          "Negative",
+          "Neg /0.5 /1.5 /5 /15"
+        ],
+        [
+          "Blood (Ery/µL)",
+          "Negative",
+          "Neg /10 /25 /50 /250"
+        ],
+        [
+          "BHCG",
+          "Negative",
+          "Neg (SG >1.005) /Neg (SG <1.005) /Pos"
+        ]
+      ],
+      "limit": "Bottom footnotes are cropped in supplied images. Choices are printed references, not selected observations or interpreted results."
+    },
+    "INBOUND-DOCUMENT-TRAINING.pdf": {
+      "title": "FICTIONAL ADMINISTRATIVE TRAINING PAPER",
+      "attachments": [
+        "163971157"
+      ],
+      "fields": [
+        "Training chart900159 — supplied incoming administrative document.",
+        "No real clinical observations, questionnaire, score or signature."
+      ],
+      "headers": [],
+      "rows": [],
+      "limit": "Neutral incoming document for saved local file association; source clinical documents are not reconstructed."
+    }
+  }
+}

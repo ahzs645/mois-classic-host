@@ -1,3 +1,4 @@
+import {isLeadershipWorkspace} from '../data/cih-leadership-workspace-source'
 import { useState } from 'react'
 import { PBBand, PBDataWindow, PBInput, PBRadio, PBSelect, PBTabs, pbSlug, usePBInstrumentation } from '../pb'
 import type { PBColumn } from '../pb'
@@ -104,6 +105,7 @@ function WorkspaceManagementPage({
             <PBRadio
               key={v}
               name={`my-fwd-${i}`}
+              tutorialId={isLeadershipWorkspace()&&r._new&&i===fwdCur?`host.mois.field.leadership-forward-rule-${v.toLowerCase()}`:undefined}
               label={v}
               checked={r.rule === v}
               onChange={() => edit(forwarding, setForwarding, i, 'rule', v)}
@@ -114,11 +116,11 @@ function WorkspaceManagementPage({
     } else if (col.key === 'stop' || col.key === 'note') {
       const key = col.key
       col.render = (r, i) => (r._new && i === fwdCur
-        ? <PBInput w="100%" value={String(r[key] ?? '')} onChange={(e) => edit(forwarding, setForwarding, i, key, e.target.value)} />
+        ? <PBInput w="100%" value={String(r[key] ?? '')} data-tutorial-id={isLeadershipWorkspace()?`host.mois.field.leadership-forward-${key}`:undefined} onChange={(e) => edit(forwarding, setForwarding, i, key, e.target.value)} />
         : String(r[key] ?? ''))
     } else if (col.key === 'forward') {
       col.render = (r, i) => (r._new && i === fwdCur
-        ? <PBSelect w="100%" options={SHARE_USER_OPTIONS} value={String(r.forward ?? '')} onChange={(e) => edit(forwarding, setForwarding, i, 'forward', e.target.value)} />
+        ? <PBSelect w="100%" options={SHARE_USER_OPTIONS} value={String(r.forward ?? '')} data-tutorial-id={isLeadershipWorkspace()?'host.mois.field.leadership-forward-user':undefined} onChange={(e) => edit(forwarding, setForwarding, i, 'forward', e.target.value)} />
         : String(r.forward ?? ''))
     }
   }

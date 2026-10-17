@@ -51,6 +51,8 @@ export type ExchangeGo = {
   open: (id: string, args?: Record<string, unknown>) => boolean
   /** raise the frame's Record Navigator (a Quality Review Tear Off) */
   tearOff?: () => void
+  /** Native Close Window leaves the work area closed; opening a tree node restores it. */
+  close?: () => void
 }
 
 const SCREENS: Record<string, (go: ExchangeGo) => ReactElement> = {
@@ -59,7 +61,7 @@ const SCREENS: Record<string, (go: ExchangeGo) => ReactElement> = {
   'dx-teleplan': () => <TeleplanView />,
   'dx-remittance': () => <ReconcileRemittanceView />,
   'dx-sendreceive': (go) => <SendReceiveView go={go} />,
-  'dx-lab-results': (go) => <LabResultsView onTearOff={go.tearOff} />,
+  'dx-lab-results': (go) => <LabResultsView onTearOff={go.tearOff} onClose={go.close} />,
   'dx-distribution': () => <InboxDistributionView />,
   'dx-setup': () => <SetupRegistrationView />,
   'dx-matching': () => <MatchingHistoryView />,

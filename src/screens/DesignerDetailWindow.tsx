@@ -1,7 +1,9 @@
+import {isOffice23035Source,OFFICE23035_DISTRIBUTION_ROWS} from '../data/cih-office23035-source'
+import {usePatient} from '../data/patient-context'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import {
-  PBButton, PBCheckbox, PBDataWindow, PBInput, PBLookup, PBRadio, PBSelect,
+  PBButton, PBCheckbox, PBDataWindow, PBDropDownDataWindow, PBInput, PBLookup, PBRadio, PBSelect,
   PBTabs, PBTextArea, pbSlug, usePBInstrumentation,
 } from '../pb'
 import {
@@ -15,16 +17,19 @@ import {
   ENCOUNTER_VERSION_COLUMNS, ENCOUNTER_VERSION_ROWS,
   FLOWSHEET_ELEMENT_COLUMNS, FLOWSHEET_ELEMENT_ROWS, FLOWSHEET_SOURCES,
   FLOWSHEET_SOURCE_TYPES,
-  MEASUREMENT_ELEMENT_COLUMNS, MEASUREMENT_ELEMENT_ROWS,
+  MEASUREMENT_ELEMENT_ROWS,
   PANEL_ITEM_COLUMNS, PANEL_ITEMS,
   PAPER_FIELD_COLUMNS, PAPER_FIELD_ROWS, PAPER_IMPORT_COLUMNS, PAPER_IMPORT_ROWS,
   type DesignerColumn, type DesignerListScreen, type DesignerRow,
 } from '../data/designerSection'
 import { TaskSetTemplateWindow } from './TaskSetTemplateWindow'
+import { UniversalSearchDialog } from './CodeLookupDialogs'
+import { useSessionState } from '../host/screen-windows'
+import { encounterWindowMeasures } from '../data/measures'
 import { determinantTabs } from '../data/mois'
 import { useScreenReport } from '../host/screen-state'
 import { MoisViewerWindow } from './MoisViewerWindow'
-import { useTemplateBodies } from '../data/letterDocs'
+import { useTemplateBodies, useTemplateMeta } from '../data/letterDocs'
 import { useOpenWindow } from './areaWindowRegistry'
 import { NewLetterDialog } from './LetterEditorDialogs'
 import { TemplatePreview } from './LetterTemplateCanvas'
@@ -771,37 +776,25 @@ function FlowsheetDetail({ title, row, onClose }: DetailProps) {
    and no right-hand element form.
    ------------------------------------------------------------------------ */
 function MeasurementDetail({ title, row, onClose }: DetailProps) {
-  /* a new template opens with no elements; New Element adds one */
-  const [elements, setElements] = useState<DesignerRow[]>(row.__new ? [] : MEASUREMENT_ELEMENT_ROWS)
-  useScreenReport({ rows: elements.length })
-  return (
-    <DetailFrame title={title} w={688} h={589} footer={DETAIL_FOOTERS.saveChanges} onClose={onClose}>
-      <div style={{ flex: 'none', background: '#f0f0f0', padding: '5px 8px' }}>
-        <div className="pb-row" style={{ gap: 6 }}>
-          <span className="pb-form__label">Name:</span>
-          {/* `26528e3f…`: the name carried over from the New dialog, grey,
-              bold and read-only */}
-          <PBInput w={250} value={String(row.name ?? '')} readOnly style={{ background: '#e8e8e8', fontWeight: 700 }} data-tutorial-id={anchorField('Name')} />
-        </div>
-        <div className="pb-row" style={{ gap: 6, alignItems: 'flex-start', marginTop: 3 }}>
-          <span className="pb-form__label">Description:</span>
-          <PBTextArea rows={2} w={380} defaultValue={String(row.desc ?? '')} data-tutorial-id={anchorField('Description')} />
-        </div>
-      </div>
-
-      <BandA
-        caption="Element List"
-        buttons={[
-          { label: 'New Element', width: 80, onPress: () => setElements((e) => [...e, { order: String(e.length + 1), code: '', dots: '...', test: '' }]) },
-          { label: 'Delete Element', width: 82, onPress: () => setElements((e) => e.slice(0, -1)) },
-        ]}
-      />
-
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
-        <DetailGrid columns={MEASUREMENT_ELEMENT_COLUMNS} rows={elements} />
-      </div>
-    </DetailFrame>
-  )
+  const key=String(row.name??'')
+  const [stored,store]=useSessionState<Record<string,DesignerRow[]>>('cih-measurement-templates',{})
+  const [elements,setElements]=useState<DesignerRow[]>(stored[key]??(row.__new?[]:MEASUREMENT_ELEMENT_ROWS))
+  const [cur,setCur]=useState(0)
+  const [picking,setPicking]=useState(false)
+  const [saved,setSaved]=useState(false)
+  const edit=(i:number,patch:DesignerRow)=>{setElements(es=>es.map((e,j)=>i===j?{...e,...patch}:e));setSaved(false)}
+  useScreenReport({rows:elements.length,measurementTemplateSaved:saved,measurementTemplateElements:elements.length,measurementTemplateCodedElements:elements.filter(e=>e.code).length})
+  return <DetailFrame title={title} w={688} h={589} footer={DETAIL_FOOTERS.saveChanges} onClose={onClose} onFooter={label=>{if(label.startsWith('Save')&&elements.length&&elements.every(e=>e.code)){store(all=>({...all,[key]:elements}));setSaved(true)}}}>
+    <div style={{padding:'5px 8px',background:'#f0f0f0'}}><div className="pb-row"><span className="pb-form__label">Name:</span><PBInput readOnly w={250} value={key}/></div><div className="pb-row"><span className="pb-form__label">Description:</span><PBTextArea w={380} rows={2} defaultValue={String(row.desc??'')}/></div></div>
+    <BandA caption="Element List" buttons={[{label:'New Element',width:80,onPress:()=>{setElements(es=>[...es,{order:String(es.length+1),code:'',test:''}]);setCur(elements.length);setSaved(false)}},{label:'Delete Element',width:82,onPress:()=>{setElements(es=>es.filter((_,i)=>i!==cur));setSaved(false)}}]}/>
+    <div style={{flex:1,minHeight:0,display:'flex'}}><PBDataWindow rows={elements} current={cur} onCurrentChange={setCur} columns={[
+      {key:'order',header:'Order',width:50,render:(r,i)=><PBInput w={42} value={String(r.order??'')} onChange={e=>edit(i,{order:e.target.value})} data-tutorial-id={`host.mois.field.cih-measurement-order-${i+1}`}/>},
+      {key:'code',header:'Code',width:94,render:r=>String(r.code??'')},
+      {key:'dots',header:'',width:18,render:(_r,i)=><PBButton size="sm" command={`cih-measurement-code-${i+1}`} onClick={()=>{setCur(i);setPicking(true)}}>…</PBButton>},
+      {key:'test',header:'Test Name',width:430,render:r=>String(r.test??'')}
+    ]}/></div>
+    {picking&&<UniversalSearchDialog admin systems={['AIHS-MEASURE']} page={encounterWindowMeasures.map(m=>({term:m.name,code:m.code,category:'MEASURE',system:'AIHS-MEASURE',alternates:[]}))} onClose={()=>setPicking(false)} onPick={r=>{edit(cur,{code:r.code,test:r.term,system:r.system});setPicking(false)}}/>}
+  </DetailFrame>
 }
 
 /* ---------------------------------------------------------------------------
@@ -945,16 +938,30 @@ function CarePlanGrid() {
    two-button footer.
    ------------------------------------------------------------------------ */
 function LetterTemplateDetail({ title, row, onClose }: DetailProps) {
+  const source23035=isOffice23035Source(usePatient().chart)
   const [editing, setEditing] = useState(false)
   const host = usePBInstrumentation()
   const openWindow = useOpenWindow()
   /* the body the designer saved for this template (data/letterDocs.ts) */
   const [bodies] = useTemplateBodies()
   const name = String(row.name ?? '')
+  const [metadata, saveMetadata] = useTemplateMeta()
+  const existing = metadata.find(item => item.name === name)
+  const [type, setType] = useState(existing?.type ?? String(row.type ?? 'MISC'))
+  const [distributeAs, setDistributeAs] = useState(existing?.distributeAs ?? '')
+  // Source-only clear is a real canonical blank. Reject unpicked typed text on blur.
+  const [distributionRestore,setDistributionRestore]=useState(0)
+  const [description, setDescription] = useState(existing?.description ?? String(row.desc ?? ''))
+  // Only supplied choices; existing values survive even when their dictionary is not supplied.
+  const knownTypes = ['', 'MISC', 'CONSULTATION', 'REFERRAL']
+  const typeOptions = [...new Set([...knownTypes, type].filter((v, i) => v || i === 0))]
+  const distributionOptions = [...new Set(['', 'ANGIOGRAM', 'CLINICRPT', 'CONSENT', 'CONSULTATION', 'PHARMACIST CONSULT', 'EEG', 'EKG', 'EMG', 'ENCOUNTER', 'ER CARE FORM', 'FORM', 'INFORMATION REQUEST', 'GERIATRIC PLAN OF CARE', 'MENTAL HEALTH PLAN OF CARE', 'ONCOLOGY PLAN OF CARE', distributeAs])]
+  const sourceDistributionRows=[...OFFICE23035_DISTRIBUTION_ROWS,...(distributeAs&&!OFFICE23035_DISTRIBUTION_ROWS.some(row=>row.code===distributeAs)?[{code:distributeAs,description:''}]:[])]
 
   return (
     <>
-      <DetailFrame title={title} w={975} h={697} footer={DETAIL_FOOTERS.closeOnly} onClose={onClose}>
+      <DetailFrame title={title} w={975} h={697} footer={DETAIL_FOOTERS.closeOnly} onClose={onClose}
+        onFooter={label => { if (label.startsWith('Save')) saveMetadata({name, type, distributeAs, description}) }}>
         <div className="pb-row" style={{ alignItems: 'stretch', gap: 8, padding: 6, flex: '1 1 auto', minHeight: 0 }}>
           {/* --- Letter Detail, ~470px wide ----------------------------- */}
           <div style={{ width: 470, flex: 'none', display: 'flex', flexDirection: 'column', border: '1px solid #b6b6b6', background: '#fff' }}>
@@ -965,15 +972,21 @@ function LetterTemplateDetail({ title, row, onClose }: DetailProps) {
                 {/* static text, not an edit */}
                 <span>{name}</span>
               </div>
+              <div className="pb-row" style={{gap:4, marginTop:4}}>
+                <span className="pb-form__label" style={{width:55,flex:'none'}}>Type:</span>
+                <PBSelect aria-label="Letter template Type" w={115} options={typeOptions} value={type} onChange={event=>setType(event.target.value)} data-tutorial-id={anchorField('letter-template-type')}/>
+                <span className="pb-form__label" style={{width:73,flex:'none'}}>Distribute as:</span>
+                {source23035?<label style={{display:'inline-flex'}} onInputCapture={event=>{if(event.target instanceof HTMLInputElement&&event.target.value==='')setDistributeAs('')}} onBlurCapture={event=>{if(event.target instanceof HTMLInputElement&&event.target.value!==distributeAs)setDistributionRestore(value=>value+1)}}><span style={{position:'absolute',width:1,height:1,overflow:'hidden',clipPath:'inset(50%)'}}>Letter template Distribute as</span><PBDropDownDataWindow key={distributionRestore} w={177} listW={423} rows={sourceDistributionRows} columns={[{key:'code',header:'Document Type',width:180},{key:'description',header:'Description',width:224}]} value={distributeAs} onSelect={row=>setDistributeAs(row.code)} tutorialId={anchorField('letter-template-distribute-as')}/></label>:<PBSelect aria-label="Letter template Distribute as" w={177} options={distributionOptions} value={distributeAs} onChange={event=>setDistributeAs(event.target.value)} data-tutorial-id={anchorField('letter-template-distribute-as')}/> }
+              </div>
               <div className="pb-row" style={{ gap: 6, marginTop: 4 }}>
                 <span className="pb-form__label">Description:</span>
-                <PBInput w={330} defaultValue={String(row.desc ?? '')} data-tutorial-id={anchorField('Description')} />
+                {source23035?<PBTextArea w={330} rows={2} style={{height:38,resize:'none'}} value={description} onChange={event=>setDescription(event.target.value)} data-tutorial-id={anchorField('Description')}/>:<PBInput w={330} value={description} onChange={event=>setDescription(event.target.value)} data-tutorial-id={anchorField('Description')} />}
               </div>
               {/* the dotted horizontal divider between Description and Note */}
               <div style={{ borderTop: '1px dotted #808080', margin: '8px 0' }} />
               <div className="pb-row" style={{ gap: 6, alignItems: 'flex-start' }}>
                 <span className="pb-form__label">Note:</span>
-                <PBInput w={330} data-tutorial-id={anchorField('Note')} />
+                {source23035?<PBTextArea w={330} rows={2} style={{height:38,resize:'none'}} data-tutorial-id={anchorField('Note')}/>:<PBInput w={330} data-tutorial-id={anchorField('Note')} />}
               </div>
             </div>
           </div>
@@ -994,9 +1007,9 @@ function LetterTemplateDetail({ title, row, onClose }: DetailProps) {
                 Edit
               </button>
             </div>
-            <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', background: '#808080', padding: 10 }}>
-              {/* the page-shaped white preview: the saved template, small */}
-              <div data-tutorial-id="host.mois.field.letter-preview" style={{ width: 360, minHeight: 466, margin: '0 auto', background: '#fff', border: '1px solid #404040' }}>
+            <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', background: source23035?'#d9d9d9':'#808080', padding: source23035?'18px 10px 0':10 }}>
+              {/* Source40 supplies399px paper width and at least555px visible height; lower paper edge is clipped, not reconstructed. */}
+              <div data-tutorial-id="host.mois.field.letter-preview" style={{ width: source23035?399:360, minHeight: source23035?555:466, margin: '0 auto', background: '#fff', border: source23035?'1px solid #000':'1px solid #404040' }}>
                 <TemplatePreview body={bodies[name]} />
               </div>
             </div>
@@ -1015,7 +1028,7 @@ function LetterTemplateDetail({ title, row, onClose }: DetailProps) {
           onContinue={(choice) => {
             setEditing(false)
             openWindow('letter-template-designer', {
-              template: name, type: String(row.type ?? 'MISC'), description: String(row.desc ?? ''),
+              template: name, type, description,
               option: choice.option, from: choice.template, file: choice.file,
             })
           }}

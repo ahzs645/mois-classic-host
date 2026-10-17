@@ -1,0 +1,10 @@
+import {usePatient} from '../data/patient-context'
+import {useCihMarSavedRecords} from '../data/cihMarSaved'
+import {useCihDocuments} from '../data/cih-document-session'
+import {cihReportMove} from '../data/cih-report-move'
+import {useCihDocumentAttachments} from '../data/cih-document-attachments'
+import {useCihEncounterMetadata} from '../data/cihEncounterMetadata'
+import {useEncounterSession} from '../host/encounterArea'
+import {useScreenReport} from '../host/screen-state'
+import {currentImmHistoryDocument,currentImmHistoryDocumentOutcomes} from '../data/cih-current-immunization-history-document'
+export function CihCurrentImmHistoryDocumentReporter(){const p=usePatient();useCihMarSavedRecords();useCihDocuments();cihReportMove.use();useCihDocumentAttachments();useCihEncounterMetadata();useEncounterSession();currentImmHistoryDocument.use();useScreenReport(currentImmHistoryDocumentOutcomes(p.chart));return null}

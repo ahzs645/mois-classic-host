@@ -38,6 +38,9 @@ export function saveDefaultValue(field: string, value: string) {
 export type SignatureEvent = { date: string; time: string; action: 'SIGNED' | 'UNSIGNED'; user: string; reason: string }
 const signatures = createStore<Record<string, SignatureEvent[]>>({})
 export const useSignatureHistory = (key: string) => signatures.use()[key] ?? []
+/** Internal read-only source workflow proof; never exposed as raw tutorial snapshot data. */
+export const readRecordSignatureHistory=(key:string):SignatureEvent[]=>(signatures.get()[key]??[]).map(row=>({...row}))
+export const recordSignatureSigned=(key:string,source?:string):boolean=>{const history=readRecordSignatureHistory(key),last=history[history.length-1];return last?last.action==='SIGNED':['CDX','EXC','INTERFACE'].includes((source??'').toUpperCase())}
 export function addSignatureEvent(key: string, event: SignatureEvent) {
   signatures.set((prev) => ({ ...prev, [key]: [...(prev[key] ?? []), event] }))
 }
@@ -71,6 +74,7 @@ const merges = createStore<Record<string, MergeLogRow[]>>({
   }],
 })
 export const useMergeLog = (chart: string) => merges.use()[chart] ?? []
+export const readMergeLog=(chart:string):MergeLogRow[]=>(merges.get()[chart]??[]).map(row=>({...row}))
 export function recordMerge(chart: string, row: MergeLogRow) {
   merges.set((prev) => ({ ...prev, [chart]: [row, ...(prev[chart] ?? [])] }))
 }

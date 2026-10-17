@@ -182,16 +182,19 @@ export const WORKSPACE_USERS = [
   'DHALIWAL, RUPINDER',
   'GRUBB, HELENA',
   'SMITH, DALENE',
+  // Exact synthetic role/user shown by CIH139723639's local handoff captures.
+  'CD COORDINATOR 1 NH', '(MD) STRANGE, STEVEN', 'REGIONAL DATA ENTRY CD', 'REGIONAL CD HUB',
 ]
 
 /** The short name the Assignee column prints for an account. */
 export const assigneeLabel = (user: string) =>
   user === CURRENT_USER.name ? CURRENT_USER.login : user.split(',')[0]!.trim()
 
-export const USER_GROUPS = ['', 'MOA', 'SUPPORT STAFF', 'NURSE', 'OTHER PROVIDER']
+// Source286918169/105252328/84882876: named training workspaces; no directory identifiers are inferred.
+export const USER_GROUPS = ['', 'MOA', 'SUPPORT STAFF', 'NURSE', 'OTHER PROVIDER', 'REGIONAL DATA ENTRY', 'CD UNIT CLERICAL', 'CD COORDINATOR 1 NH', 'NORTHERN HEALTH VIRTUAL CLINIC 1 NHA']
 
 /** Task Group — empty unless a site has set groups up in Administration. */
-export const TASK_GROUPS = ['', 'CALLBACK', 'FORMS', 'LAB FOLLOW-UP', 'REFERRAL']
+export const TASK_GROUPS = ['', 'CALLBACK', 'FORMS', 'LAB FOLLOW-UP', 'REFERRAL', 'INFO UPDATE', 'CD FOLLOW UP', 'IMMUNIZATIONS','AEFI']
 
 export const TASK_PRIORITIES = [
   { code: 'L', label: 'Low' },

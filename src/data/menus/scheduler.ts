@@ -1,3 +1,5 @@
+import {historicalDaybook} from '../cih-historical-daybook-source'
+import {isMhkScheduling,mhkRowOnline,toggleMhkRowOnline} from '../cih-mhk-scheduling'
 import type { PBMenuItem } from '../../pb/components/chrome'
 import { currentRow, dayRows, schedulerBridge, schedulerStore } from '../schedulerStore'
 import { schedulerExtras } from '../schedulerExtras'
@@ -60,12 +62,13 @@ registerMenus('scheduler', (ctx) => {
     {
       label: 'Bill MSP (all encounters)', key: 'Ctrl+I',
       onSelect: () => {
+        if(historicalDaybook.get().enabled){ctx.go.open?.('historical-daybook-scope');return}
         const c = schedulerStore.get().current
         if (c) schedulerStore.billAll(c.provider, c.offset)
       },
     },
     { label: 'Measurement Template' },
-    { label: 'Move to Online Schedule' },
+    ...(ctx.trainingFixture?.startsWith('cih-mhk-scheduling-')&&isMhkScheduling()?[{label:currentRow()&&mhkRowOnline(currentRow()!.key)?'Remove from Online Schedule':'Move to Online Schedule',disabled:!onDayBook||!currentRow()||!schedulerStore.get().added.some(row=>row.key===currentRow()?.key),onSelect:()=>{const selected=currentRow();if(onDayBook&&selected)toggleMhkRowOnline(selected.key)}}]:[{label:'Move to Online Schedule'}]),
     { sep: true },
     { label: 'Create Message', key: 'Ctrl+M', onSelect: open('create-message') },
     {

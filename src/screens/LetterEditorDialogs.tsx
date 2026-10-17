@@ -1,3 +1,5 @@
+import {sourceTemplateProfile,TRAINING_TEMPLATE_FILE} from '../data/cih-template-media'
+import {useTemplateBodies,useTemplateMeta} from '../data/letterDocs'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { registerConfirmCurrent } from '../host/confirmCurrent'
 import { LETTER_TEMPLATES } from '../data/letterSetup'
@@ -497,17 +499,18 @@ export const NEW_LETTER_OPTIONS = [
 export type NewLetterChoice = { option: 'blank' | 'template' | 'file'; template?: string; file?: string }
 
 export function NewLetterDialog({ onContinue, onClose }: { onContinue: (choice: NewLetterChoice) => void; onClose: () => void }) {
+  const [bodies]=useTemplateBodies();const [metadata]=useTemplateMeta();const [filePicker,setFilePicker]=useState(false)
   const [option, setOption] = useState(0)
   const [file, setFile] = useState('')
   const [cur, setCur] = useState(0)
   useScreenReport({ dialog: 'new-letter', newLetterOption: ['blank', 'template', 'file'][option]!, newLetterFile: !!file })
-  const templates = [...new Map(LETTER_TEMPLATES.map((t) => [t.name, t])).values()]
+  const templates = [...new Map([...LETTER_TEMPLATES,...(sourceTemplateProfile.get().enabled?Object.keys(bodies).map(name=>({name,type:metadata.find(m=>m.name===name)?.type??'MISC',description:metadata.find(m=>m.name===name)?.description??'Saved local template'})):[])].map(t=>[t.name,t])).values()]
   const cont = () => {
     if (option === 2 && !file) return
     onContinue(option === 0 ? { option: 'blank' } : option === 1 ? { option: 'template', template: templates[cur]?.name } : { option: 'file', file })
   }
   return (
-    <ModalWindow id="new-letter" title="New Letter" onClose={onClose} zIndex={95} windowStyle={{ width: 671, height: 498, maxWidth: 'calc(100% - 16px)' }}>
+    <ModalWindow after={filePicker&&<ModalWindow id="template-file-open" title="Open" onClose={()=>setFilePicker(false)} zIndex={98} windowStyle={{width:520,height:300}}><div style={{padding:12,flex:1}}>Look in: Training Assets<div style={{marginTop:12,background:'white',border:'1px solid #aaa',padding:8}}><PBButton command="cih-template-file-select" onClick={()=>setFile(TRAINING_TEMPLATE_FILE)}>{TRAINING_TEMPLATE_FILE}</PBButton></div><label>File name:<PBInput readOnly value={file}/></label>Files of type: Word Document (*.docx)</div><div className="pb-row" style={{padding:8,gap:12,justifyContent:'center'}}><PBButton command="cih-template-file-open" disabled={file!==TRAINING_TEMPLATE_FILE} onClick={()=>setFilePicker(false)}>Open</PBButton><PBButton command="cih-template-file-cancel" onClick={()=>{setFile('');setFilePicker(false)}}>Cancel</PBButton></div></ModalWindow>} id="new-letter" title="New Letter" onClose={onClose} zIndex={95} windowStyle={{ width: 671, height: 498, maxWidth: 'calc(100% - 16px)' }}>
         <div className="pb-row" style={{ alignItems: 'flex-start', gap: 20, padding: '8px 10px', background: 'var(--pb-face)', flex: 'none', borderBottom: '1px solid #a0a0a0' }}>
           <span className="pb-form__label">Options:</span>
           <div>
@@ -525,7 +528,7 @@ export function NewLetterDialog({ onContinue, onClose }: { onContinue: (choice: 
               <span className="pb-form__label">File Name:</span>
               <PBInput w={420} readOnly value={file} data-tutorial-id="host.mois.field.new-letter-file-name" />
               <PBButton command="new-letter-browse"
-                onClick={() => setFile('C:\\Users\\mois\\MOIS Cloud Files\\Letters\\Virtual Psychiatry Clinic Referral.docx')}>
+                onClick={() => sourceTemplateProfile.get().enabled?setFilePicker(true):setFile('C:\\Users\\mois\\MOIS Cloud Files\\Letters\\Virtual Psychiatry Clinic Referral.docx')}>
                 Browse
               </PBButton>
             </div>

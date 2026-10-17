@@ -1,3 +1,4 @@
+import {isCihCcmSource,CIH_CCM_MEASURE_CODES} from '../data/cih-ccm-source'
 import { useEffect, useMemo, useState } from 'react'
 import { useChartRecords } from '../data/chart-records'
 import {
@@ -87,7 +88,7 @@ function LabCodeSelection({ args, close }: AreaWindowProps) {
   const [source, setSource] = useState('STANDARD')
   const [saveOnClose, setSaveOnClose] = useState(false)
   const measures = useChartRecords('measure')
-  const master = useMemo(() => withChartCodes(measures), [measures])
+  const master = useMemo(() => {const known=withChartCodes(measures);return isCihCcmSource(chart)?[...known.filter(row=>!CIH_CCM_MEASURE_CODES.some(code=>code.code===row.id)),...CIH_CCM_MEASURE_CODES.map(code=>({id:code.code,category:code.category,labCode:code.quick,test:code.name,units:'',system:'',property:'',time:'',loinc:code.loinc}))]:known}, [measures,chart])
   const rows = useMemo(() => {
     const t = text.trim().toUpperCase()
     if (!t) return master
@@ -109,7 +110,7 @@ function LabCodeSelection({ args, close }: AreaWindowProps) {
   }, [rowId])
   const pick = (c: MasterLabCode | undefined) => {
     if (!c) return
-    if (!filed) setDraftCode(chart, toLabCode(c))
+    if (!filed) {setDraftCode(chart, toLabCode(c));if(isCihCcmSource(chart)&&['84762','X0076'].includes(c.id))patchDraft(chart,{marker:'…'})}
     close()
   }
 

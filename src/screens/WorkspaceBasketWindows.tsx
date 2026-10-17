@@ -1,3 +1,5 @@
+import {programme251TextSnippet} from '../data/cih-programme251-source-snippets'
+import { cihOrderWorkflowBasketRow, cihOrderWorkflowChildren, useCihOrderWorkflowChildren } from '../data/cih-order-workflow'
 import { useMemo, useState } from 'react'
 import {
   ACK_HISTORY_SEED, BASKET_ORDERS, IR_CODES, MEASURE_GOALS, MEASURE_HISTORY, ORDER_STATUSES,
@@ -508,6 +510,7 @@ const IR_NAME = Object.fromEntries(IR_CODES.map((c) => [c.code, c.meaning]))
 const priorityWord = (p: unknown) => (TASK_PRIORITIES.find((x) => x.code === p)?.label ?? 'Medium').toUpperCase().replace('V. HIGH', 'VERY HIGH')
 
 function BasketWorkflowSummary({ args, close }: AreaWindowProps) {
+  const workflowChildren=useCihOrderWorkflowChildren()
   const roster = usePatientRoster()
   const ws = useWorkspaceStore()
   const extras = useWorkspaceExtras()
@@ -518,12 +521,14 @@ function BasketWorkflowSummary({ args, close }: AreaWindowProps) {
   const key = basketKey(folderId, patient)
   const p = patientOf(patient, roster, argStr(args.chart))
   const checked = args.checked === true
+  const sourceOrder=!!row&&cihOrderWorkflowBasketRow(row)
+  const sourceLink=`Order - record id: ${row?.sourceOrderId??''}`
   const lines = useMemo((): WorkflowLine[] => {
     const recordText = argStr(args.detail)
     const inbox = taskScreenByNode('ws-msg-inbox')?.rows ?? []
     const taskRows = [...(taskScreenByNode('ws-task-inbox')?.rows ?? []), ...ws.tasks]
     const messages: WorkflowLine[] = [...inbox, ...ws.messages]
-      .filter((m) => m.patient === patient)
+      .filter((m) => sourceOrder?m.chart===String(row?.chart)&&m.linkedTo===sourceLink:m.patient===patient)
       .map((m, i) => {
         const to = argStr(m.sentTo).split(';').map((s) => s.trim()).filter(Boolean)
         const cc = argStr(m.copiedTo).split(';').map((s) => s.trim()).filter(Boolean)
@@ -539,7 +544,7 @@ function BasketWorkflowSummary({ args, close }: AreaWindowProps) {
         }
       })
     const tasks: WorkflowLine[] = taskRows
-      .filter((t: TaskRow) => t.patient === patient)
+      .filter((t: TaskRow) => sourceOrder?t.chart===String(row?.chart)&&t.linkedTo===sourceLink:t.patient===patient)
       .map((t, i) => {
         const notes = extras.followUps[taskRowSlug(t)] ?? []
         return {
@@ -554,6 +559,7 @@ function BasketWorkflowSummary({ args, close }: AreaWindowProps) {
           ].join('\n'),
         }
       })
+    if(sourceOrder)return [...messages,...tasks,...cihOrderWorkflowChildren(String(row?.chart),String(row?.sourceOrderId)).acknowledgements.map((entry,index):WorkflowLine=>({id:`a${index}`,section:'acks',date:entry.when.slice(0,10),description:entry.by,status:`CHECKED (${entry.by})`,detail:`Acknowledgement History:\n\n${entry.when} ACKNOWLEDGED By: ${entry.by} (${entry.initials})\nOrder - record id: ${entry.recordId}`}))]
     /* who has this record: its owners, anyone it was copied or reassigned
        to this session, and the seed's own recipients */
     const history = [
@@ -595,7 +601,7 @@ function BasketWorkflowSummary({ args, close }: AreaWindowProps) {
       }
     })
     return [...messages, ...tasks, ...acks]
-  }, [args.detail, ws.messages, ws.tasks, extras.followUps, extras.history, patient, key, row, checked])
+  }, [args.detail, ws.messages, ws.tasks, extras.followUps, extras.history, patient, key, row, checked, sourceOrder, sourceLink, workflowChildren])
 
   const recordBand = folder && row
     ? `${folder.recordType.toUpperCase()}   [${argStr(args.recordDate) || String(row.collected ?? row.seen ?? row.date ?? row.discharge ?? row.apptDate ?? row.ordDate ?? '')}]   ${String(row.test ?? row.reason ?? row.description ?? row.note ?? '')}${row.value ? `   Value: ${row.value} ${row.units ?? ''}` : ''}${row.flag ? `   Flag: ${row.flag}` : ''}`
@@ -612,6 +618,7 @@ function BasketWorkflowSummary({ args, close }: AreaWindowProps) {
         tasks: all.filter((l) => l.section === 'tasks').length,
         acknowledgements: all.filter((l) => l.section === 'acks').length,
         selected: current ? `${current.section}-${pbSlug(current.description).slice(0, 20)}` : '',
+        cihOrderWorkflowAcknowledgementHistory:sourceOrder&&all.some(line=>line.section==='acks'&&line.detail.includes('ACKNOWLEDGED By: ADMINISTRATOR (ADMIN)')&&line.detail.includes(sourceLink)),
       })}
       onClose={close}
     />
@@ -747,6 +754,7 @@ function BasketStatistics({ args, close, open }: AreaWindowProps) {
 function FollowUpNoteWindow({ args, close }: AreaWindowProps) {
   const extras = useWorkspaceExtras()
   const task = argStr(args.task)
+  const sourceChart=String(useWorkspaceStore().tasks.find(row=>row.cihKey===task)?.chart??'')
   const id = argStr(args.note)
   const existing = (extras.followUps[task] ?? []).find((n) => n.id === id)
   const [text, setText] = useState(existing?.note ?? '')
@@ -766,7 +774,7 @@ function FollowUpNoteWindow({ args, close }: AreaWindowProps) {
         <span>Task: <b>{argStr(args.subject)}</b></span>
       </div>
       <div style={{ flex: '1 1 auto', display: 'flex', padding: '0 12px' }}>
-        <PBTextArea value={text} onChange={(e) => setText(e.target.value)} style={{ flex: '1 1 auto', resize: 'none' }} data-tutorial-id="host.mois.field.follow-up-text" />
+        <PBTextArea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={event=>{if(event.key==='Tab'||event.key==='Enter'){const expanded=programme251TextSnippet(sourceChart,'task-followup',event.currentTarget.value);if(expanded!==undefined){event.preventDefault();event.stopPropagation();setText(expanded)}}}} style={{ flex: '1 1 auto', resize: 'none' }} data-tutorial-id="host.mois.field.follow-up-text" />
       </div>
       <div className="pb-row" style={{ gap: 12, padding: '6px 12px', color: '#505050', flex: 'none' }}>
         <span>Created: {existing ? `${existing.date}  ${existing.author}` : ''}</span>

@@ -1,3 +1,7 @@
+import {phaseI175MessageOrigin,phaseI175MessageProfile} from '../data/cih-phasei175-message'
+import {PHASEI175_MESSAGE_ORIGINAL} from '../data/cih-phasei175-message-contract'
+import {aefiReturnEnabled,aefiRecommendationReturn,aefiReturnOutcomes} from '../data/cih-aefi-recommendation-return'
+import {cihTaskRowKey,saveCihTaskMarks} from '../data/cih-workspace-session'
 import { useMemo, useState, type ReactNode } from 'react'
 import { DAY_NAMES } from '../data/clock'
 import { MOIS_TODAY } from '../data/patients'
@@ -90,11 +94,13 @@ type Row = TaskRow & { __key: string }
 /* ---------------------------------------------------------------------------
    Task Reminder
    ------------------------------------------------------------------------ */
-export function TaskReminderWindow({ close, open }: AreaWindowProps) {
+export function TaskReminderWindow({ close, open, args }: AreaWindowProps) {
   const ws = useWorkspaceStore()
+  const historicalReturn=aefiReturnEnabled()
+  useScreenReport(aefiReturnOutcomes())
   /* overdue and not completed, from the Task Inbox as the session left it */
   const rows = useMemo<Row[]>(() => taskListRows('ws-task-inbox', ws)
-    .filter((r) => !r.comp && argStr(r.due) !== '' && argStr(r.due) < MOIS_TODAY)
+    .filter((r) => historicalReturn ? r.chart===aefiRecommendationReturn.get().chart&&!r.comp : !r.comp && argStr(r.due) !== '' && argStr(r.due) < MOIS_TODAY)
     .map((r, i) => ({ ...r, __key: `${i}:${argStr(r.task)}` })), [ws])
   const [ticks, setTicks] = useState<Record<string, { ack?: boolean; comp?: boolean }>>({})
   const [cur, setCur] = useState(0)
@@ -112,8 +118,8 @@ export function TaskReminderWindow({ close, open }: AreaWindowProps) {
     { key: 'task', header: 'Task', width: 300 },
     { key: 'patient', header: 'Patient', width: 140 },
     { key: 'chart', header: 'Chart', width: 50, align: 'center' },
-    { key: 'ack', header: 'Ack.', width: 40, align: 'center', render: (row) => tick(ackOf(row)) },
-    { key: 'comp', header: 'Comp.', width: 42, align: 'center', render: (row) => tick(compOf(row)) },
+    { key: 'ack', header: 'Ack.', width: 40, align: 'center', render: (row) => historicalReturn?<PBCheckbox checked={ackOf(row)} tutorialId={'host.mois.field.historical-aefi-ack-'+cihTaskRowKey(row)} onChange={on=>setTicks(v=>({...v,[row.__key]:{...v[row.__key],ack:on}}))}/>:tick(ackOf(row)) },
+    { key: 'comp', header: 'Comp.', width: 42, align: 'center', render: (row) => historicalReturn?<PBCheckbox checked={compOf(row)} tutorialId={'host.mois.field.historical-aefi-comp-'+cihTaskRowKey(row)} onChange={on=>setTicks(v=>({...v,[row.__key]:{...v[row.__key],comp:on}}))}/>:tick(compOf(row)) },
     { key: 'createdBy', header: 'Created By', width: 96 },
     { key: 'created', header: 'Created Date', width: 76, align: 'center' },
     { key: 'm', header: 'M', width: 16, align: 'center', render: () => <DownArrow /> },
@@ -129,7 +135,7 @@ export function TaskReminderWindow({ close, open }: AreaWindowProps) {
           columns={columns}
           current={cur}
           onCurrentChange={setCur}
-          rowTutorialId={(row) => `host.mois.row.reminder-${String(row.patient ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'task'}`}
+          rowTutorialId={(row) => historicalReturn?`host.mois.row.${cihTaskRowKey(row)}`:`host.mois.row.reminder-${String(row.patient ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'task'}`}
           empty="No overdue tasks."
         />
       </div>
@@ -171,7 +177,7 @@ export function TaskReminderWindow({ close, open }: AreaWindowProps) {
         <DialogButton id="acknowledge-only-all" width={184} onClick={() => all(false)}>Acknowledge Only ALL</DialogButton>
         <DialogButton id="acknowledge-and-mark-complete-all" width={184} onClick={() => all(true)}>Acknowledge &amp; Mark Complete ALL</DialogButton>
         <span style={{ flex: '1 1 auto' }} />
-        <DialogButton id="reminder-save-close" width={100} isDefault onClick={close}>Save / Close (F2)</DialogButton>
+        <DialogButton id="reminder-save-close" width={100} isDefault onClick={()=>{if(historicalReturn){saveCihTaskMarks('ws-task-inbox',Object.fromEntries(rows.map(row=>[cihTaskRowKey(row),{ack:ackOf(row),comp:compOf(row)}])));workspaceStore.touch()}close()}}>Save / Close (F2)</DialogButton>
         <DialogButton id="reminder-ignore" width={100} onClick={close}>Ignore</DialogButton>
       </ButtonRow>
     </WorkspaceDialogFrame>
@@ -181,12 +187,15 @@ export function TaskReminderWindow({ close, open }: AreaWindowProps) {
 /* ---------------------------------------------------------------------------
    Message List
    ------------------------------------------------------------------------ */
-export function MessageListWindow({ close, open }: AreaWindowProps) {
+export function MessageListWindow({ close, open, args }: AreaWindowProps) {
   const ws = useWorkspaceStore()
+  const phaseIMessage=phaseI175MessageProfile.use().enabled
+  const historicalReturn=aefiReturnEnabled()
+  useScreenReport(aefiReturnOutcomes())
   /* the list is taken once, when the window opens: acknowledging a row does
      not make it vanish until the window is opened again */
   const [rows] = useState<Row[]>(() => taskListRows('ws-msg-inbox', ws)
-    .filter((r) => !r.ack && !r.comp)
+    .filter((r) => (!historicalReturn||r.chart===aefiRecommendationReturn.get().chart)&&!r.ack && !r.comp)
     .map((r, i) => ({ ...r, __key: `${i}:${argStr(r.subject)}` })))
   const [ticks, setTicks] = useState<Record<string, { ack?: boolean; comp?: boolean }>>({})
   const [cur, setCur] = useState(0)
@@ -198,6 +207,7 @@ export function MessageListWindow({ close, open }: AreaWindowProps) {
   const all = (read: boolean) => setTicks(Object.fromEntries(rows.map((row) => [row.__key, { ack: true, comp: read || compOf(row) }])))
   /* Save (F2): the acknowledgements reach the Message Inbox */
   const save = () => {
+    if(historicalReturn)saveCihTaskMarks('ws-msg-inbox',Object.fromEntries(rows.map(row=>[cihTaskRowKey(row),{ack:ackOf(row),comp:compOf(row)}])))
     for (const row of rows) if (ackOf(row)) workspaceStore.ackMessage(argStr(row.subject))
     close()
   }
@@ -214,8 +224,8 @@ export function MessageListWindow({ close, open }: AreaWindowProps) {
     { key: 'subject', header: 'Subject', width: 370 },
     { key: 'patient', header: 'Patient', width: 170 },
     { key: 'chart', header: 'Chart', width: 58, align: 'center' },
-    { key: 'ack', header: 'Ack.', width: 52, align: 'center', render: (row) => tick(ackOf(row)) },
-    { key: 'comp', header: 'Completed', width: 56, align: 'center', render: (row) => tick(compOf(row)) },
+    { key: 'ack', header: 'Ack.', width: 52, align: 'center', render: (row) => historicalReturn?<PBCheckbox checked={ackOf(row)} tutorialId={'host.mois.field.historical-aefi-ack-'+cihTaskRowKey(row)} onChange={on=>setTicks(v=>({...v,[row.__key]:{...v[row.__key],ack:on}}))}/>:tick(ackOf(row)) },
+    { key: 'comp', header: historicalReturn?'Read':'Completed', width: 56, align: 'center', render: (row) => historicalReturn?<PBCheckbox checked={compOf(row)} tutorialId={'host.mois.field.historical-aefi-comp-'+cihTaskRowKey(row)} onChange={on=>setTicks(v=>({...v,[row.__key]:{...v[row.__key],comp:on}}))}/>:tick(compOf(row)) },
     { key: 'from', header: 'Created By', width: 104 },
     { key: 'sent', header: 'Created Date', width: 72, align: 'center' },
     { key: 'm', header: 'M', width: 16, align: 'center', render: () => null },
@@ -230,7 +240,7 @@ export function MessageListWindow({ close, open }: AreaWindowProps) {
           columns={columns}
           current={cur}
           onCurrentChange={setCur}
-          rowTutorialId={(row) => `host.mois.row.notified-${String(row.patient ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'message'}`}
+          rowTutorialId={(row) => phaseIMessage&&(row.cihKey===PHASEI175_MESSAGE_ORIGINAL||!!phaseI175MessageOrigin(String(row.cihKey??'')))?`host.mois.row.phasei175-notified-${cihTaskRowKey(row)}`:historicalReturn?`host.mois.row.${cihTaskRowKey(row)}`:`host.mois.row.notified-${String(row.patient ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'message'}`}
           empty="No unacknowledged messages."
         />
       </div>
@@ -251,7 +261,7 @@ export function MessageListWindow({ close, open }: AreaWindowProps) {
           if (r) open('confirm-task-from-message', { fromMessage: argStr(r.subject), priority: argStr(r.p), patient: argStr(r.patient), chart: argStr(r.chart), detail: argStr(r.detail) })
         }}>Create Task from Message</DialogButton>
         <DialogButton id="print-message" width={92}>Print Message</DialogButton>
-        <DialogButton id="message-list-open-chart" width={88}>Open Chart</DialogButton>
+        <DialogButton id="message-list-open-chart" width={88} onClick={()=>{if(phaseIMessage&&r&&typeof args.onOpenChart==='function'&&phaseI175MessageOrigin(String(r.cihKey??''))){save();args.onOpenChart(String(r.cihKey));return}if(!historicalReturn||!r||r.chart!==aefiRecommendationReturn.get().chart||typeof args.onOpenChart!=='function')return;save();aefiRecommendationReturn.set(p=>({...p,openedChart:String(r.chart)}));args.onOpenChart(String(r.chart))}}>Open Chart</DialogButton>
         <DialogButton id="message-acknowledge-only-all" width={160} onClick={() => all(false)}>Acknowledge Only ALL</DialogButton>
         <DialogButton id="acknowledge-and-mark-read-all" width={160} onClick={() => all(true)}>Acknowledge &amp; Mark Read ALL</DialogButton>
         <DialogButton id="message-list-save" width={88} isDefault onClick={save}>Save (F2)</DialogButton>

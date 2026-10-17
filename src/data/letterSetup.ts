@@ -68,6 +68,7 @@ export const LETTER_TEMPLATES: LetterTemplate[] = [
   { group: 'Letter', name: 'INFORMATION REQUEST LETTER', type: 'INFORMATION REQUEST', description: 'CDX information request' },
   { group: 'Letter', name: 'REFERRAL LETTER - GENERAL', type: 'REFERRAL', description: 'Standard referral with letterhead and progress note' },
   { group: 'Letter', name: 'REFERRAL LETTER - PAEDIATRIC', type: 'REFERRAL', description: 'Referral with growth chart and immunisation table' },
+  {group:'Letter',name:'LONG TERM SERVICES PLAN OF CARE LETTER',type:'CARE PLAN',description:'CIH70481164 prepared LTSS local training template'},
 ]
 
 /* The right-hand `Letter Preview` pane renders the template itself: #ffff9c

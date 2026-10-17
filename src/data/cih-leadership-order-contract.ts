@@ -1,0 +1,10 @@
+export const LEADERSHIP_ORDER_FIXTURE='cih-leadership-order-linked-task-source'
+export const LEADERSHIP_ORDER_CHART='900248'
+export const LEADERSHIP_ORDER_ID='provided-leadership-request-248'
+export const LEADERSHIP_ORDER_TEAM='PCIPT 1 PRG'
+export const LEADERSHIP_ORDER_DATE='2026.09.18'
+export const LEADERSHIP_ORDER_TIME='09:00'
+export const LEADERSHIP_ORDER_NOTE='2026.09.18 — supplied client agreement: initial appointment2026.09.18 at09:00. Earlier contact attempt retained below.'
+export const LEADERSHIP_ORDER_TASK='PROVIDED INITIAL APPOINTMENT — REVIEW LINKED REQUEST'
+export const LEADERSHIP_ORDER_TASK_DETAIL='Review this actual linked administrative service request. All supplied request and booking details remain in the Order; no clinical assessment or completed care is asserted.'
+export const LEADERSHIP_ORDER_PATHS=['leadershipOrderOriginalRetained','leadershipOrderNotesDescending','leadershipOrderBookingSaved','leadershipOrderActualAppointment','leadershipOrderBookingAudit','leadershipOrderLinkedTaskSaved','leadershipOrderTaskAcknowledged','leadershipOrderTaskReturn','leadershipOrderSelectedOriginal','leadershipOrderPeersRetained','leadershipOrderComplete']

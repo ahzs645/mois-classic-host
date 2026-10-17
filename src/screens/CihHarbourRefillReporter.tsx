@@ -1,0 +1,10 @@
+import {useEffect} from 'react'
+import {harbourRefill,captureHarbourRefillClaims,harbourRefillSnapshot} from '../data/cih-harbour-refill-source'
+import {useWorkspaceStore} from '../data/workspaceStore'
+import {useCihEncounterMetadata} from '../data/cihEncounterMetadata'
+import {useMedSession} from './medication-model'
+import {useEncounterSession} from '../host/encounterArea'
+import {useUnsentClaims} from '../data/billingStore'
+import {usePatientRoster} from '../data/patient-context'
+import {useScreenReport} from '../host/screen-state'
+export function CihHarbourRefillReporter(){const source=harbourRefill.use();useWorkspaceStore();useCihEncounterMetadata();const {session}=useEncounterSession(),[meds]=useMedSession(),roster=usePatientRoster(),{rows}=useUnsentClaims(roster);useEffect(()=>captureHarbourRefillClaims(rows),[rows,source.enabled]);useScreenReport(harbourRefillSnapshot(rows,session,meds));return null}

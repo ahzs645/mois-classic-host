@@ -1,0 +1,10 @@
+import {useEffect} from 'react'
+import {usePatient} from '../data/patient-context'
+import {useCarePlanRecords} from '../data/carePlanRecords'
+import {useAllergySession} from '../data/allergySession'
+import {useEncounterSession} from '../host/encounterArea'
+import {useWorkspaceStore} from '../data/workspaceStore'
+import {useCihWorkspaceSession} from '../data/cih-workspace-session'
+import {useScreenReport} from '../host/screen-state'
+import {currentAefiReturn,currentAefiReturnOutcomes,rememberCurrentAefiReturnPreference} from '../data/cih-current-aefi-return'
+export function CihCurrentAefiReturnReporter(){const p=usePatient(),care=useCarePlanRecords(p.chart);useWorkspaceStore();useCihWorkspaceSession();useAllergySession(p.chart);useEncounterSession();const source=currentAefiReturn.use();useEffect(()=>rememberCurrentAefiReturnPreference(p.chart),[p.chart,care.preferences,source.recommendation]);useScreenReport(currentAefiReturnOutcomes(p.chart));return null}

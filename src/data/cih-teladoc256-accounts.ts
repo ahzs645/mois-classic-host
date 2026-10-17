@@ -1,0 +1,9 @@
+import type {ClinicRow} from './clinicManagement'
+import type {Member} from '../screens/OrgRoleWindows'
+import {TELADOC256_ORG as ORG,TELADOC256_PROVIDER as PROVIDER} from './cih-teladoc256-contract'
+export const TELADOC256_ACCOUNTS='cih-teladoc256-accounts'
+export const TELADOC256_NURSES=['TELADOC 1 NURSE 1 NHA','TELADOC 1 NURSE 2 NHA'] as const
+export const TELADOC256_COORDINATOR='TELADOC TRAINING COORDINATOR'
+export const teladoc256GivenOrg=():ClinicRow=>({name:ORG,active:'Y',activeYes:true,scheduleAppts:false,basket:false,taskList:false,messageBoard:false,assigned:'2026.09.01'})
+export const teladoc256GivenCoordinator=():Member=>({name:TELADOC256_COORDINATOR,type:'USER',user:TELADOC256_COORDINATOR,basket:true,taskList:true,messageBoard:true,start:'2026.09.01',end:'',note:'Supplied existing authorized coordinator; retain unchanged'})
+export function teladoc256AccountOutcomes(orgs:readonly ClinicRow[],members:readonly Member[],providers:readonly ClinicRow[],roles:readonly ClinicRow[]):Record<string,boolean>{const rows=orgs.filter(r=>r.name===ORG),org=rows[0],provider=providers.filter(r=>r.name===PROVIDER);const expected=[{name:PROVIDER,type:'PROVIDER'},...TELADOC256_NURSES.map(name=>({name,type:'ORG ROLE'}))];return{teladoc256AccountIdentityRetained:rows.length===1&&org?.active==='Y'&&org.assigned==='2026.09.01',teladoc256AccountDaybookWorkspaceSaved:rows.length===1&&org?.scheduleAppts===true&&org.basket===true&&org.taskList===true&&org.messageBoard===true,teladoc256AccountRosterSaved:members.length===4&&expected.every(w=>members.filter(m=>m.name===w.name&&m.type===w.type&&m.basket&&m.taskList&&m.messageBoard&&m.start==='2026.09.18'&&!m.end).length===1)&&JSON.stringify(members.find(m=>m.name===TELADOC256_COORDINATOR))===JSON.stringify(teladoc256GivenCoordinator()),teladoc256SiteProviderNameRetained:provider.length===1&&provider[0]?.active==='Y'&&TELADOC256_NURSES.every(name=>roles.filter(r=>r.name===name&&r.active==='Y').length===1)}}

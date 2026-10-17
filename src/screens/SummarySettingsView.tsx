@@ -1,3 +1,4 @@
+import {canCihCareSourceChange,cihCareSourceSnapshot} from '../data/cih-additional-source-followups';
 import { useMemo, useState, type ReactNode } from 'react'
 import { useChartExport } from '../data/chart-records'
 import { TEMPLATE_CONCEPTS, useCarePlanTemplates, type TemplateElement } from '../data/carePlanTemplates'
@@ -136,6 +137,7 @@ export function SummarySettingsView({ screen }: { screen: ChartScreen }) {
   const current = items.find((it) => itemKey(it) === elCur) ?? items[0]
   const onElements = tab === 'Care Plan Elements'
   useScreenReport({
+    ...cihCareSourceSnapshot(chart),
     rows: onElements ? items.length : sections.length, saved,
     carePlanSections: sections.length, carePlanElements: items.length,
   })
@@ -285,7 +287,7 @@ export function SummarySettingsView({ screen }: { screen: ChartScreen }) {
           if (v === 'yes') {
             if (prompt === 'delete-section' && section) { deleteSection(chart, section.label); setSecCur(0) }
             if (prompt === 'delete-element' && current) {
-              if (current.kind === 'tag') deleteCarePlanTag(chart, current.index)
+              if (current.kind === 'tag') {if(!canCihCareSourceChange(chart,false)){setPrompt(null);return}deleteCarePlanTag(chart, current.index)}
               else deleteElement(chart, current.el.id)
               setElCur(null)
             }
@@ -555,7 +557,7 @@ function AddFromTemplateWindow({ close }: AreaWindowProps) {
   const template = templates[cur]
   const off = useTickSet()
   const elements = template?.elements ?? []
-  useScreenReport({ dialog: 'care-plan-add-from-template', row: template ? pbSlug(template.desc) : null, picked: elements.length - off.size })
+  useScreenReport({ dialog: 'care-plan-add-from-template', row: template ? (template.id.startsWith('cpt-session-')?template.id:pbSlug(template.desc)) : null, picked: elements.length - off.size })
   const pick = (i: number) => { setCur(i); off.clear() }
   const ok = () => {
     const chosen = elements.filter((_, i) => !off.has(i))
@@ -574,7 +576,7 @@ function AddFromTemplateWindow({ close }: AreaWindowProps) {
           rows={templates}
           current={cur}
           onCurrentChange={pick}
-          rowTutorialId={(t) => `host.mois.row.care-plan-template-${pbSlug(t.desc)}`}
+          rowTutorialId={(t) => `host.mois.row.care-plan-template-${t.id.startsWith('cpt-session-')?t.id:pbSlug(t.desc)}`}
           columns={[
             { key: 'desc', header: 'Description', width: 240 },
             { key: 'detail', header: 'Detail' },

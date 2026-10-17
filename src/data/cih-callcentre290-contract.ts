@@ -1,0 +1,11 @@
+import type {Patient} from './patients'
+import {COVID810_COMPLEMENT_FIXTURES} from './cih-covid810-complements-contract'
+export const CALL290_CHART='900290',CALL290_PROVIDER='PH COVID BURNS LAKE',CALL290_LOCATION='TRAINING HEALTH UNIT',CALL290_DATE='2026.09.24',CALL290_NEXT='2026.09.25';
+export const CALL290_PERSON:Patient={chart:CALL290_CHART,status:'A',first:'CALL CENTRE SOURCE',last:'TRAINING',middle:'',dob:'1988.03.14',gender:'F',insuranceBy:'BC',insurance:'9999990290',bchn:'9999990290',address:'1 TRAINING WAY',home:'2505550290',emailHome:'training@example.test',reminders:[]};
+export const CALL290_KINDS=['first','mod','pfi','cev','quick-bc','quick-qc','quick-none','cancel','refill','copy-refill','unavailable-keep','unavailable-cancel','confirmation','contact','relative-email','no-appointment-decline','aai-multiple','find-cancel','find-rebook','double-book']as const;
+export type Call290Kind=typeof CALL290_KINDS[number];
+export const CALL290_FIXTURES={...Object.fromEntries(CALL290_KINDS.map(kind=>['cih-callcentre290-'+kind,kind])),...COVID810_COMPLEMENT_FIXTURES}as Record<string,Call290Kind>;
+export const CALL290_CEV={term:'CLINICALLY EXTREMELY VULNERABLE',category:'HEALTH ISSUE',code:'IMM001',system:'NHA CUSTOM',alternates:[]};// Exact source83264606; designation supplied independently, no eligibility inference.
+export const CALL290_COMMENTS='SUPPLIED FICTIONAL CLINIC — PH COVID BURNS LAKE\nClinic2026.09.24 at09:00–11:00. Ten-minute appointments, INJ/DE, two five-minute slots.\nTRAINING HEALTH UNIT; TRAINING ROOM A.\nThis is historical source81003952 administration only. Explicit eligibility and vaccine brand are supplied; no clinical screening or current availability inferred.';
+
+export const CALL290_PATHS=["call290SourcePage","call290CommunityEncounter","call290OrdinaryFirst", "call290OrdinaryMod", "call290OrdinaryPfi", "call290Cev", "call290QuickBc", "call290QuickQc", "call290QuickNone", "call290Cancelled", "call290Refilled", "call290CopyRefilled", "call290Kept", "call290Contact", "call290RelativeEmail", "call290DeclineNoAppointment", "call290PeerRetained", "call290ActualOwnCount", "call290AaiMultiple", "call290DoubleBooked", "call290DoubleChoiceReady"]as const;

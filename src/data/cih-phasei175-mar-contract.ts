@@ -1,0 +1,6 @@
+/** Pure archived2016 source constants and supplied packet dictionary; no runtime imports. */
+export const PHASEI175_MAR_CHART='900299'
+export const PHASEI175_MAR_FIXTURES={'cih-phasei175-historical-flu':'phasei2013','cih-clerical175-historical-demo':'clerical-demo','cih-clerical175-historical-pair':'clerical-pair'} as const
+export type PhaseIMarKind=typeof PHASEI175_MAR_FIXTURES[keyof typeof PHASEI175_MAR_FIXTURES]
+export function phaseI175MarGiven(kind:PhaseIMarKind){return kind==='phasei2013'?{page:'17531563',date:'2013.01.01',products:['INFLUENZA'],by:'TRAINING OUTSIDE CLINICIAN',location:'TRAINING OUTSIDE CLINIC',note:'Immunization record faxed from Alberta Health Services, Lot# AB123'}:kind==='clerical-demo'?{page:'17536639',date:'2015.11.01',products:['Influenza- Inactivated'],by:'John Doe',location:'Safeway Pharmacy',note:'Paper record received from Safeway Pharmacy- TC'}:{page:'17536639',date:'2015.11.13',products:['INFLUENZA','PNEUMOCOCCAL'],by:'',location:'',note:'Provided fictional paper immunization record: Influenza and Pneumococcal administered2015.11.13. Provider and location unprovided.'}}
+export const phaseI175MarProvenance=(kind:PhaseIMarKind)=>'CIH'+phaseI175MarGiven(kind).page+' archived2016 source-literal label; opaque local selection only; DIN/CDIC/ATC/formulation/canonical identity unprovided'

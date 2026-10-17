@@ -147,11 +147,13 @@ export function Field({ w, value, onChange, style, align, id, readOnly }: {
 
 /** A radio group; each radio carries its `value`, so `host.mois.enterField`
     can pick one through the group's anchor. */
-export function Radios<T extends string>({ name, options, value, onChange, at, group, bold, disabled }: {
+export function Radios<T extends string>({ name, options, value, onChange, at, group, bold, disabled, choiceLabels }: {
   name: string
   /** anchors each radio `host.mois.radio.{group}-{value}` without stamping
       the group anchor — for a group whose radios are split over two lines */
   group?: string
+  /** Optional exact labels for a source-scoped native radio group replay. */
+  choiceLabels?:Partial<Record<T,string>>
   options: { value: T; label: string; x: number; dy?: number }[]
   value: T
   onChange?: (v: T) => void
@@ -160,7 +162,7 @@ export function Radios<T extends string>({ name, options, value, onChange, at, g
   disabled?: boolean
 }) {
   return (
-    <span data-tutorial-id={at ? `host.mois.field.${at}` : undefined}>
+    <span data-tutorial-id={at ? `host.mois.field.${at}` : undefined} data-mois-choice-labels={choiceLabels?JSON.stringify(choiceLabels):undefined}>
       {options.map((o) => (
         <At key={o.value} x={o.x} top={o.dy ?? 1}>
           <label className="pb-check pb-check--radio">

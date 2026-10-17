@@ -1,0 +1,5 @@
+import {cihProgrammeProfile,CIH_PROGRAMME_CONFIG} from './cih-programme-source'
+import {cihEncounterMetadata} from './cihEncounterMetadata'
+import type {EncounterSession} from '../host/encounterArea'
+export const PROGRAMME_NGC_HEADER_NOTE='Supplied fictional clinician documentation: ICD-9 code30285 is already provided for this Encounter. This exercise records the provided code without diagnosing, interpreting gender identity or creating a global Condition.';
+export function cihProgrammeHeaderSnapshot(chart:string,session?:EncounterSession):Record<string,boolean|number|string>{if(cihProgrammeProfile(chart)?.kind!=='ngc')return {};return {cihProgrammeNgcEncounterDiagnosisSaved:(session?.saved??[]).some(e=>{const m=cihEncounterMetadata(chart,e.id);return e.id==='500001'&&e.date==='2026.09.18'&&e.provider===CIH_PROGRAMME_CONFIG.ngc.clinician&&m?.str_diag_code_1==='30285'&&m.str_diag_code_1_source==='ICD-9'&&(session?.notes[e.id]??[]).some(n=>!!n.created&&n.complete&&n.text===PROGRAMME_NGC_HEADER_NOTE)})};}

@@ -1,0 +1,12 @@
+import {isPhaseIICompositions} from './cih-phaseii-compositions'
+import {PHASEII_CONDITION} from './cih-phaseii-source'
+import {cihHealthIssueRecords} from './cih-health-issues'
+import {goalRecords} from './goalRecords'
+import {carePlanRecords} from './carePlanRecords'
+import {phaseIIScriptGoalCommits,PHASEII_GAD_TARGET_DETAIL,phaseIIScriptPlanOutcomes} from './cih-phaseii-script-plan'
+import type {MoisRecord} from './charts'
+/** The2016 script literally supplies50B ANXIETY/DEPRESSION with Tentative.
+ * This historical code is not converted to a current/canonical coding system. */
+export function phaseIIAnxietyCondition(chart:string,record:MoisRecord):MoisRecord|null{return isPhaseIICompositions(chart)?{...record,str_problem_name:PHASEII_CONDITION.description,str_problem_code:PHASEII_CONDITION.code,str_icd:'',str_icd_system:'',str_source_page:'17538410',str_code_source_page:'17538410',str_source_edition:'2016 PhaseII training script',str_source_term_key:'anxiety-depression',str_historical_literal_verified:'Y',str_canonical_verified:'N',str_certainty:'Tentative',str_severity:'',str_source_onset_precision:'documentary-entry-date'}:null}
+export function validPhaseIIAnxietyCondition(chart:string,r:MoisRecord){return isPhaseIICompositions(chart)&&r.str_source_page==='17538410'&&r.str_code_source_page==='17538410'&&r.str_source_term_key==='anxiety-depression'&&r.str_historical_literal_verified==='Y'&&r.str_canonical_verified==='N'&&r.str_problem_name===PHASEII_CONDITION.description&&r.str_problem_code===PHASEII_CONDITION.code&&!r.str_icd&&!r.str_icd_system&&r.str_certainty==='Tentative'&&!r.str_severity&&!r.dtm_resolve&&r.dtm_start==='2026.09.18'}
+export function phaseIIGoalHealthOutcomes(chart:string):Record<string,boolean>{if(!isPhaseIICompositions(chart))return{};const issue=cihHealthIssueRecords(null,chart).find(r=>validPhaseIIAnxietyCondition(chart,r)),goal=goalRecords(chart).goals.find(g=>g.quantitative&&g.concept==='40032'&&g.target==='20'&&g.detail===PHASEII_GAD_TARGET_DETAIL&&phaseIIScriptGoalCommits.get()[chart]?.[g.id]===JSON.stringify(g));return{cihPhaseIIHistoricalAnxietySaved:!!issue?.id_health_issue,cihPhaseIIScriptGoalHealthIssueLinked:!!issue?.id_health_issue&&!!goal&&phaseIIScriptPlanOutcomes(chart).cihPhaseIIScriptTargetMetadataSaved&&carePlanRecords(chart).goalLinks.some(link=>link.object==='health_issue'&&link.objectId===issue.id_health_issue&&link.goalId===goal.id),cihPhaseIIHistoricalCodeCurrentEquivalence:false,cihPhaseIIScriptGadClinicalAssessment:false}}

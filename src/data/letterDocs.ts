@@ -1,3 +1,5 @@
+import type {TemplateMedia} from './cih-template-media'
+import type { CihLetterRecordBlock } from './cih-letter-records'
 /* ============================================================================
    Letters, templates, responses and e-faxes — what the Letter Writer family
    of windows writes during a session.
@@ -107,7 +109,7 @@ export const tagToken = (label: string) => TAG_TOKENS.find(([l]) => l === label)
 /* ---- a template's body ---------------------------------------------------- */
 
 export type TemplateToken =
-  | { t: 'text'; s: string }
+  | { t: 'text'; s: string; media?:TemplateMedia }
   /** a yellow database field, printed `[Name]` */
   | { t: 'field'; s: string; source?: string }
   /** a yellow tag, printed `<NAME>` */
@@ -222,21 +224,33 @@ export const DESIGNER_START_KEY = 'letters:designer-start'
    Use a Letter Template ("a letter template will not show as an option if
    you have not previously created a letter template for the document type
    that you have selected", 2961349). */
-export type TemplateMeta = { name: string; type: string; description: string }
+export type TemplateMeta = { name: string; type: string; description: string; distributeAs?: string }
+/** 2.30.35 patch, slide27: template Type and Distribute As are independent.
+ * A body-only designer save must retain existing distribution metadata. */
+export function upsertTemplateMeta(rows: TemplateMeta[], next: TemplateMeta): TemplateMeta[] {
+  const old = rows.find(row => row.name === next.name)
+  return [...rows.filter(row => row.name !== next.name), {...old, ...next}]
+}
 export const TEMPLATE_META_KEY = 'letters:template-meta'
 export function useTemplateMeta(): [TemplateMeta[], (m: TemplateMeta) => void] {
   const [rows, set] = useSessionState<TemplateMeta[]>(TEMPLATE_META_KEY, [])
-  return [rows, (m) => set((all) => [...all.filter((x) => x.name !== m.name), m])]
+  return [rows, (m) => set((all) => upsertTemplateMeta(all, m))]
 }
 
 /* ---- letters attached to Orders ------------------------------------------- */
 
 export type AttachedLetter = {
+  /** Optional source-provided document coding; never creates a chart Condition. */
+  codeSystem?:string
+  code?:string
+  diagnosis?:string
   id: string
   chart: string
   orderId: string
   date: string
   author: string
+  recipient?:string
+  attending?:string
   /** LetterDocId */
   doc: string
   /** what the Document Type column prints */
@@ -246,6 +260,12 @@ export type AttachedLetter = {
   template: string
   /** the letter this one corrects (Correct a Distributed Letter) */
   correctionOf?: string
+  encounterId?:string
+  /** Local note text stays in the document, never in action/snapshot metadata. */
+  noteBlocks?:{key:string;lines:string[]}[]
+  recordBlocks?:CihLetterRecordBlock[]
+  /** Source-specific locally retained text, excluded from events and snapshots. */
+  sourceTextBlocks?:{source:string;lines:string[]}[]
 }
 
 export const ATTACHED_LETTERS_KEY = 'letters:attached'
@@ -406,3 +426,11 @@ export function useViewerFax(): boolean {
   return srfax && modes.includes('E')
 }
 export const useSrfaxEnabled = () => isYes(useSystemSetting(SRFAX_ENABLED_ROW))
+
+/** CIH70481164 L2/L3/L6: prepared local LTSS letter; this is not an RAI assessment. */
+export const CIH_LTSS_TEMPLATE='LONG TERM SERVICES PLAN OF CARE LETTER'
+export type CihLtssRecord={date:string;description:string;detail?:string}
+export type CihLtssDraft={target:string|null;health:CihLtssRecord[];goals:CihLtssRecord[];assessmentDate:string;summary:string;plannedActions:string;providers:string;directives:string;services:string;savedId:string|null;dirty:boolean}
+export const cihBlankLtssDraft=(target:string|null=null):CihLtssDraft=>({target,health:[],goals:[],assessmentDate:'',summary:'',plannedActions:'',providers:'Primary Care Provider\nMOW\nLifeline\nHome Support: long or short\nLife Skills:\nCommunity Organizations:\nFirst Nations Community (First Nations Band):\nBetter at Home',directives:'BC AMBULANCE DNR\nMOST (List class and expiry date):\nREP 7\nREP 9\nPOWER OF ATTORNEY\nENDURING POWER OF ATTORNEY\nCOMMITTEE OF PERSON\nCOMMITTEE OF ESTATE',services:'Long Term Home Support\nAdult Day Program\nShort Stay Respite\nAssisted Living\nLong Term Care Home',savedId:null,dirty:true})
+export const useCihLtssDraft=(chart:string)=>useSessionState<CihLtssDraft>(`cih-ltss-draft:${chart}`,cihBlankLtssDraft())
+export const useCihLtssSaved=(chart:string)=>useSessionState<CihLtssDraft[]>(`cih-ltss-saved:${chart}`,[])

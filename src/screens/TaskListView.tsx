@@ -1,15 +1,34 @@
+import {phaseI175MessageReplyArgs} from '../data/cih-phasei175-message'
+import {nhvsuc132MayCompleteTask} from '../data/cih-nhvsuc132-paper'
+import {harbourTaskNativeSort} from '../data/cih-harbour-task-source'
+import {isMaternity257,maternity257Config} from '../data/cih-maternity257-source'
+import {programme251Directory} from '../data/cih-programme251-source'
+import {CtbFinalTaskControls} from './CihCtbFinalSource'
+import {refreshCtbFinalTaskAudit} from '../data/cih-ctb-final-source'
+import {root40TbTaskMessageArgs,root40TbOutcomes} from '../data/cih-root40-handoff-source'
+import {sourceBehaviour} from '../data/cih-source-behaviour'
+import {cihCcmCtbRoutingOutcomes} from '../data/cih-ccm-ctb-routing-source'
+import {cihCcmSiblingOutcomes} from '../data/cih-ccm-sibling-source'
+import {cihCcmPcpOutcomes} from '../data/cih-ccm-demographics-source'
+import {cihCcmOutboundOutcomes} from '../data/cih-ccm-outbound-source'
+import {cihCcmSource,cihCcmRefresh,cihCcmOutcomes,cihCcmTaskDraft,saveCihCcmTaskDrafts,isCihCcmSource} from '../data/cih-ccm-source'
+import {CihCcmRoleBand} from './CihCcmRoleBand'
+import {CihDocumentationRoleBand} from './CihDocumentationCensus'
+import {cihDocumentationCensus} from '../data/cih-documentation-census'
+import {cihFallsTaskOutcomes} from '../data/cih-falls-services'
 import { useEffect, useState } from 'react'
 import {
-  PBButton, PBCheckbox, PBCommandRow, PBDataWindow, PBInput, PBRadio, PBSelect, PBTabs, PBTextArea, pbSlug,
+  PBButton, PBCheckbox, PBCommandRow, PBDataWindow, PBInput, PBRadio, PBSelect, PBTabs, PBTextArea,
 } from '../pb'
 import {
-  TASK_FILTER, TASK_FILTER_DEFAULT, TASK_PRIORITIES, USER_GROUPS, WORKSPACE_USERS, taskScreenByNode,
+  CURRENT_USER, TASK_FILTER, TASK_FILTER_DEFAULT, TASK_PRIORITIES, USER_GROUPS, WORKSPACE_USERS, taskScreenByNode,
   type TaskRow, type TaskScreen,
 } from '../data/tasks'
 import { argStr as str } from '../data/text'
 import { taskListRows } from '../data/workspaceLists'
-import { setCurrentWorkspaceRow, useWorkspaceStore } from '../data/workspaceStore'
+import { setCurrentWorkspaceRow, useWorkspaceStore, workspaceStore } from '../data/workspaceStore'
 import { useWorkspaceExtras, workspaceExtras } from '../data/workspaceExtras'
+import { useCihWorkspaceSession, saveCihTaskMarks, cihTaskRowKey } from '../data/cih-workspace-session'
 import { useScreenReport } from '../host/screen-state'
 import { useOpenWindow } from './areaWindowRegistry'
 import { FormLabel } from './formKit'
@@ -67,7 +86,7 @@ const cx = (...v: (string | false | undefined)[]) => v.filter(Boolean).join(' ')
 const yesNo = (v: string, on: boolean | undefined) =>
   v === 'All' || (v === 'Yes') === Boolean(on)
 
-export const taskRowSlug = (r: TaskRow) => `task-${pbSlug(String(r.task ?? r.subject ?? '').slice(0, 24))}`
+export const taskRowSlug = cihTaskRowKey
 
 /** What a window opened on the current row carries: Create Message from Task
     pre-fills the task's detail and sends to its creator (art. 303599);
@@ -75,8 +94,8 @@ export const taskRowSlug = (r: TaskRow) => `task-${pbSlug(String(r.task ?? r.sub
 export function taskRowArgs(screen: TaskScreen, r: TaskRow): Record<string, unknown> {
   if (screen.kind === 'task') {
     return {
-      chart: str(r.chart), patient: str(r.patient), subject: str(r.task),
-      detail: str(r.detail), sendTo: str(r.createdBy), fromTask: str(r.task),
+      chart: str(r.chart), patient: str(r.patient), subject: str(r.task),...(['colon','path'].includes(str(r.cihProgramme251))?{linkedTo:'Task',recordId:str(r.cihKey)}:{}),
+      detail: str(r.detail), sendTo: str(r.createdBy), fromTask: str(r.task),...root40TbTaskMessageArgs(r),
     }
   }
   return {
@@ -96,6 +115,11 @@ function PriorityRow({ value }: { value: string }) {
 /** Detail / Follow Up Notes under a task list. */
 function TaskDetail({ r }: { r: TaskRow | undefined }) {
   const extras = useWorkspaceExtras()
+  const ccm=cihCcmSource.use()
+  useScreenReport(root40TbOutcomes(String(r?.chart??'')))
+  const key=r?cihTaskRowKey(r):''
+  const source=!!r&&isCihCcmSource(String(r.chart))
+  const ccmDraft=ccm.taskDrafts[key]??{}
   const openWindow = useOpenWindow()
   const slug = r ? taskRowSlug(r) : ''
   const notes = slug ? extras.followUps[slug] ?? [] : []
@@ -116,7 +140,7 @@ function TaskDetail({ r }: { r: TaskRow | undefined }) {
           <div className="pb-row" style={{ gap: 8 }}>
             <FormLabel w={80}>Assigned To:</FormLabel>
             <span className="pb-form__label">User:</span>
-            <PBSelect w={170} options={['', ...WORKSPACE_USERS]} value={str(r?.user)} onChange={() => {}} />
+            <PBSelect w={170} options={['', ...new Set([...WORKSPACE_USERS,...programme251Directory(str(r?.chart)),str(r?.user)])]} value={str(r?.user)} onChange={() => {}} />
             <b style={{ margin: '0 20px' }}>AND / OR</b>
             <span className="pb-form__label">User Group:</span>
             <PBSelect w={170} options={USER_GROUPS} value={str(r?.team)} onChange={() => {}} />
@@ -133,7 +157,7 @@ function TaskDetail({ r }: { r: TaskRow | undefined }) {
           </div>
           <div className="pb-row" style={{ gap: 8 }}>
             <FormLabel w={80}>Due:</FormLabel>
-            <PBInput w={84} align="center" readOnly value={str(r?.due)} />
+            <PBInput w={84} align="center" readOnly value={str(r?.due)} data-tutorial-id={source?'host.mois.field.ccm-task-due':undefined}/>
             <span className="pb-form__label">Group:</span>
             <PBSelect w={176} options={['', str(r?.group)].filter((v, i) => i === 0 || v)} value={str(r?.group)} onChange={() => {}} />
           </div>
@@ -151,7 +175,7 @@ function TaskDetail({ r }: { r: TaskRow | undefined }) {
           {rule}
           <div className="pb-row" style={{ gap: 8 }}>
             <FormLabel w={80}>Task:</FormLabel>
-            <PBInput w="100%" readOnly value={str(r?.task)} />
+            <PBInput w="100%" readOnly={!source} value={ccmDraft.task??str(r?.task)} onChange={e=>cihCcmTaskDraft(key,{task:e.target.value})} data-tutorial-id={source?'host.mois.field.ccm-task-subject':undefined}/>
           </div>
           <div className="pb-row" style={{ gap: 8, alignItems: 'stretch', flex: '1 1 auto', minHeight: 0 }}>
             <FormLabel w={80}>Detail:</FormLabel>
@@ -265,9 +289,14 @@ function MessageDetail({ r, inbox }: { r: TaskRow | undefined; inbox: boolean })
   )
 }
 
-export function TaskListView({ node, onOpenChart }: { node: string; onOpenChart?: () => void }) {
+export function TaskListView({ node, onOpenChart }: { node: string; onOpenChart?: (row?:TaskRow) => void }) {
+  cihDocumentationCensus.use()
+  cihCcmSource.use()
+  useScreenReport({...cihCcmCtbRoutingOutcomes(cihCcmSource.get().chart),...cihCcmSiblingOutcomes(),...cihCcmOutcomes(),...cihCcmOutboundOutcomes(),...cihCcmPcpOutcomes()})
   const screen: TaskScreen | undefined = taskScreenByNode(node)
   const ws = useWorkspaceStore()
+  const cih = useCihWorkspaceSession()
+  const persisted = cihCcmSource.get().kind?cih.taskMarks['ccm-source']??{}:cih.taskMarks[node] ?? {}
   const openWindow = useOpenWindow()
   const [ack, setAck] = useState(TASK_FILTER_DEFAULT)
   const [comp, setComp] = useState(TASK_FILTER_DEFAULT)
@@ -279,7 +308,7 @@ export function TaskListView({ node, onOpenChart }: { node: string; onOpenChart?
   const [search, setSearch] = useState('')
   const [criteria, setCriteria] = useState<Record<string, string>>({})
 
-  const all: TaskRow[] = taskListRows(node, ws).map((r): TaskRow => ({ ...r, ...marks[taskRowSlug(r)] }))
+  const all: TaskRow[] = taskListRows(node, ws).map((r): TaskRow => ({ ...r, ...persisted[taskRowSlug(r)], ...marks[taskRowSlug(r)] }))
   const searchFields = screen?.kind === 'task' ? SEARCH_FIELDS.task! : [{ key: 'patient', label: 'Patient', default: true }, { key: 'subject', label: 'Subject', default: true }]
   const filtered = (screen?.filters ? all.filter((r) => yesNo(ack, r.ack) && yesNo(comp, r.comp)) : all)
     .filter((r) => matchesSearch(r, search, criteria, searchFields))
@@ -287,11 +316,13 @@ export function TaskListView({ node, onOpenChart }: { node: string; onOpenChart?
     ? [...filtered].sort((a, b) => String(a[sort.key] ?? '').localeCompare(String(b[sort.key] ?? '')) * sort.dir)
     : filtered
   const current = rows[cur]
+  useScreenReport(isMaternity257('900257')?{maternity257NurseFilterApplied:node==='ws-task-inbox'&&criteria.group==='Nurse'&&rows.some(r=>r.chart==='900257'&&r.group==='Nurse'&&r.user===maternity257Config()?.team)}:{})
 
   useEffect(() => {
     setCurrentWorkspaceRow(screen && current ? { node, row: taskRowSlug(current), args: taskRowArgs(screen, current) } : null)
   })
-  useScreenReport({ ...(current ? { row: taskRowSlug(current) } : {}), acknowledgedFilter: ack, completedFilter: comp })
+  useScreenReport(cihFallsTaskOutcomes('900126'))
+  useScreenReport({ ...(current ? { row: taskRowSlug(current) } : {}), acknowledgedFilter: ack, completedFilter: comp, taskMarkSaves:cih.taskSaves, taskAcknowledgedSaved:Object.values(persisted).filter(m=>m.ack).length, taskCompletedSaved:Object.values(persisted).filter(m=>m.comp).length, taskDetailSaved:ws.tasks.some(t=>!!String(t.detail??'').trim()), taskGroupSaved:ws.tasks.some(t=>!!String(t.group??'').trim()), taskChartLinked:ws.tasks.some(t=>!!t.chart), messageDetailSaved:ws.messages.some(t=>!!String(t.detail??'').trim()), messageCopied:ws.messages.some(t=>!!t.copiedTo), messageChartLinked:ws.messages.some(t=>!!t.chart), taskFollowupSaved:!!current && (extras.followUps[taskRowSlug(current)]?.length??0)>0 })
 
   if (!screen) return null
 
@@ -309,14 +340,18 @@ export function TaskListView({ node, onOpenChart }: { node: string; onOpenChart?
     openWindow('create-message', {
       chart: str(current.chart), patient: str(current.patient),
       subject: str(current.subject), detail: str(current.detail),
+      ...phaseI175MessageReplyArgs(current),
       /* Reply goes to the sender; Reply All to the sender and every other recipient (1802746) */
-      sendTo: str(current.from), ...(all ? { copiesTo: str(current.copiedTo) } : {}),
+      sendTo: str(current.from), ...(all ? { copiesTo: [...new Set(`${str(current.sentTo)};${str(current.copiedTo)}`.split(';').map(user => user.trim()).filter(user => user && user !== CURRENT_USER.name && user !== str(current.from)))].join('; ') } : {}),
     })
   }
   const actionFor = (label: string): (() => void) | undefined => {
     switch (label) {
+      case 'Save': return ()=>{saveCihTaskMarks(node,marks);if(isCihCcmSource())saveCihCcmTaskDrafts();workspaceStore.touch();setMarks({})}
+      case 'Undo': return ()=>setMarks({})
+      case 'Refresh': return ()=>{setMarks({});cihCcmRefresh();refreshCtbFinalTaskAudit();if(sourceBehaviour.get().kind==='orgrole')sourceBehaviour.set(state=>({...state,orgRefresh:state.orgRefresh+1}))}
       case 'New': return onNew
-      case 'Open Chart': return onOpenChart
+      case 'Open Chart': return ()=>onOpenChart?.(current)
       case 'Change W/S': return () => { openWindow('change-workspace') }
       case 'Reply': return reply(false)
       case 'Reply All': return reply(true)
@@ -330,6 +365,9 @@ export function TaskListView({ node, onOpenChart }: { node: string; onOpenChart?
 
   return (
     <>
+      <CihDocumentationRoleBand/>
+      <CihCcmRoleBand/>
+      <CtbFinalTaskControls node={node} current={current}/>
       <WorkspaceBanner title={screen.title} />
       <PBCommandRow
         commands={screen.commands.map((label) => ({
@@ -405,6 +443,7 @@ export function TaskListView({ node, onOpenChart }: { node: string; onOpenChart?
           onActivate={onOpenChart}
           onSort={(key) => {
             if (key === 'ack' || key === 'comp') return
+            harbourTaskNativeSort(node,key,sort&&sort.key===key?(sort.dir>0?-1:1):1)
             setSort((s) => (s && s.key === key ? { key, dir: s.dir > 0 ? -1 : 1 } : { key, dir: 1 }))
             setCur(0)
           }}
@@ -419,7 +458,8 @@ export function TaskListView({ node, onOpenChart }: { node: string; onOpenChart?
               render: (r: TaskRow) => (
                 <PBCheckbox
                   checked={Boolean(r[c.key])}
-                  onChange={(v) => setMarks((m) => ({ ...m, [taskRowSlug(r)]: { ...m[taskRowSlug(r)], [c.key]: v } }))}
+                  tutorialId={`host.mois.cell.cih-${c.key}-${taskRowSlug(r)}`}
+                  onChange={(v) => {if(c.key==='comp'&&v&&!nhvsuc132MayCompleteTask(r))return;setMarks((m) => ({ ...m, [taskRowSlug(r)]: { ...m[taskRowSlug(r)], [c.key]: v } }))}}
                 />
               ),
             }

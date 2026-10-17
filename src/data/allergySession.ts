@@ -45,8 +45,9 @@ export type CodedTerm = { code: string; term: string }
 
 /** What any window files as a Reaction Risk. Dates are `yyyy.mm.dd`. */
 export type ReactionRiskInput = {
-  reactionType: ReactionType
-  agentType: AgentType
+  /** Historical source snapshots may omit classification; blank remains unknown. */
+  reactionType: ReactionType | ''
+  agentType: AgentType | ''
   agentCode?: string
   agentTerm: string
   reactions?: CodedTerm[]
@@ -70,6 +71,8 @@ export type ReactionRiskInput = {
 }
 
 export type EventAgent = {
+  /** Local identity of an actual MAR selection; not a vendor export column. */
+  sourceMarRecordId?: string
   category: boolean
   code: string
   agent: string
@@ -95,6 +98,8 @@ export type AdverseEventInput = {
   /** the Detail tab's Event Type: NORMAL (New Record) unless New AEFI
       filed it (screens/AefiWindow.tsx) */
   eventType?: string
+  /** Actual encounter selected for a source AEFI; absent for older exports. */
+  encounterId?: string
 }
 
 type StoredRisk = { id: string; input: ReactionRiskInput; created: string }
@@ -103,6 +108,8 @@ export type EventRiskLink = { event: string; risk: string }
 export type NoKnownAssertion = { date: string; by: string }
 
 type AllergyState = {
+  /** Local source workflow's actually selected AEFI, not a vendor column. */
+  currentAefi?: string
   risks: StoredRisk[]
   events: StoredEvent[]
   /** agents / reactions edited on an event's tabs, by id_adverse_event */
@@ -145,7 +152,7 @@ export const allergySession = (chart: string): AllergyState => state[chart] ?? E
 /** `DRUG ALLERGY`, `FOOD INTOLERANCE` … the Type column's wording */
 export function riskTypeOf(i: Pick<ReactionRiskInput, 'agentType' | 'reactionType'>): string {
   const agent = i.agentType.startsWith('Drug') ? 'DRUG' : i.agentType.toUpperCase()
-  return `${agent} ${i.reactionType.toUpperCase()}`
+  return `${agent} ${i.reactionType.toUpperCase()}`.trim()
 }
 
 /** File a Reaction Risk; returns its id. Clears the folder's No Known. */
@@ -159,6 +166,15 @@ export function addReactionRisk(chart: string, input: ReactionRiskInput): string
   s.noKnown = { ...s.noKnown, reaction: undefined }
   emit()
   return id
+}
+
+/** Save an existing locally filed reaction risk without changing its identity or links. */
+export function updateReactionRisk(chart: string, id: string, patch: Partial<ReactionRiskInput>) {
+  const current = allergySession(chart).risks.find(risk => risk.id === id)
+  if (!current) return
+  const s = of(chart)
+  s.risks = s.risks.map(risk => risk.id === id ? { ...risk, input: { ...risk.input, ...patch } } : risk)
+  emit()
 }
 
 /** File a New Adverse Event (Event Type NORMAL); returns its id. */
@@ -182,6 +198,8 @@ export function saveAefi(chart: string, id: string, values: Record<string, strin
   s.aefi = { ...s.aefi, [id]: { ...s.aefi[id], ...values } }
   emit()
 }
+
+export function selectCihAefi(chart:string,id:string){const s=of(chart);if(s.currentAefi===id)return;s.currentAefi=id;emit()}
 
 export function linkEventRisk(chart: string, links: EventRiskLink[]) {
   const s = of(chart)
@@ -257,7 +275,7 @@ export function riskItem(r: StoredRisk): StoredItem {
       str_substance: i.agentTerm.toUpperCase(),
       str_reactions: reactions,
       str_severity: i.severity ?? '',
-      str_is_drug: i.agentType === 'Drug (Specific)' ? 'Y' : 'N',
+      str_is_drug: !i.agentType ? '' : i.agentType === 'Drug (Specific)' ? 'Y' : 'N',
       str_comment: comment,
       str_certainity: i.certainty ?? '',
       str_criticality: i.criticality ?? '',
@@ -284,6 +302,7 @@ export function eventItem(e: StoredEvent): StoredItem {
     row: { __key: e.id, onset: i.onset, agents, reactions, m: '', clip: '-' },
     record: {
       id_adverse_event: e.id,
+      ...(i.encounterId?{id_encounter:i.encounterId}:{}),
       dtm_administered: slash(i.onset),
       num_administered_hr: hr,
       num_administered_min: min,

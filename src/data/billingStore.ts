@@ -1,3 +1,7 @@
+import {historicalDaybook,historicalDaybookClaim} from './cih-historical-daybook-source'
+import {HISTORICAL_DAYBOOK_PROVIDER} from './cih-historical-daybook-contract'
+import {useCihEncounterMetadata} from './cihEncounterMetadata'
+import {billing252Review,currentBilling252SentRows} from './cih-billing252-review-source'
 import { useCallback, useMemo } from 'react'
 import { useSessionState } from '../host/screen-windows'
 import { clinicListSpec, clinicRowsKey, type ClinicRow } from './clinicManagement'
@@ -153,7 +157,7 @@ const TRAINING_UNSENT: UnsentClaim[] = unsentClaims.map((c) => ({
 /** A claim billed off the day book (MSP Bill / Ctrl+B / Ctrl+I): the row's
     patient, the day, fee 00100 (what the day book prints once billed), and
     its Health Issue mapped to ICD-9. */
-function daybookClaims(s: SchedulerState, roster: Patient[]): UnsentClaim[] {
+function daybookClaims(s: SchedulerState, roster: Patient[], sourceLocation: string): UnsentClaim[] {
   const out: UnsentClaim[] = []
   for (const key of Object.keys(s.billed)) {
     const added = s.added.find((x) => x.key === key)
@@ -164,12 +168,12 @@ function daybookClaims(s: SchedulerState, roster: Patient[]): UnsentClaim[] {
     if (!row) continue
     const p = roster.find((r) => r.chart === row.chart)
     const { diag, mappedFrom } = billingDiagnosis(row.issue || '')
-    out.push({
+    out.push(historicalDaybookClaim(row, {
       id: `d:${key}`, chart: row.chart, last: row.last, first: row.first, service: stampOf(offset), doctor: provider,
       fee: '00100', dob: p?.dob ?? '', insrBy: p?.insuranceBy || 'BC', insrNbr: p?.insurance ?? '', billed: '29.97',
       compl: Boolean(diag && row.chart), hold: false, sub: 'R', clar: 'PG', location: 'A', facility: '00000',
       diag, mappedFrom, payee: payeeOf(provider), origin: 'daybook',
-    })
+    }, sourceLocation, code=>claimFee(code)?.fee))
   }
   return out
 }
@@ -186,12 +190,13 @@ export type UnsentStore = {
 export function useUnsentClaims(roster: Patient[] = []): UnsentStore {
   const [state, setState] = useSessionState<UnsentState>(UNSENT_STATE_KEY, EMPTY_UNSENT)
   const sched = useSchedulerStore()
+  const historicalSource=historicalDaybook.use(),historicalMetadata=useCihEncounterMetadata(),[historicalLocation]=useDefaultLocation(HISTORICAL_DAYBOOK_PROVIDER)
   const rows = useMemo(() => {
-    const all = [...TRAINING_UNSENT, ...daybookClaims(sched, roster), ...state.added]
+    const all = [...TRAINING_UNSENT, ...daybookClaims(sched, roster, historicalLocation), ...state.added]
     return all
       .filter((r) => !state.deleted.includes(r.id ?? ''))
       .map((r) => ({ ...r, ...(state.edits[r.id ?? ''] ?? {}) }))
-  }, [roster, sched, state])
+  }, [roster, sched, state, historicalSource, historicalMetadata, historicalLocation])
 
   const add = useCallback((next: UnsentClaim[]) => {
     const ids: string[] = []
@@ -226,11 +231,11 @@ export function useUnsentClaims(roster: Patient[] = []): UnsentStore {
 /** The list row a claim window saves as. */
 export function rowFromForm(c: ClaimForm, status: 'Complete' | 'Incomplete'): UnsentClaim {
   return {
-    chart: c.chart, last: c.last, first: c.first, service: c.serviceDate, doctor: c.doctor, fee: c.fee,
+    sourceSentClaim:c.sourceSentClaim, chart: c.chart, last: c.last, first: c.first, service: c.serviceDate, doctor: c.doctor, fee: c.fee,
     dob: c.dob, insrBy: c.insuredBy, insrNbr: c.insurance, billed: c.unit,
-    compl: status === 'Complete', hold: c.hold, sub: 'R',
+    compl: status === 'Complete', hold: c.hold, sub: c.sub ?? 'R',
     clar: c.clarification, location: c.location, facility: c.facility ?? '00000', diag: c.diag1,
-    mappedFrom: c.mappedFrom, payee: payeeOf(c.doctor), origin: 'saved',
+    mappedFrom: c.mappedFrom, payee: c.changePayee&&c.payeeOverride?.trim()?c.payeeOverride.trim():payeeOf(c.doctor), origin: 'saved',
     form: { ...c, status },
   }
 }
@@ -263,16 +268,18 @@ export type SentStore = {
 }
 
 export function useSentClaims(): SentStore {
+  const reviewProfile=billing252Review.use()
+  const baseClaims=useMemo(()=>[...sentClaims,...currentBilling252SentRows()],[reviewProfile])
   const [edits, setEdits] = useSessionState<Record<string, SentEdit>>(SENT_STATE_KEY, {})
-  const rows = useMemo(() => sentClaims.map((c) => {
+  const rows = useMemo(() => baseClaims.map((c) => {
     const e = edits[c.id]
     return e ? { ...c, r1: e.r1 ?? c.r1, r2: e.r2 ?? c.r2, wo: e.wo ?? c.wo } : c
-  }), [edits])
+  }), [edits,baseClaims])
   const patch = useCallback<SentStore['patch']>((ids, p) => {
     setEdits((prev) => {
       const next = { ...prev }
       for (const id of ids) {
-        const base = sentClaims.find((c) => c.id === id)
+        const base = baseClaims.find((c) => c.id === id)
         if (!base) continue
         const cur = next[id] ?? {}
         const live = { ...base, r1: cur.r1 ?? base.r1, r2: cur.r2 ?? base.r2, wo: cur.wo ?? base.wo }
@@ -280,7 +287,7 @@ export function useSentClaims(): SentStore {
       }
       return next
     })
-  }, [setEdits])
+  }, [setEdits,baseClaims])
   return { rows, edit: (id) => edits[id] ?? {}, patch }
 }
 
@@ -291,7 +298,7 @@ export const sequenceOf = (c: SentClaim) => String(182760 + Number(c.id.slice(1)
 export function unsentFromSent(c: SentClaim, patient: UnsentClaim | undefined, origin: 'resubmit' | 'debit' | 'duplicate'): UnsentClaim {
   const debit = origin === 'debit'
   return {
-    chart: patient?.chart ?? '', last: c.last, first: c.first, service: c.service, doctor: c.doctor, fee: c.fee,
+    sourceSentClaim:c.id, chart: patient?.chart ?? '', last: c.last, first: c.first, service: c.service, doctor: c.doctor, fee: c.fee,
     dob: patient?.dob ?? '', insrBy: c.ins, insrNbr: patient?.insrNbr ?? '',
     billed: debit ? `-${c.billed}` : c.billed,
     compl: origin !== 'duplicate', hold: origin === 'duplicate',

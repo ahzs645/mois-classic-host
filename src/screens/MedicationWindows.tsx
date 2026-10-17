@@ -1,3 +1,5 @@
+import {isRxLtm263} from '../data/cih-rx-ltm263-source'
+import {rxLtm263PrintIdentity} from '../data/cih-rx-ltm263-lifecycle'
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   dispenseUnits, doseFrequencies, doseRoutes, doseUnits, drugList, favouriteSources,
@@ -16,6 +18,7 @@ import { useColumnFilters, useTickSet } from './listKit'
 import { LookupPager, usePagedCursor } from './lookupKit'
 import { PatientFieldRow } from './patientKit'
 import { FooterButton, StageMessageBox, StageWindow } from './StageWindow'
+import { PleaseSignWindow } from './PrescriptionPrintWindows'
 
 /* ============================================================================
    The windows the Rx - Prescription and Long Term Medication folders raise.
@@ -62,7 +65,8 @@ const today = MOIS_TODAY
    Generic Name / Brand Name / ATC Code / ATC Name / Cost / LCA, a filter box
    over each, a yellow Row Count, the drug's detail under the list, Home /
    PgUp · Ok / Cancel · PgDwn / End, and Source ▾ + Save on Close. */
-export function DrugLookupWindow({ initial = '', onPick, onClose }: {
+export function DrugLookupWindow({ initial = '', onPick, onClose,sourceRows }: {
+  sourceRows?:DrugRow[]
   initial?: string
   onPick: (drug: DrugRow) => void
   onClose: () => void
@@ -70,7 +74,7 @@ export function DrugLookupWindow({ initial = '', onPick, onClose }: {
   const [source, setSource] = useState('ALL')
   const box = (key: keyof DrugRow) => ({ key, anchor: `drug-${key}` })
   const { shown: rows, filterRow } = useColumnFilters(
-    drugList,
+    sourceRows??drugList,
     [box('f'), box('generic'), box('brand'), box('atc'), box('atcName'), null, null],
     { match: 'upper', initial: { generic: initial }, onChange: () => cursor.setCurrent(0) },
   )
@@ -144,38 +148,45 @@ export function DrugLookupWindow({ initial = '', onPick, onClose }: {
 type DoseLine = { dose: string; units: string; route: string; freq: string }
 type DoseGroup = { duration: string; doses: DoseLine[] }
 
-export function DoseWizardWindow({ med, multi: startMulti = false, onSave, onClose }: {
+export function DoseWizardWindow({ med, multi: startMulti = false, onSave, onClose,sourceProfile=false,sourceNoteOnly=false,sourceLtmDoseOnly=false }: {
   med?: Med
+  sourceProfile?:boolean
+  sourceLtmDoseOnly?:boolean
+  sourceNoteOnly?:boolean
   multi?: boolean
-  onSave: (built: { dose: string; amount: string; dispense: string; doses: string[] }, close: boolean) => void
+  onSave: (built: { dose: string; amount: string; dispense: string; doses: string[];doseKind?:Med['doseKind'];ordinaryInstructions?:Med['ordinaryInstructions'];ordinaryDoseState?:Med['ordinaryDoseState'];comment?:string }, close: boolean) => void
   onClose: () => void
 }) {
   const p = usePatient()
-  const [multi, setMulti] = useState(startMulti)
+  const [multi, setMulti] = useState(med?.ordinaryDoseState?.multi??startMulti)
+  const [editGroup,setEditGroup]=useState<number|null>(null),[groupAmount,setGroupAmount]=useState(''),[groupUnit,setGroupUnit]=useState('DAY'),[doseRequired,setDoseRequired]=useState(false)
   useScreenReport({ doseWizardMulti: multi })
-  const line = (): DoseLine => ({ dose: '1', units: 'TAB', route: 'ORAL', freq: 'DAILY' })
-  const [single, setSingle] = useState<DoseLine[]>([line()])
-  const [amount, setAmount] = useState('30')
-  const [amountUnits, setAmountUnits] = useState('DAY')
+  const line = (): DoseLine => sourceProfile?({dose:'',units:'',route:'',freq:''}):({ dose: '1', units: 'TAB', route: 'ORAL', freq: 'DAILY' })
+  const [single, setSingle] = useState<DoseLine[]>(()=>med?.ordinaryDoseState?.single??[line()])
+  const [amount, setAmount] = useState(med?.ordinaryDoseState?.amount??(sourceProfile?'':'30'))
+  const [instructions,setInstructions]=useState<NonNullable<Med['ordinaryInstructions']>>(()=>med?.ordinaryInstructions??{noSubstitute:med?.record?.str_no_substitute==='Y',noAdapt:med?.record?.str_do_not_adapt==='Y',prn:med?.record?.str_prn==='Y',repeat:med?.record?.str_refill==='Y',repeatCount:med?.record?.num_repeat??'',note:med?.comment??''})
+  const instruction=<K extends keyof NonNullable<Med['ordinaryInstructions']>>(key:K,value:NonNullable<Med['ordinaryInstructions']>[K])=>setInstructions(s=>({...s,[key]:value}))
+  const [amountUnits, setAmountUnits] = useState(med?.ordinaryDoseState?.amountUnits??(sourceLtmDoseOnly?'':'DAY'))
   /* the capture's own titration: 1.0 AM for a week, then 1.5, then 1.5 AM +
      0.5 PM — which is the manual's worked example */
-  const [groups, setGroups] = useState<DoseGroup[]>([
+  const [groups, setGroups] = useState<DoseGroup[]>(()=>med?.ordinaryDoseState?.groups??(sourceProfile?[{duration:'',doses:[line()]},{duration:'',doses:[line()]}]:[
     { duration: '1 WEEK', doses: [{ dose: '1.0', units: 'Tablet', route: 'ORAL', freq: 'AM' }] },
     { duration: '1 WEEK', doses: [{ dose: '1.5', units: 'Tablet', route: 'ORAL', freq: 'AM' }] },
     { duration: '1 WEEK', doses: [{ dose: '1.5', units: 'Tablet', route: 'ORAL', freq: 'AM' }, { dose: '0.5', units: 'Tablet', route: 'ORAL', freq: 'PM' }] },
-  ])
+  ]))
+  const [initialDosing]=useState(()=>JSON.stringify({single,groups,amount,amountUnits,multi}))
   const text = (d: DoseLine) => `${d.dose} ${d.units} ${d.route} ${d.freq}`
-  const save = (close: boolean) => onSave(multi
+  const save = (close: boolean) => {const noteOnly=sourceNoteOnly&&!!med&&JSON.stringify({single,groups,amount,amountUnits,multi})===initialDosing;if(sourceProfile&&!noteOnly&&(multi?groups.some(g=>!/^\d+(?:\.\d+)? (?:DAY|WEEK|MONTH)$/.test(g.duration)||g.doses.some(d=>!d.dose||!Number.isFinite(Number(d.dose))||Number(d.dose)<=0||!d.units||!d.route||!d.freq)):(!sourceLtmDoseOnly&&(!amount||!Number.isFinite(Number(amount))||Number(amount)<=0))||single.some(d=>!d.dose||!Number.isFinite(Number(d.dose))||Number(d.dose)<=0||!d.units||!d.route||!d.freq))){setDoseRequired(true);return}onSave({... (noteOnly&&med?{dose:med.dose,amount:med.amount,dispense:med.dispense,doses:[...med.doses]}:multi
     ? { dose: 'MULTI-STEP DOSE', amount: 'SEE DETAIL', dispense: groups.map((g, i) => `${i ? 'THEN FOR' : 'FOR'}: ${g.duration}`).join(' / '), doses: groups.flatMap((g) => g.doses.map(text)) }
-    : { dose: single.map(text).join(' + '), amount: `${amount} ${amountUnits}`, dispense: `${Number(amount).toFixed(1)} ${amountUnits}`, doses: single.map(text) },
-  close)
+    : { dose: single.map(text).join(' + '), amount: sourceLtmDoseOnly?'':`${amount} ${amountUnits}`, dispense: sourceLtmDoseOnly?'':`${Number(amount).toFixed(1)} ${amountUnits}`, doses: single.map(text) }),doseKind:noteOnly&&med?med.doseKind:'S',ordinaryInstructions:{...instructions},ordinaryDoseState:{multi,single:structuredClone(single),groups:structuredClone(groups),amount,amountUnits},comment:instructions.note},
+  close)}
 
   const doseRow = (d: DoseLine, set: (next: DoseLine) => void, buttons: ReactNode, key: string) => (
     <div key={key} className="pb-row" style={{ gap: 4, padding: '1px 0' }}>
-      <PBInput w={58} align="center" value={d.dose} onChange={(e) => set({ ...d, dose: e.target.value })} />
-      <PBSelect w={112} value={d.units} options={[...new Set([d.units, ...doseUnits])]} onChange={(e) => set({ ...d, units: e.target.value })} />
-      <PBSelect w={112} value={d.route} options={[...new Set([d.route, ...doseRoutes])]} onChange={(e) => set({ ...d, route: e.target.value })} />
-      <PBSelect w={112} value={d.freq} options={[...new Set([d.freq, ...doseFrequencies])]} onChange={(e) => set({ ...d, freq: e.target.value })} />
+      <PBInput data-tutorial-id={sourceProfile&&key==='d0'?'host.mois.field.cih-sti-dose-amount':'host.mois.field.'+key+'-dose'} w={58} align="center" value={d.dose} onChange={(e) => set({ ...d, dose: e.target.value })} />
+      <PBSelect data-tutorial-id={sourceProfile&&key==='d0'?'host.mois.field.cih-sti-dose-units':'host.mois.field.'+key+'-units'} w={112} value={d.units} options={[...new Set([d.units,...(sourceLtmDoseOnly?['MG']:[]), ...doseUnits])]} onChange={(e) => set({ ...d, units: e.target.value })} />
+      <PBSelect data-tutorial-id={sourceProfile&&key==='d0'?'host.mois.field.cih-sti-dose-route':'host.mois.field.'+key+'-route'} w={112} value={d.route} options={[...new Set([d.route, ...doseRoutes])]} onChange={(e) => set({ ...d, route: e.target.value })} />
+      <PBSelect data-tutorial-id={sourceProfile&&key==='d0'?'host.mois.field.cih-sti-dose-frequency':'host.mois.field.'+key+'-frequency'} w={112} value={d.freq} options={[...new Set([d.freq, ...doseFrequencies])]} onChange={(e) => set({ ...d, freq: e.target.value })} />
       <span style={{ flex: '1 1 auto' }} />
       {buttons}
     </div>
@@ -195,7 +206,7 @@ export function DoseWizardWindow({ med, multi: startMulti = false, onSave, onClo
         <FooterButton onClick={() => save(false)}>Save (F2)</FooterButton>
         <span className="pb-footer__spacer" />
         <FooterButton primary onClick={() => save(true)} tutorialId="host.mois.command.save-close">Save / Close</FooterButton>
-        <FooterButton onClick={onClose}>Cancel</FooterButton>
+        <FooterButton onClick={onClose} tutorialId="host.mois.command.ordinary-dose-cancel">Cancel</FooterButton>
         <span className="pb-footer__spacer" />
       </>}>
       <div style={{ background: '#fff', borderBottom: '1px solid var(--pb-border)', padding: '4px 8px', flex: 'none' }}>
@@ -212,19 +223,19 @@ export function DoseWizardWindow({ med, multi: startMulti = false, onSave, onClo
       <div className="pb-row" style={{ alignItems: 'flex-start', padding: '6px 8px', gap: 12, flex: 'none', borderBottom: '1px solid var(--pb-border)' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18, width: 160 }}>
           <span data-tutorial-id="host.mois.field.multi-step-dose" style={{ alignSelf: 'flex-start' }}>
-            <PBCheckbox label="Multi-step Dose" checked={multi} onChange={setMulti} />
+            <PBCheckbox label="Multi-step Dose" disabled={sourceLtmDoseOnly} checked={multi} onChange={setMulti} />
           </span>
           <PBButton style={{ width: 84 }} onClick={() => { setSingle([line()]); setMulti(false) }}>Reset Dose</PBButton>
         </div>
         <div className="pb-form" style={{ gridTemplateColumns: '70px auto', gap: '1px 6px', padding: 0 }}>
-          <span className="pb-form__label pb-form__label--right">Instructions:</span><PBCheckbox label="Do Not Substitute" />
-          <span /><PBCheckbox label="Do Not Adapt" />
-          <span className="pb-form__label pb-form__label--right">PRN:</span><PBCheckbox label="(when necessary)" />
+          <span className="pb-form__label pb-form__label--right">Instructions:</span><PBCheckbox label="Do Not Substitute" checked={instructions.noSubstitute} tutorialId="host.mois.field.ordinary-no-substitute" onChange={on=>instruction('noSubstitute',on)}/>
+          <span /><PBCheckbox label="Do Not Adapt" checked={instructions.noAdapt} tutorialId="host.mois.field.ordinary-no-adapt" onChange={on=>instruction('noAdapt',on)}/>
+          <span className="pb-form__label pb-form__label--right">PRN:</span><PBCheckbox label="(when necessary)" checked={instructions.prn} tutorialId="host.mois.field.ordinary-prn" onChange={on=>instruction('prn',on)}/>
           <span className="pb-form__label pb-form__label--right">Repeat:</span>
-          <div className="pb-row"><PBCheckbox /><PBInput w={42} /><b>&#10007;</b></div>
+          <div className="pb-row"><PBCheckbox checked={instructions.repeat} tutorialId="host.mois.field.ordinary-repeat" onChange={on=>instruction('repeat',on)}/><PBInput w={42} value={instructions.repeatCount} data-tutorial-id="host.mois.field.ordinary-repeat-count" onChange={e=>instruction('repeatCount',e.target.value)}/><b>&#10007;</b></div>
         </div>
         <span>Note:</span>
-        <PBTextArea rows={4} w="100%" style={{ flex: '1 1 auto' }} />
+        <PBTextArea rows={4} w="100%" value={instructions.note} data-tutorial-id="host.mois.field.ordinary-dose-note" onChange={e=>instruction('note',e.target.value)} style={{ flex: '1 1 auto' }} />
       </div>
 
       {!multi ? (
@@ -243,8 +254,8 @@ export function DoseWizardWindow({ med, multi: startMulti = false, onSave, onClo
             <b>Dispense:</b>
             <div className="pb-row" style={{ paddingLeft: 40, gap: 4 }}>
               <span>Amount:</span>
-              <PBInput w={46} align="center" value={amount} onChange={(e) => setAmount(e.target.value)} />
-              <PBSelect w={150} value={amountUnits} options={dispenseUnits} onChange={(e) => setAmountUnits(e.target.value)} />
+              <PBInput data-tutorial-id={sourceProfile?'host.mois.field.cih-sti-dose-duration':'host.mois.field.ordinary-dispense-amount'} w={46} align="center" disabled={sourceLtmDoseOnly} value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <PBSelect data-tutorial-id={sourceProfile?'host.mois.field.cih-sti-dose-duration-unit':'host.mois.field.ordinary-dispense-units'} w={150} disabled={sourceLtmDoseOnly} value={amountUnits} options={sourceLtmDoseOnly?['']:dispenseUnits} onChange={(e) => setAmountUnits(e.target.value)} />
             </div>
           </div>
         </div>
@@ -255,8 +266,8 @@ export function DoseWizardWindow({ med, multi: startMulti = false, onSave, onClo
             <div key={gi} style={{ borderBottom: '1px solid #9a9a9a', padding: '3px 8px 4px' }}>
               <div className="pb-row" style={{ gap: 4 }}>
                 <b style={{ flex: '1 1 auto' }}>{gi ? 'THEN FOR' : 'FOR'}: {g.duration}</b>
-                <PBButton style={{ width: 54 }}>Edit</PBButton>
-                <PBButton style={{ width: 54 }} onClick={() => setGroups((all) => [...all.slice(0, gi + 1), { duration: '1 WEEK', doses: [line()] }, ...all.slice(gi + 1)])}>New</PBButton>
+                <PBButton command={'ordinary-group-edit-'+gi} style={{ width: 54 }} onClick={()=>{const found=g.duration.match(/^(\S+)\s+(\S+)$/);setGroupAmount(found?.[1]??'');setGroupUnit(found?.[2]??'DAY');setEditGroup(gi)}}>Edit</PBButton>
+                <PBButton style={{ width: 54 }} onClick={() => setGroups((all) => [...all.slice(0, gi + 1), { duration: sourceProfile?'':'1 WEEK', doses: [line()] }, ...all.slice(gi + 1)])}>New</PBButton>
                 <PBButton style={{ width: 54 }} onClick={() => setGroups((all) => (all.length > 1 ? all.filter((_, j) => j !== gi) : all))}>Delete</PBButton>
                 <b style={{ width: 40 }}>Group</b>
               </div>
@@ -272,6 +283,8 @@ export function DoseWizardWindow({ med, multi: startMulti = false, onSave, onClo
           ))}
         </div>
       )}
+      {doseRequired&&<div role="alert">Enter every supplied dose, unit, route, frequency and positive duration before saving this source dose. Unknown dosing stays blank.</div>}
+      {editGroup!==null&&<StageWindow id="ordinary-dose-group" title={editGroup?'THEN FOR':'FOR'} width={420} onClose={()=>setEditGroup(null)} footer={<><PBButton command="ordinary-group-save" disabled={!groupAmount||!Number.isFinite(Number(groupAmount))||Number(groupAmount)<=0} onClick={()=>{setGroups(all=>all.map((g,i)=>i===editGroup?{...g,duration:groupAmount+' '+groupUnit}:g));setEditGroup(null)}}>Save</PBButton><PBButton command="ordinary-group-cancel" onClick={()=>setEditGroup(null)}>Cancel</PBButton></>}><div className="pb-row" style={{padding:16,gap:8}}><span>Duration:</span><PBInput w={80} value={groupAmount} data-tutorial-id="host.mois.field.ordinary-group-duration" onChange={e=>setGroupAmount(e.target.value)}/><PBSelect w={140} options={['DAY','WEEK','MONTH']} value={groupUnit} data-tutorial-id="host.mois.field.ordinary-group-unit" onChange={e=>setGroupUnit(e.target.value)}/></div></StageWindow>}
     </StageWindow>
   )
 }
@@ -346,7 +359,7 @@ export function AddFavouriteWindow({ med, onDone, onClose }: { med?: Med; onDone
     if (med) {
       update((s) => ({
         ...s,
-        favourites: [...s.favourites, { type: 'USER' as const, identifier, med: med.med, dose: med.dose, amount: med.amount, cdic: med.cdic, generic: med.generic }]
+        favourites: [...s.favourites, { type: 'USER' as const, identifier, med: med.med, dose: med.dose, amount: med.amount, cdic: med.cdic, generic: med.generic, ...(med.cppDetails?{cppDetails:structuredClone(med.cppDetails)}:{}), ...(med.sourceStiCode?{sourceStiPrescription:structuredClone({sourceStiCode:med.sourceStiCode,sourceStiProvenance:med.sourceStiProvenance,ordinaryInstructions:med.ordinaryInstructions,ordinaryDoseState:med.ordinaryDoseState,doseKind:med.doseKind,doses:med.doses,dispense:med.dispense,comment:med.comment})}:{}) }]
           .sort((a, b) => a.type.localeCompare(b.type) || a.identifier.localeCompare(b.identifier)),
       }))
     }
@@ -388,6 +401,7 @@ export function AddFavouriteWindow({ med, onDone, onClose }: { med?: Med; onDone
    under the user who last touched the record; prints made on this stage are
    listed as made. */
 export function PrescriptionHistoryWindow({ onReprint, onClose }: { onReprint: () => void; onClose: () => void }) {
+  const sourceChart=usePatient().chart
   const [session, update] = useMedSession()
   const rx = useMedRows('rx')
   const entries = useMemo(() => {
@@ -404,12 +418,17 @@ export function PrescriptionHistoryWindow({ onReprint, onClose }: { onReprint: (
   }, [rx, session.printLog])
   const [cur, setCur] = useState(0)
   const entry = entries[Math.min(cur, entries.length - 1)]
-  const reprint = () => {
+  const [signing,setSigning]=useState(false)
+  useScreenReport({rxSignedPrints:session.printLog.filter(item=>item.signed).length,rxCopyPrints:session.printLog.filter(item=>item.version==='Copy').length})
+  const reprint = () => { if(entry)setSigning(true) }
+  const acceptReprint = () => {
     if (!entry) return
-    update((s) => ({ ...s, printLog: [{ ...entry, date: stageStamp('  '), by: STAGE_USER, station: 'MOIS-STAGE', version: 'Copy' }, ...s.printLog] }))
+    update((s) => ({ ...s, printLog: [{ ...entry, ...(isRxLtm263(sourceChart)?{id:rxLtm263PrintIdentity(s),signedBy:STAGE_USER,signedAt:stageStamp('  '),completedBy:STAGE_USER,completedAt:stageStamp('  '),deliveryMode:'sign-print' as const}:{}), date: stageStamp('  '), by: STAGE_USER, station: 'MOIS-STAGE', version: 'Copy', signed:true, method:'PRINT' }, ...s.printLog] }))
+    setSigning(false)
     setCur(0)
     onReprint()
   }
+  if(signing&&entry)return <PleaseSignWindow job={{mode:'sign-print',include:entry.items.map(item=>item.id),pharmacy:false,printer:'Default',fax:'DEFAULT'}} requireInk onAccept={acceptReprint} onClose={()=>setSigning(false)}/>
   return (
     <StageWindow id={MED_WINDOWS.history} title="Prescription History" width={995} height={706} onClose={onClose}
       footer={<><FooterButton onClick={reprint} tutorialId="host.mois.command.reprint-prescription" wide={false}>Reprint Prescription</FooterButton><span className="pb-footer__spacer" /></>}>
@@ -455,7 +474,8 @@ export function PrescriptionHistoryWindow({ onReprint, onClose }: { onReprint: (
    current row's ATC Code, CDIC, Generic Name, Instructions and flags below,
    and Dose Detail "DISPENSE: 0.0 ENTER ON RENEW". Renew / Print Direct ·
    Renew / Print (F2) · Cancel. */
-export function RenewLtmWindow({ preselect, onRenewed, onClose }: {
+export function RenewLtmWindow({ preselect, onRenewed, onClose,sourceProfile=false }: {
+  sourceProfile?:boolean
   /** the row that was current when Renew was pressed */
   preselect?: string
   onRenewed: (made: Med[], print: boolean) => void
@@ -467,12 +487,15 @@ export function RenewLtmWindow({ preselect, onRenewed, onClose }: {
   const stopped = all.filter((m) => m.end)
   const tick = useTickSet<string>(() => (preselect ? [preselect] : []))
   const [amounts, setAmounts] = useState<Record<string, string>>({})
+  const [dispensing,setDispensing]=useState<Record<string,string>>({}),[units,setUnits]=useState<Record<string,string>>({})
+  const ready=!sourceProfile||running.filter(m=>tick.has(m.id)).every(m=>m.doseKind==='F'?!!amounts[m.id]?.trim():Number(dispensing[m.id])>0&&!!units[m.id])
   const [cur, setCur] = useState(Math.max(0, running.findIndex((m) => m.id === preselect)))
   const row = running[cur]
   const renew = (print: boolean) => {
+    if(!ready)return
     const made = running.filter((m) => tick.has(m.id)).map((m) => {
       const amount = amounts[m.id]?.trim()
-      return { ...m, amount: amount || '0 ENTER ON RENEW' }
+      return { ...m, ...(sourceProfile&&m.doseKind==='S'&&m.ordinaryDoseState?{ordinaryDoseState:{...m.ordinaryDoseState,amount:dispensing[m.id]!,amountUnits:units[m.id]!}}:{}), amount:sourceProfile&&m.doseKind==='S'?`${dispensing[m.id]} ${units[m.id]}`:amount || '0 ENTER ON RENEW' }
     })
     onRenewed(made, print)
   }
@@ -483,13 +506,13 @@ export function RenewLtmWindow({ preselect, onRenewed, onClose }: {
       current={stoppedList ? -1 : cur}
       onCurrentChange={stoppedList ? undefined : setCur}
       rowClassName={() => (stoppedList ? 'pb-dw--checked' : undefined)}
-      rowTutorialId={(m) => `host.mois.row.renew-${pbSlug(m.med).slice(0, 24)}`}
+      rowTutorialId={(m) => sourceProfile?`host.mois.row.rx263-renew-${m.id}`:`host.mois.row.renew-${pbSlug(m.med).slice(0, 24)}`}
       columns={[
         stoppedList
           ? { key: 'na', header: 'N/A', width: 40, align: 'center' as const }
           : {
               key: 'renew', header: 'Renew', width: 40, align: 'center' as const,
-              render: (m: Med) => <PBCheckbox checked={tick.has(m.id)} tutorialId={`host.mois.check.renew-${pbSlug(m.med).slice(0, 24)}`}
+              render: (m: Med) => <PBCheckbox checked={tick.has(m.id)} tutorialId={sourceProfile?`host.mois.field.rx263-renew-${m.id}`:`host.mois.check.renew-${pbSlug(m.med).slice(0, 24)}`}
                 onChange={(on) => tick.set(m.id, on)} />,
             },
         { key: stoppedList ? 'end' : 'order', header: stoppedList ? 'End' : 'Start', width: 70, align: 'center' as const },
@@ -498,9 +521,9 @@ export function RenewLtmWindow({ preselect, onRenewed, onClose }: {
         { key: 'dose', header: 'Dose / Frequency', width: 146 },
         {
           key: 'amount', header: 'Amount', width: 128,
-          render: (m: Med) => (stoppedList ? '' : (
+          render: (m: Med) => (stoppedList ? '' : sourceProfile&&m.doseKind==='S'?<span>&lt;not required&gt;</span>: (
             <input className="pb-field" style={{ width: '100%', height: 16, border: 0, background: tick.has(m.id) ? '#fff' : '#c8c8c8' }}
-              disabled={!tick.has(m.id)} value={amounts[m.id] ?? ''}
+              data-tutorial-id={sourceProfile?'host.mois.field.rx263-renew-amount-'+m.id:undefined} disabled={!tick.has(m.id)} value={amounts[m.id] ?? ''}
               /* 303229: the first amount entered is prefilled for the other
                  ticked medications, each still editable on its own row */
               onChange={(e) => {
@@ -509,8 +532,8 @@ export function RenewLtmWindow({ preselect, onRenewed, onClose }: {
               }} />
           )),
         },
-        { key: 'dispense', header: 'Dispense', width: 60, align: 'center' as const, render: () => '0' },
-        { key: 'units', header: 'Units', width: 90 },
+        { key: 'dispense', header: 'Dispense', width: 60, align: 'center' as const, render: (m:Med) => sourceProfile&&!stoppedList&&m.doseKind==='S'?<PBInput w="100%" data-tutorial-id={'host.mois.field.rx263-renew-dispense-'+m.id} disabled={!tick.has(m.id)} value={dispensing[m.id]??''} onChange={e=>setDispensing(s=>({...s,[m.id]:e.target.value}))}/>: '0' },
+        { key: 'units', header: 'Units', width: 90,render:(m:Med)=>sourceProfile&&!stoppedList&&m.doseKind==='S'?<PBSelect w="100%" data-tutorial-id={'host.mois.field.rx263-renew-units-'+m.id} disabled={!tick.has(m.id)} value={units[m.id]??''} onChange={e=>setUnits(s=>({...s,[m.id]:e.target.value}))} options={['',...dispenseUnits]}/>:'' },
         { key: 'refills', header: 'Refills', width: 44, align: 'center' as const, render: () => '0' },
       ]}
       empty={stoppedList ? '' : 'No long term medications.'}
@@ -521,8 +544,8 @@ export function RenewLtmWindow({ preselect, onRenewed, onClose }: {
       footer={<>
         <span>* F = Freetext / S = Structured Entry</span>
         <span className="pb-footer__spacer" />
-        <FooterButton onClick={() => renew(false)} tutorialId="host.mois.command.renew-print-direct" wide={false}>Renew / Print Direct</FooterButton>
-        <FooterButton primary onClick={() => renew(true)} tutorialId="host.mois.command.renew-print-f2" wide={false}>Renew / Print (F2)</FooterButton>
+        <FooterButton disabled={!ready} onClick={() => renew(false)} tutorialId="host.mois.command.renew-print-direct" wide={false}>Renew / Print Direct</FooterButton>
+        <FooterButton disabled={!ready} primary onClick={() => renew(true)} tutorialId="host.mois.command.renew-print-f2" wide={false}>Renew / Print (F2)</FooterButton>
         <FooterButton onClick={onClose}>Cancel</FooterButton>
         <span className="pb-footer__spacer" />
       </>}>

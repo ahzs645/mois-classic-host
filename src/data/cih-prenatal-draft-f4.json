@@ -1,0 +1,46 @@
+{
+  "metadata": {
+    "pageId": "119538099",
+    "title": "DRAFT NHVC Prenatal Assessment F4 Template",
+    "sectionPath": [
+      "CIS Integrated Healthcare",
+      "Archived Confluence Pages (Restricted Access)",
+      "DRAFT NHVC Prenatal Assessment Overview",
+      "DRAFT NHVC Prenatal Client Standard Operating Procedure"
+    ],
+    "sourceVersion": "1",
+    "sourceModified": "2023-03-10 13:52:21.423",
+    "documentMetadata": {
+      "MOIS Module": "Patient Chart",
+      "MOIS Folder": "Encounters",
+      "MOIS Version": "Insert the current version of MOIS this standard reflects. For example, 02.24.58",
+      "Page Status": "WAITING ON APPROVAL"
+    },
+    "statusFlags": [
+      "archived",
+      "draft"
+    ],
+    "labels": [
+      {
+        "name": "nhvc",
+        "namespace": "global"
+      }
+    ],
+    "headings": [
+      {
+        "level": 1,
+        "title": "Guideline"
+      },
+      {
+        "level": 1,
+        "title": "Clinical Informatics Sign-Offs"
+      }
+    ],
+    "sourceBodySha256": "7db940350633eb710135161f15eaac6184a0f13482b9d77ee2c90954f97d6308"
+  },
+  "name": "Prenatal Assessment — DRAFT WAITING ON APPROVAL",
+  "text": "Situation:\nCaller located in the\nNorthern Health Region\nat the time of call. Information obtained from: Patient/Parent/Guardian/<other>\nClient is pregnant and <initial prenatal intake and vulnerability screening OR virtual assessment>  completed to identify client's needs and offer support for this pregnancy.\nBackground:\nClient is G<number>, T<number>, P<number>, A<number>, L<number> and <weeks> pregnant.\nDoes client have any chronic health conditions or disabilities: NO/YES If yes, <list>.\nReviewed antenatal records and\nPregnancy Support Questionnaire:\nNO/YES\nAny immediate needs identified:\nNO/YES\nIf yes, <specify needs>:\nAny complex needs identified:\nNO/YES\nIf yes, <specify needs>:\nAssessment:\nCompleted dynamic form Prenatal Assessment: NO/YES\nAny emergent needs identified? NO/YES If yes, <specify needs>:\nAny complex needs identified: NO/YES If yes, <specify needs>:\nRecommendation\nNeeds identified for further follow up at future visit: NO/YES If yes, <list any needs identified in assessment>\nHave any <requests for internal NH services AND/OR referrals for external services> been sent for further assessment or connection: NO/YES. If yes, where?\nMedical follow up or connection to community resources recommended: NO/YES (If yes, what?)\nClient offered the below key online resources (for share by email): NO/YES/DECLINED\nBaby's Best Chance\n- HealthLink BC\nPregnancy & Parenting\n- Health Link BC\nPregnancy and Baby\n- Northern Health\nNorthern Health Virtual Primary and Community Care Clinic\n- Northern Health\nLocal Health Units\n- Northern Health\nAny additional information given:\nNO/YES\nIf yes, <what>.",
+  "clinicalAnswersSupplied": false,
+  "saveComplete": false,
+  "boundary": "Exact independent draft template body from source119538099. It is not an approved template or completed clinical assessment. Clinical alternatives and placeholders remain untouched. Referenced email template is expressly to be developed; no external sending."
+}

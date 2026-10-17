@@ -1,4 +1,28 @@
+import {isRecovery563} from '../data/cih-downtime563-recovery'
+import {isCurrentImmHistoryDocument,fileCurrentImmHistoryDocument,currentImmHistoryEncounter,currentImmHistoryMar} from '../data/cih-current-immunization-history-document'
+import {SESSION_USER} from '../data/session'
+import {isTbCurrentConsentPaper} from '../data/cih-tb-current-consent-paper'
+import {isTb2017CdHub,saveTb2017CdHubBinding} from '../data/cih-tb2017-cdhub'
+import './CihNhvcViolenceDraft'
+import {NHVC_VIOLENCE_DRAFT_TITLE,nhvcViolencePreference} from '../data/cih-nhvc-violence-draft'
+import {WELLNESS_CSSRS_TEMPLATE,WELLNESS_PAWSS_TEMPLATE,WELLNESS_CSSRS_AUTHORITY} from '../data/cih-wellness-paper-contract'
+import {localMeasureRecord,saveLocalMeasureRecord,measureReportRecord} from '../data/cih-moved-measures'
+import {tbDueTitles,isTb2017Source} from '../data/cih-tb2017-source'
+import {CPRP_DISCHARGE_TEMPLATE} from '../data/cih-cprp-goal-discharge-contract'
+import {TB_CLIENT_LETTERS,tbRecommendationEnabled} from '../data/cih-tb-recommendation-followups'
+import {OAT_RISK_PAPERS} from '../data/cih-oat-risk-papers'
+import {OAT_PAPER_TITLES} from '../data/cih-oat-papers'
+import {CIH_RNC_SEROLOGY_TITLE} from '../data/cih-rnc-serology'
+import {RCD_SOURCE_FORM_TITLES,RCD_KNOWN_CASE_FORM_TITLES,rcdSourceFormTarget,rcdSourceRetainTarget} from '../data/cih-rcd-source-forms'
+import {censusScanEnabled} from '../data/cih-census-scanning'
+import {ANTENATAL_SOURCE_CHART,ANTENATAL_SOURCE_TITLE,attachAntenatalSource} from '../data/cih-antenatal-source'
+import {ANTENATAL_RASTER_CHART} from '../data/cih-antenatal-raster-contract'
+import {attachCihWrongNoteFile} from '../data/cihWrongNotes'
 import { useState } from 'react'
+import { CIH_LTSS_TEMPLATE, cihBlankLtssDraft, useCihLtssDraft } from '../data/letterDocs'
+import { beginLetter, setLetterFlow } from '../data/letterFlow'
+import { useCihDocuments, cihDocuments } from '../data/cih-document-session'
+import { useScreenReport } from '../host/screen-state'
 import { chartRowsFor } from '../data/chart-records'
 import { usePatient } from '../data/patient-context'
 import { MOIS_TODAY } from '../data/patients'
@@ -10,7 +34,8 @@ import {
   AFTER_ATTACHING, ATTACH_FILE_MODES,
   type AttachFileMode, type AttachFileRow, type FormLetterRow
 } from '../data/chartUtilities'
-import { DEFAULT_RECENT_LIMIT, attachFormRowsFor } from '../data/attachFormLetters'
+import {CIH_SDF_POST_TEMPLATE,cihBlankSdfPostLetter,useCihSdfPostLetter} from '../data/cih-sdf-post-letter'
+import { CIH_LAB_NAMING_EXAMPLES, DEFAULT_RECENT_LIMIT, attachFormRowsFor } from '../data/attachFormLetters'
 import {
   PBBand, PBButton, PBCheckbox, PBDataWindow, PBInput, PBRadio, PBSelect,
   PBTabs, pbSlug,
@@ -88,6 +113,8 @@ const FRAME_LINE = '#656565'
 const FILTER = { heart: 24, description: 651, source: 81, docType: 76, spare: 76 }
 /** data columns: arrow + heart, then the three the capture fills; the spare
     column (no values in any capture) takes the rest, under the spare box */
+const isUnpicturedRcdCaseForm=(chart:string,row:FormLetterRow|undefined,target:string|null|undefined)=>!!row&&!!rcdSourceFormTarget(chart,target??undefined)&&row.description!==RCD_SOURCE_FORM_TITLES.case&&RCD_KNOWN_CASE_FORM_TITLES.some(title=>title.toUpperCase()===row.description)
+const isCihLabNamingExample=(row:FormLetterRow|undefined)=>!!row&&CIH_LAB_NAMING_EXAMPLES.some(example=>example.description===row.description)
 const COLS = { heart: 23, description: 650, source: 86, docType: 76 }
 /** c09: the heart and expander grey, the band blue, the current-row salmon */
 const HEART_GREY = '#9c9c9c'
@@ -130,11 +157,13 @@ const ROW_ARROW = (
 /* --- Tab A ----------------------------------------------------------------
    One filter box per data column. The heart cell carries a heart and no box.
    There are no column-title cells: this row is the header. */
-function FilterRow() {
+function FilterRow({filters,onChange}:{filters:Record<string,string>;onChange:(key:string,value:string)=>void}) {
   const box = (key: string, width: number) => (
     <PBInput
       key={key}
       w={width}
+      value={filters[key]??''}
+      onChange={event=>onChange(key,event.target.value)}
       data-tutorial-id={`host.mois.field.attach-filter-${key}`}
       style={{ height: 17, borderColor: '#abadb3' }}
     />
@@ -158,7 +187,11 @@ function AttachFormTab({ recentLimit, onRecentLimit, onPick }: {
   /** the row the cursor is on, for Ok */
   onPick?: (row: FormLetterRow | undefined) => void
 }) {
-  const rows = attachFormRowsFor(recentLimit)
+  const [filters,setFilters]=useState<Record<string,string>>({})
+  const {chart}=usePatient()
+  const sourceRowsFor=(limit:number)=>[...(chart==='900226'?[WELLNESS_CSSRS_TEMPLATE,WELLNESS_PAWSS_TEMPLATE].map(description=>({group:'FORMS',description,source:'TRAINING; edition provenance explicit',docType:'PAPER FORM',spare:''} as FormLetterRow)):[]),...(isTb2017Source(chart)?tbDueTitles(chart).map(description=>({group:'FORMS',description,source:'TRAINING',docType:'LETTER',spare:''} as FormLetterRow)):[]),...attachFormRowsFor(limit),...(chart==='900233'?[{group:'FORMS',description:CPRP_DISCHARGE_TEMPLATE,source:'TRAINING',docType:'LETTER',spare:''} as FormLetterRow]:[]),...(tbRecommendationEnabled(chart)?TB_CLIENT_LETTERS.map(description=>({group:'FORMS',description,source:'NH',docType:'LETTER',spare:''} as FormLetterRow)):[])].filter((row,index,all)=>!isTb2017Source(chart)||all.findIndex(candidate=>candidate.description===row.description)===index)
+  const rows = [...sourceRowsFor(recentLimit),...(nhvcViolencePreference(chart)?[{group:'FORMS',description:NHVC_VIOLENCE_DRAFT_TITLE,source:'TRAINING',docType:'PAPER FORM',spare:''} as FormLetterRow]:[]),...(chart==='900174'?[...Object.values(OAT_PAPER_TITLES),...OAT_RISK_PAPERS.map(p=>p.title)].map(description=>({group:'FORMS',description,source:'NH',docType:'PAPER FORM',spare:''} as FormLetterRow)):[]),...(['900167','900168'].includes(chart)?[{group:'FORMS',description:CIH_RNC_SEROLOGY_TITLE,source:'BCCDC',docType:'REQ-LAB',spare:''} as FormLetterRow]:[])].filter(row=>Object.entries(filters).every(([key,value])=>String(row[key==='doc-type'?'docType':key as keyof FormLetterRow]??'').toUpperCase().includes(value.toUpperCase())))
+  useScreenReport({cihReqLabFiltered:filters['doc-type']?.toUpperCase()==='REQ-LAB'&&rows.length>=2&&rows.every(row=>row.docType==='REQ-LAB'),cihReqLabNamed:rows.length>=2&&rows.some(row=>row.description==='NH STANDARD OUTPATIENT REQUISITION (10/2023)')&&rows.some(row=>row.description==='BCCDC VIROLOGY REQUISITION (07/2020)')})
   const [current, setCurrentRow] = useState(0)
   const setCurrent = (i: number) => { setCurrentRow(i); onPick?.(rows[i]) }
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
@@ -194,7 +227,7 @@ function AttachFormTab({ recentLimit, onRecentLimit, onPick }: {
                     const limit = Number.isFinite(n) ? n : 0
                     onRecentLimit(limit)
                     setCurrentRow(0)
-                    onPick?.(attachFormRowsFor(limit)[0])
+                    onPick?.(sourceRowsFor(limit)[0])
                   }}
                 />
               </span>
@@ -204,7 +237,7 @@ function AttachFormTab({ recentLimit, onRecentLimit, onPick }: {
           </PBBand>
         </div>
 
-        <FilterRow />
+        <FilterRow filters={filters} onChange={(key,value)=>{const next={...filters,[key]:value};setFilters(next);setCurrentRow(0);onPick?.(sourceRowsFor(recentLimit).filter(row=>Object.entries(next).every(([key,value])=>String(row[key==='doc-type'?'docType':key as keyof FormLetterRow]??'').toUpperCase().includes(value.toUpperCase())))[0])}}/>
 
         <div className="pb-attach-forms" style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
           <PBDataWindow
@@ -271,12 +304,20 @@ function AttachFormTab({ recentLimit, onRecentLimit, onPick }: {
 }
 
 /* --- Tab B --------------------------------------------------------------- */
-function AttachFileTab({ mode, onMode }: { mode: AttachFileMode; onMode: (m: AttachFileMode) => void }) {
+function AttachFileTab({ mode, onMode, rows, onRows, fileLocation = 'Temp' }: { fileLocation?: 'Temp' | 'OneDrive'; mode: AttachFileMode; onMode: (m: AttachFileMode) => void; rows: AttachFileRow[]; onRows: (rows: AttachFileRow[]) => void }) {
   /* a blank spare row carrying only the `...` sits under the last populated
      row, which is how MOIS offers the next file */
-  const [rows, setRows] = useState<AttachFileRow[]>(
-    () => [{ location: '', note: '', clip: '' }],
-  )
+  const documents = useCihDocuments()
+  const [picker,setPicker] = useState(false)
+  const [pick,setPick] = useState(0)
+  const [folder, setFolder] = useState<'Temp' | 'OneDrive'>(fileLocation)
+  const {chart}=usePatient()
+  const sourceDate=censusScanEnabled(chart)
+  const [dateSort,setDateSort]=useState<1|-1|null>(null)
+  const available = documents.files.filter(f=>!f.attached && (f.folder ?? 'Temp') === folder).sort((a,b)=>sourceDate&&dateSort?(a.modified??'').localeCompare(b.modified??'')*dateSort:0)
+  useScreenReport(sourceDate?{censusScanFileDateDescending:dateSort===-1}: {})
+  const setRows = (fn: (all: AttachFileRow[]) => AttachFileRow[]) => onRows(fn(rows))
+  useScreenReport({ attachmentFilePickerOpen: picker, attachmentFileReady: rows.some(r=>!!r.location), attachmentMoveOriginal: mode === 'Move Original File(s)', dialog: picker ? 'cih-file-picker' : 'add-attachment' })
   const [current, setCurrent] = useState(0)
 
   const setNote = (i: number, note: string) =>
@@ -302,6 +343,7 @@ function AttachFileTab({ mode, onMode }: { mode: AttachFileMode; onMode: (m: Att
             label={m}
             checked={mode === m}
             onChange={() => onMode(m)}
+            tutorialId={`host.mois.field.cih-${m.startsWith('Move') ? 'move' : 'copy'}-original-files`}
           />
         ))}
       </div>
@@ -316,14 +358,14 @@ function AttachFileTab({ mode, onMode }: { mode: AttachFileMode; onMode: (m: Att
             { key: 'location', header: 'Location', width: 432 },
             /* opens the file picker; that picker is not in the corpus, so
                this one opens nothing */
-            { key: 'pick', header: '', width: 16, dots: true },
+            { key: 'pick', header: '', width: 16, render: () => <PBButton bare size="sm" command="cih-attachment-file-browse" onClick={() => setPicker(true)}>...</PBButton> },
             {
               key: 'note',
               header: 'Note',
               width: 429,
               /* editable: it renames the file as it appears in Documents */
               render: (r, i) => (
-                <span style={{ display: 'block', ['--pb-row-h' as string]: '14px' }}>
+                <span data-tutorial-id={(isTbCurrentConsentPaper(chart)||isCurrentImmHistoryDocument(chart))&&i===current?'host.mois.field.cih-attachment-file-note':undefined} style={{ display: 'block', ['--pb-row-h' as string]: '14px' }}>
                   <PBInput
                     w="100%"
                     value={r.note}
@@ -343,23 +385,33 @@ function AttachFileTab({ mode, onMode }: { mode: AttachFileMode; onMode: (m: Att
           }}
         />
       </div>
+      {picker && <ModalWindow id="cih-file-picker" title="Select File — training session" onClose={()=>setPicker(false)} zIndex={99} windowStyle={{width:650,height:430}}>
+        <div className="pb-row" style={{ padding: 8 }}>Look in:<PBSelect w={380} options={['Temp', 'OneDrive']} value={folder} data-tutorial-id="host.mois.field.cih-file-picker-folder" onChange={event => { setFolder(event.target.value as 'Temp' | 'OneDrive'); setPick(0) }} /></div><div style={{ flex: 1, minHeight: 0, display: 'flex',padding:8 }}><PBDataWindow rows={available} current={pick} onCurrentChange={setPick} columns={[{key:'name',header:'Name',width:sourceDate?300:440},...(sourceDate?[{key:'modified',header:'Date modified',width:140}]:[]),{key:'pages',header:'Pages',width:60}]} onSort={sourceDate?column=>{if(column==='modified'){setDateSort(previous=>previous===-1?1:-1);setPick(0)}}:undefined} rowTutorialId={(_r,i)=>`host.mois.row.cih-file-picker-${i}`} /></div>
+        <div className="pb-row" style={{padding:8}}><PBButton command="cih-attachment-file-open" onClick={()=>{const selected=available[pick];if(selected){onRows([{location:selected.name,note:rows[0]?.note??'',clip:'1'}]);setPicker(false)}}}>Open</PBButton><PBButton command="cih-attachment-file-cancel" onClick={()=>setPicker(false)}>Cancel</PBButton></div>
+      </ModalWindow>}
     </div>
   )
 }
 
-export function AddAttachmentDialog({ onOk, onClose, target }: {
+export function AddAttachmentDialog({ onOk, onClose, target, onFilesAttached, fileLocation, zIndex=80 }: {
+  zIndex?:number
   /** Ok — the caller bumps the source row's paper-clip count */
   onOk?: (after: string) => void
   onClose: () => void
   /** the record the attachment hangs from (`encounter:<id>`); defaults to
       the row the folder behind had current when Attachment was pressed */
   target?: string
+  /** Documents replaces its linked file on the same record; other callers retain existing behavior. */
+  fileLocation?: 'Temp' | 'OneDrive'
+  onFilesAttached?: (files: { file: string; note: string }[], move: boolean) => void
 }) {
   /* Ok files the attachment: the source row's paper-clip count goes up
      (303793) — kept in the frame's session copy (host/encounterArea) */
   const encounters = useEncounterSession()
   const attachTo = target ?? encounters.session.attachTarget
   const { chart } = usePatient()
+  const [,setLtssDraft]=useCihLtssDraft(chart)
+  const [,setSdfPostDraft]=useCihSdfPostLetter(chart)
   const openWindow = useOpenWindow()
   const [log, setLog] = useAttachmentLog(attachTo)
   const [picked, setPicked] = useState<FormLetterRow | undefined>(() => attachFormRowsFor(DEFAULT_RECENT_LIMIT)[0])
@@ -368,14 +420,30 @@ export function AddAttachmentDialog({ onOk, onClose, target }: {
     ? Number(chartRowsFor(chart, 'encounters').find((r) => `encounter:${r.id}` === attachTo)?.attach) || 0
     : 0
   const existing = exported + (attachTo ? encounters.session.attachments[attachTo] ?? 0 : 0)
-  const [stage, setStage] = useState<'list' | 'add'>(() => (existing > 0 ? 'list' : 'add'))
+  const [stage, setStage] = useState<'list' | 'add'>(() => (existing > 0 && !onFilesAttached ? 'list' : 'add'))
   const file = () => {
+    if (tab === TAB_FILE && !fileRows.some(r=>!!r.location) || tab===TAB_FORM&&(!picked||isCihLabNamingExample(picked)||isUnpicturedRcdCaseForm(chart,picked,attachTo))) return
+    if(tab===TAB_FORM&&picked?.description===NHVC_VIOLENCE_DRAFT_TITLE&&chart==='900235'&&attachTo?.startsWith('preference:')&&nhvcViolencePreference(chart,attachTo.slice(11))){onClose();openWindow('cih-nhvc-violence-draft',{target:attachTo});return}
+    if(tab===TAB_FORM&&chart==='900226'&&picked?.description===WELLNESS_CSSRS_TEMPLATE&&attachTo?.startsWith(chart+':measures:')){const id=attachTo.slice((chart+':measures:').length),row=encounters.session.measureRows.find(value=>value.id===id&&value.chart===chart);if(!localMeasureRecord(chart,id)&&row)saveLocalMeasureRecord(chart,measureReportRecord(chart,row));const record=localMeasureRecord(chart,id);if(record?.str_code===WELLNESS_CSSRS_AUTHORITY.measure&&!record.str_value){onClose();openWindow('cih-wellness-cssrs-draft',{measure:id})}return}
+    if(tab===TAB_FORM&&chart==='900226'&&picked?.description===WELLNESS_PAWSS_TEMPLATE&&attachTo?.startsWith('encounter:')){const encounter=attachTo.slice(10);if(encounters.session.saved.some(row=>row.id===encounter)){onClose();openWindow('cih-wellness-pawss-paper',{encounter})}return}
+    if(tab===TAB_FORM&&picked&&isTb2017Source(chart)&&tbDueTitles(chart).some(title=>title===picked.description)&&attachTo?.startsWith('encounter:')){onClose();openWindow('cih-tb2017-due-letter',{title:picked.description,target:attachTo});return}
+    if(tab===TAB_FORM&&picked&&tbRecommendationEnabled(chart)&&TB_CLIENT_LETTERS.some(title=>title===picked.description)&&attachTo?.startsWith('encounter:')){onClose();openWindow('cih-tb-client-letter',{title:picked.description,target:attachTo});return}
+    if(tab===TAB_FORM&&chart==='900174'&&picked&&attachTo?.startsWith('preference:')){const paper=OAT_RISK_PAPERS.find(p=>p.title===picked.description);if(paper){onClose();openWindow('cih-oat-risk-paper',{kind:paper.kind,target:attachTo});return}}
+    if(tab===TAB_FORM&&chart==='900174'&&picked){const kind=Object.entries(OAT_PAPER_TITLES).find(([,title])=>title===picked.description)?.[0];if(kind){const encounter=attachTo?.startsWith('encounter:')?attachTo.slice(10):encounters.activeEncounter;if(encounter&&encounters.session.saved.some(e=>e.id===encounter)){onClose();openWindow('cih-oat-paper',{kind,encounter})}return}}
+    if(tab===TAB_FORM&&picked?.description===CIH_RNC_SEROLOGY_TITLE&&['900167','900168'].includes(chart)){const encounter=attachTo?.startsWith('encounter:')?attachTo.slice(10):encounters.activeEncounter;if(encounter&&encounters.session.saved.some(e=>e.id===encounter)){onClose();openWindow('cih-rnc-serology',{encounter})}return}
+    if(tab===TAB_FORM&&picked){const kind=Object.entries(RCD_SOURCE_FORM_TITLES).find(([,title])=>title===picked.description)?.[0];if(kind&&(kind==='case'?rcdSourceFormTarget(chart,attachTo??undefined):rcdSourceRetainTarget(chart,attachTo??undefined,encounters.session))){onClose();openWindow('cih-rcd-source-form',{kind,target:attachTo});return}}
+    if(tab===TAB_FORM&&picked?.description===ANTENATAL_SOURCE_TITLE&&[ANTENATAL_SOURCE_CHART,ANTENATAL_RASTER_CHART].includes(chart)){const encounter=attachTo?.startsWith('encounter:')?attachTo.slice(10):encounters.activeEncounter;if(encounter&&attachAntenatalSource(chart,encounter,encounters.session.saved.map(r=>r.id))){encounters.update(s=>({...s,attachments:{...s.attachments,[`encounter:${encounter}`]:(s.attachments[`encounter:${encounter}`]??0)+1}}));onOk?.(after);openWindow(chart===ANTENATAL_RASTER_CHART?'cih-antenatal-raster-source':'cih-antenatal-source')}return}
+    if(tab===TAB_FORM&&chart==='900233'&&picked?.description===CPRP_DISCHARGE_TEMPLATE&&attachTo?.startsWith(chart+':orders:')){beginLetter('consult');setLetterFlow({template:CPRP_DISCHARGE_TEMPLATE,orderId:attachTo.split(':')[2]??null});onClose();openWindow('cih-cprp-discharge-setup');return}
+    if(tab===TAB_FORM&&picked?.description===CIH_SDF_POST_TEMPLATE){setSdfPostDraft(cihBlankSdfPostLetter(attachTo??null));beginLetter('misc');setLetterFlow({template:CIH_SDF_POST_TEMPLATE});onClose();openWindow('letter-writer');return}
+    if(tab===TAB_FORM&&picked?.description===CIH_LTSS_TEMPLATE){setLtssDraft(cihBlankLtssDraft(attachTo));beginLetter('care-plan');setLetterFlow({template:CIH_LTSS_TEMPLATE});onClose();openWindow('cih-ltss-letter-setup');return}
     /* a PHSA eFORM is filled in the eForm Browser, which files it on Submit */
     if (tab === TAB_FORM && picked?.group === 'PHSA eFORMS') {
       openWindow(PHSA_EFORM_WINDOW, { form: phsaFormFor(picked.description), target: attachTo })
       onOk?.(after)
       return
     }
+    if(isCurrentImmHistoryDocument(chart)&&tab===TAB_FILE&&!fileCurrentImmHistoryDocument(chart,attachTo,fileRows.filter(row=>!!row.location),mode==='Move Original File(s)'))return
+    if(isTb2017CdHub(chart)&&tab===TAB_FILE&&!saveTb2017CdHubBinding(chart,attachTo,fileRows.filter(row=>!!row.location).map(row=>({file:row.location})),mode==='Move Original File(s)'))return
     if (attachTo) {
       const active = encounters.activeEncounter
       encounters.update((s) => ({
@@ -386,15 +454,21 @@ export function AddAttachmentDialog({ onOk, onClose, target }: {
           : {}),
       }))
       setLog([...log, {
-        date: MOIS_TODAY, author: '', docType: tab === TAB_FORM ? 'PAPER FORM' : 'ATTACHMENT',
-        note: tab === TAB_FORM ? picked?.description ?? '' : '', file: '',
+        date: MOIS_TODAY, author: isCurrentImmHistoryDocument(chart)?SESSION_USER:'', docType: tab === TAB_FORM ? 'PAPER FORM' : 'ATTACHMENT',
+        note: tab === TAB_FORM ? picked?.description ?? '' : fileRows[0]?.note ?? '', file: tab === TAB_FILE ? fileRows[0]?.location ?? '' : '',
       }])
     }
+    if(tab===TAB_FILE&&attachTo?.startsWith('encounter:'))for(const row of fileRows)if(row.location)attachCihWrongNoteFile(chart,attachTo.slice(10),row.location)
+    if (tab === TAB_FILE) onFilesAttached?.(fileRows.filter(row => !!row.location).map(row => ({ file: row.location, note: row.note })), mode === 'Move Original File(s)')
+    if (tab === TAB_FILE && mode === 'Move Original File(s)') cihDocuments.set(s=>({...s,files:s.files.filter(f=>!fileRows.some(r=>r.location===f.name))}))
     onOk?.(after)
   }
+  const [fileRows,setFileRows] = useState<AttachFileRow[]>([{location:'',note:'',clip:''}])
   const [tab, setTab] = useState(TAB_FORM)
   const [recentLimit, setRecentLimit] = useState(DEFAULT_RECENT_LIMIT)
   const [mode, setMode] = useState<AttachFileMode>('Copy Original File(s)')
+  useScreenReport(isRecovery563(chart)&&chart==='900326'?{rec563CopyGiven:stage!=='list'&&tab===TAB_FILE&&attachTo==='encounter:500001'&&mode==='Copy Original File(s)'}:{})
+  useScreenReport(isCurrentImmHistoryDocument(chart)?{currentImmHistoricalCopyGiven:stage!=='list'&&tab===TAB_FILE&&!!currentImmHistoryMar(chart)&&attachTo==='encounter:'+currentImmHistoryEncounter(chart)?.id&&mode==='Copy Original File(s)'}:{})
   const [after, setAfter] = useState(AFTER_ATTACHING[0])
   const [saveChoice, setSaveChoice] = useState(false)
 
@@ -406,7 +480,7 @@ export function AddAttachmentDialog({ onOk, onClose, target }: {
     <ModalWindow
       title="Add Attachment"
       onClose={onClose}
-      zIndex={80}
+      zIndex={zIndex}
       windowStyle={{ width: W, height: H, ['--pb-titlebar-h' as string]: `${TITLEBAR_H}px` }}
     >
       <div
@@ -425,9 +499,11 @@ export function AddAttachmentDialog({ onOk, onClose, target }: {
         <PBTabs tabs={[TAB_FORM, TAB_FILE]} active={tab} onChange={setTab} face>
           {tab === TAB_FORM
             ? <AttachFormTab recentLimit={recentLimit} onRecentLimit={setRecentLimit} onPick={setPicked} />
-            : <AttachFileTab mode={mode} onMode={setMode} />}
+            : <AttachFileTab fileLocation={fileLocation} mode={mode} onMode={setMode} rows={fileRows} onRows={setFileRows} />}
         </PBTabs>
 
+        {tab===TAB_FORM&&isUnpicturedRcdCaseForm(chart,picked,attachTo)&&<div style={{padding:5,fontSize:11}}>This source names the template but does not include its clinical question payload. The captured AIDS Case Report Form excerpt supports local reporting-metadata transcription and Save.</div>}
+        {tab===TAB_FORM&&isCihLabNamingExample(picked)&&<div style={{padding:5,fontSize:11}}>Source naming examples only. The export does not supply their approved clinical PDF or test fields; selecting these labels does not create a clinical requisition.</div>}
         {/* --- the window's bottom bar, outside both tabs (c09) --- */}
         <div style={{ position: 'relative', flex: 'none', height: BAR_H, margin: '0 -5px' }}>
           <span className="pb-form__label" style={{ position: 'absolute', left: 5, top: 11 }}>
@@ -449,6 +525,7 @@ export function AddAttachmentDialog({ onOk, onClose, target }: {
             <PBButton
               style={{ width: 75, height: 22, minWidth: 0 }}
               command="add-attachment-ok"
+              disabled={tab === TAB_FILE && !fileRows.some(r=>!!r.location) || tab===TAB_FORM&&(!picked||isCihLabNamingExample(picked)||isUnpicturedRcdCaseForm(chart,picked,attachTo))}
               onClick={file}
             >
               Ok

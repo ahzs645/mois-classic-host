@@ -31,6 +31,8 @@ export const PREFERENCE_TYPES = [
 ] as const
 export type PreferenceType = typeof PREFERENCE_TYPES[number]
 
+import { CIH_MHA_INSTRUCTIONS, CIH_MHA_CODE_TERMS } from './cih-mha-forms'
+
 /** the Instruction drop list for each preference type */
 export const PREFERENCE_INSTRUCTIONS: Record<PreferenceType, string[]> = {
   Consent: ['ALLOW', 'NOT ALLOW'],
@@ -82,7 +84,7 @@ export const PREFERENCE_REASONS = [' GUILLIAN BARRE SYNDROME', 'ABORIGINAL ANCES
   'FAM HX CONGENITAL IMMUNO', 'FAM HX CONGENITAL IMMUNO', 'GUILLAIN BARRE SYNDROME', 'IMMUNITY LAB EVIDENCE',
   'IMMUNITY PREVIOUS DISEASE', 'INELIGIBLE FOR VACCINE', 'INVALID DOSE', 'INVOLUNTARY ADMISSION',
   'MATURE MINOR-SENSITIVE', 'NO VALID CONSENT', 'NOT SEXUALLY ACTIVE', 'OTHER', 'PARENT DIRECTED SCHEDULING',
-  'SELF CHOICE']
+  'SELF CHOICE', 'PARENT/GUARDIAN REFUSAL']
 
 export type PreferenceTerm = { code: string; description: string }
 const t = (code: string, description: string): PreferenceTerm => ({ code, description })
@@ -95,9 +97,15 @@ export const PREFERENCE_TERMS: Record<string, { Concept: PreferenceTerm[]; Code:
       t('POA', 'POWER OF ATTORNEY'), t('ECOM', 'ELECTRONIC COMMUNICATION CONSENT'), t('VCARE', 'CONSENT FOR VIRTUAL CARE'),
     ],
     Code: [
-      t('01000', 'AUTOMATED CALL SERVICE'), t('01002', 'HOME RISK ASSESSMENT'), t('01015', 'ELECTRONIC COMMUNICATION CONSENT'),
+      t('03003', 'RELEASE OF INFORMATION (ROI)'), t('01003', 'VIOLENCE RISK ASSESSMENT'), t('01001', 'PRE-VISIT RISK ASSESSMENT'), t('01000', 'AUTOMATED CALL SERVICE'), t('01002', 'HOME RISK ASSESSMENT'), t('01015', 'ELECTRONIC COMMUNICATION CONSENT'),
+      t('01005','DENTAL FLUORIDE VARNISH'), t('1018','SILVER DIAMINE FLUORIDE CONSENT'),
+      // CIH280299417 supplies this label only: a local lookup key, not a vendor code.
+      t('CONSENT FOR ASSESSMENT & PARTICIPATION IN TREATMENT','CONSENT FOR ASSESSMENT & PARTICIPATION IN TREATMENT'),
+      // CIH97912819 exposes the visible label, not a numeric vendor ID.
+      t('SAFETY PLAN','SAFETY PLAN'),
       t('01100', 'CONSENT FOR VIRTUAL CARE'), t('CPR', 'CARDIOPULMONARY RESUSCITATION'), t('HRV', 'HOME RISK VIOLENCE'),
       t('MHEL', 'MENTAL HEALTH ACT'), t('ORGDON', 'ORGAN DONATION'), t('PNET', 'PHARMANET ACCESS'), t('POA', 'POWER OF ATTORNEY'),
+      ...CIH_MHA_CODE_TERMS,
     ],
   },
   MEDICATION: {
@@ -143,10 +151,16 @@ export const preferenceTerms = (subject: string, by: PreferenceIdentifiedBy): Pr
    Pharmanet Access, which indicates Allow or Not Allow". The Mental Health
    Act instruction is chart 87288's exported one; its second entry is
    INFERRED. */
+// Risk levels from CIH66034506, codes from existing TRAINING Quick Entry export.
 const TERM_INSTRUCTIONS: Record<string, string[]> = {
+  'SAFETY PLAN':['SEE DETAIL'],
+  ...Object.fromEntries(CIH_MHA_CODE_TERMS.map(term => [term.description, ['YES', 'NO', 'REVOKED']])),
+  'VIOLENCE RISK ASSESSMENT': ['LOW', 'MED', 'HIGH'],
+  'HOME RISK ASSESSMENT': ['LOW', 'MED', 'HIGH'],
+  'PRE-VISIT RISK ASSESSMENT': ['LOW', 'MED', 'HIGH'],
   'CARDIOPULMONARY RESUSCITATION': ['CPR', 'DNR'],
   'PHARMANET ACCESS': ['ALLOW', 'NOT ALLOW'],
-  'MENTAL HEALTH ACT': ['FORM 4.1 - INVOLUNTARY ADMISSION (FIRST CERTIFICATION)', 'FORM 4.2 - INVOLUNTARY ADMISSION (SECOND CERTIFICATION)'],
+  'MENTAL HEALTH ACT': ['FORM 4.1 - INVOLUNTARY ADMISSION (FIRST CERTIFICATION)', 'FORM 4.2 - INVOLUNTARY ADMISSION (SECOND CERTIFICATION)', ...CIH_MHA_INSTRUCTIONS],
 }
 
 /** the Instruction list: the concept / code's own, else the type's */

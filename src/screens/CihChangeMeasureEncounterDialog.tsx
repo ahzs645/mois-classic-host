@@ -1,0 +1,16 @@
+import {useState} from 'react'
+import type {MoisRecord} from '../data/charts'
+import {useChartRows} from '../data/chart-records'
+import {usePatient} from '../data/patient-context'
+import {localMeasureRecord} from '../data/cih-moved-measures'
+import {useRecordSignature} from './ChartBasicsWindows'
+import {changeSourceMeasureEncounter,sourceMeasureLinkSnapshot,cihSourceMeasureLinks} from '../data/cih-source-measure-link'
+import {useEncounterSession} from '../host/encounterArea'
+import {useScreenReport} from '../host/screen-state'
+import {PBButton,PBDataWindow,type PBColumn} from '../pb'
+import {WorkspaceDialogFrame} from './WorkspaceDialogFrame'
+import {registerAreaWindow,type AreaWindowProps} from './areaWindowRegistry'
+type Row=Record<string,string>
+const columns:PBColumn<Row>[]=[{key:'date',header:'Date',width:90},{key:'hr',header:'HR',width:35},{key:'mn',header:'MN',width:35},{key:'code',header:'Code',width:55},{key:'reason',header:'Visit Reason',width:230},{key:'provider',header:'Provider',width:175}]
+export function CihChangeMeasureEncounterDialog({args,close}:AreaWindowProps){const patient=usePatient(),area=useEncounterSession(),exported=useChartRows('encounters'),profile=cihSourceMeasureLinks.use();const supplied=args.record as MoisRecord|undefined,chart=String(args.chart??patient.chart),id=String(args.measure??supplied?.id_measure??''),record=localMeasureRecord(chart,id)??supplied;const signed=useRecordSignature(`${chart}:measures:${id}`,record?.str_interface);const rows:Row[]=[...(area.session.saved as unknown as Row[]),...exported].filter((r,i,all)=>all.findIndex(x=>x.id===r.id)===i);const [selected,setSelected]=useState(record?.id_encounter??''),[error,setError]=useState('');const target=profile[chart+':'+id]?.encounter;useScreenReport({dialog:'cih-change-measure-encounter',cihMeasureLinkSelected:selected===target,cihMeasureLinkSigned:signed,...sourceMeasureLinkSnapshot(chart,id)});const save=()=>{if(chart!==patient.chart||!record||!changeSourceMeasureEncounter(chart,record,selected,rows.map(r=>r.id))){setError('Select this chart’s actual saved Encounter after unsigning the same Measure with the required reason.');return}area.update(s=>({...s,measureLinks:{...s.measureLinks,[id]:selected},measureRows:s.measureRows.map(row=>row.id===id?{...row,encounter:selected}:row)}));close()};return <WorkspaceDialogFrame id="cih-change-measure-encounter" title="Change Measurement Encounter" width={650} onClose={close} zIndex={96}><div style={{padding:8}}><p>Current Encounter: {record?.id_encounter||'EMPTY'}</p><PBDataWindow rows={rows} columns={columns} current={Math.max(0,rows.findIndex(row=>row.id===selected))} onCurrentChange={i=>setSelected(rows[i]?.id??'')} rowTutorialId={row=>`host.mois.row.cih-measure-encounter-${row.id}`}/>{signed&&<p>Signed Measure: use its actual Record History → Unsign Record before changing the Encounter.</p>}{error&&<p role="alert">{error}</p>}</div><div className="pb-row" style={{padding:8}}><PBButton command="cih-measure-encounter-save" onClick={save} disabled={signed||!rows.some(r=>r.id===selected)}>Save</PBButton><PBButton command="cih-measure-encounter-cancel" onClick={close}>Cancel</PBButton></div></WorkspaceDialogFrame>}
+registerAreaWindow('cih-change-measure-encounter',CihChangeMeasureEncounterDialog)

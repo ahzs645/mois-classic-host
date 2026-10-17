@@ -11,6 +11,8 @@ import { useSessionState } from '../host/screen-windows'
 import { DESKTOP_USER } from '../host/encounterArea'
 import { MOIS_TODAY } from '../data/patients'
 import { LegacyDynamicFormWindow } from './LegacyDynamicFormWindow'
+import { cihDynamicFormChoices, cihDynamicFormTypes, useCihAllSourceDynamicForms } from '../data/cih-dynamic-form-session'
+import { useOpenWindow } from './areaWindowRegistry'
 import { SearchForBand, searchFieldsFor, useFolderSearch } from './SearchForBand'
 import { ChartIdentityStrip } from './patientKit'
 import { useColumnFilters } from './listKit'
@@ -31,6 +33,8 @@ export function ChartSectionView({ screen, content, loadEncounterForms, encounte
   encounterFormSlot?: HostShellProps['encounterFormSlot']
 }) {
   const chart = usePatient().chart
+  const [hearingForms]=useCihAllSourceDynamicForms(chart)
+  const openArea=useOpenWindow()
   const [current, setCurrent] = useState(0)
   const [tab, setTab] = useState(screen.tabs?.[0] ?? '')
   const [openedDynamicForm, setOpenedDynamicForm] = useState<MoisRecord | null>(null)
@@ -48,6 +52,7 @@ export function ChartSectionView({ screen, content, loadEncounterForms, encounte
   const dynamicFields = useChartRecords('dform_data')
   const exportedCount = screen.rows?.length ?? 0
   const selectedCreatedForm = createdDynamicForms[current - exportedCount]
+  const selectedHearingForm=hearingForms[current-exportedCount-createdDynamicForms.length]
   const selectedExportedForm = current < exportedCount && !removedRows.includes(current) ? dynamicForms[current] : undefined
   const openedCreatedRow = createdDynamicForms.find((form) => form.formId === openedCreatedForm)
   /* the webform preset behind a picked dynamic form, when the host has one
@@ -59,6 +64,7 @@ export function ChartSectionView({ screen, content, loadEncounterForms, encounte
   }, [loadEncounterForms])
   useScreenReport(isDynamic && pickingDynamicForm ? { dialog: 'dynamic-form-selection' } : openedDynamicForm ? { dialog: 'dynamic-form' } : {})
   const openSelectedDynamicForm = () => {
+    if(selectedHearingForm){openArea(cihDynamicFormTypes.get(selectedHearingForm.formType)!.window,{formId:selectedHearingForm.id});return}
     if (selectedCreatedForm) setOpenedCreatedForm(selectedCreatedForm.formId)
     else setOpenedDynamicForm(selectedExportedForm ?? null)
   }
@@ -81,7 +87,7 @@ export function ChartSectionView({ screen, content, loadEncounterForms, encounte
       return { label: c, onClick: () => setPickingDynamicForm(true) }
     }
     if (isDynamic && c === 'Open Form') {
-      return { label: c, disabled: !selectedExportedForm && !selectedCreatedForm, onClick: openSelectedDynamicForm }
+      return { label: c, disabled: !selectedExportedForm && !selectedCreatedForm && !selectedHearingForm, onClick: openSelectedDynamicForm }
     }
     /* MOIS paints Delete Record black at rest, with forms listed
        (evidence/MATRIX-R1038-form-date: all four buttons enabled). A press
@@ -127,6 +133,7 @@ export function ChartSectionView({ screen, content, loadEncounterForms, encounte
   const rows: Record<string, string>[] = isDynamic ? [
     ...(screen.rows ?? []),
     ...createdDynamicForms.map((form) => ({ date: MOIS_TODAY, group: form.group ?? 'DYNAMIC FORM', title: form.name, attending: '', user: DESKTOP_USER, state: form.state ?? 'DRAFT' })),
+    ...hearingForms.map(form=>({date:MOIS_TODAY,group:'Public Health',title:cihDynamicFormTypes.get(form.formType)?.title??'Source Dynamic Form',attending:'',user:DESKTOP_USER,state:form.signed?'SIGNED':'DRAFT'})),
   ] : screen.rows ?? []
   /* Search For filters the grid (SearchForBand.tsx); the rows keep their
      own indexes, so the current record and the dynamic-form mapping below
@@ -155,11 +162,13 @@ export function ChartSectionView({ screen, content, loadEncounterForms, encounte
       filters={screen.filterColumns ? filters.filterRow : undefined}
       columns={columns}
       rows={shown.map((x) => x.row)}
+      rowTutorialId={(_r,i)=>isDynamic&&shown[i]!.index>=exportedCount+createdDynamicForms.length?`host.mois.row.${hearingForms[shown[i]!.index-exportedCount-createdDynamicForms.length]!.id}`:undefined}
       current={Math.max(0, shown.findIndex((x) => x.index === current))}
       onCurrentChange={(i) => setCurrent(shown[i]?.index ?? 0)}
       onActivate={isDynamic ? (_, filtered) => {
         const index = shown[filtered]?.index ?? filtered
-        if (index >= exportedCount) setOpenedCreatedForm(createdDynamicForms[index - exportedCount]?.formId ?? null)
+        if(index>=exportedCount+createdDynamicForms.length){const form=hearingForms[index-exportedCount-createdDynamicForms.length];if(form)openArea(cihDynamicFormTypes.get(form.formType)!.window,{formId:form.id})}
+        else if (index >= exportedCount) setOpenedCreatedForm(createdDynamicForms[index - exportedCount]?.formId ?? null)
         else setOpenedDynamicForm(dynamicForms[index] ?? null)
       } : undefined}
       empty={`No ${screen.title.toLowerCase()} on file.`}
@@ -240,6 +249,7 @@ export function ChartSectionView({ screen, content, loadEncounterForms, encounte
         <DynamicFormSelectionDialog
           onOk={(choice: DynamicFormChoice) => {
             setPickingDynamicForm(false)
+            if(choice.windowId&&cihDynamicFormChoices.has(choice.windowId)){openArea(cihDynamicFormChoices.get(choice.windowId)!);return}
             void presetFor(choice).then((form: FormListRow | undefined) => {
               const created = { formId: crypto.randomUUID(), presetKey: form?.presetKey ?? '', name: choice.title, group: choice.group }
               setCreatedDynamicForms((forms) => [...forms, created])

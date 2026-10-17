@@ -1,0 +1,21 @@
+import {createStore} from './sessionStore'
+import {isPhaseIICompositions} from './cih-phaseii-compositions'
+import {cihReportMove,emptyReportFolder} from './cih-report-move'
+import {chartSession} from './chartSession'
+import type {CarePlanTag} from './chartSession'
+import type {MoisRecord} from './charts'
+/** Original17538410 supplies an existing discharge-summary item named Panic
+ * Disorder. Admission/discharge dates, facility, codes and body are unprovided.
+ * This is explicit fictional source metadata, not an imported clinical PDF. */
+export const PHASEII_FACILITY_ID='phaseii-provided-discharge-summary'
+export const PHASEII_FACILITY_DESCRIPTION='PANIC DISORDER'
+export const phaseIIFacilityTagState=createStore(()=>({taggedOnce:false,removedOnce:false,linkFollowed:false,committedTags:'',committed:false}))
+export function seedPhaseIIFacilitySource(chart:string){if(!isPhaseIICompositions(chart))return;const key=chart+':admissions';cihReportMove.set(s=>{const folder=s.folders[key]??emptyReportFolder();if(folder.records[PHASEII_FACILITY_ID])return s;return{...s,folders:{...s.folders,[key]:{...folder,records:{...folder.records,[PHASEII_FACILITY_ID]:{id_order:PHASEII_FACILITY_ID,id_chart:chart,str_order_type:'DISCHARGE SUMMARY',str_description:PHASEII_FACILITY_DESCRIPTION,str_report:'',str_code:'',str_facility:'',dtm_admit:'',dtm_discharge:'',cih_source_page:'17538410',cih_source_edition:'2016 training script',cih_body_unprovided:'Y',num_attachments:'0'}}}}}})}
+export function phaseIIFacilityRecord(chart:string):MoisRecord|undefined{if(!isPhaseIICompositions(chart))return;const f=cihReportMove.get().folders[chart+':admissions'];return f&&!f.removed.includes(PHASEII_FACILITY_ID)?f.records[PHASEII_FACILITY_ID]:undefined}
+export function isPhaseIIFacilityRecord(chart:string,r?:MoisRecord){return !!phaseIIFacilityRecord(chart)&&r?.id_order===PHASEII_FACILITY_ID&&r?.id_chart===chart&&r?.cih_source_page==='17538410'&&r?.str_description===PHASEII_FACILITY_DESCRIPTION&&!r?.str_code&&!r?.str_facility&&!r?.str_report}
+export function phaseIIFacilityTagIndex(chart:string){if(!phaseIIFacilityRecord(chart))return -1;return chartSession(chart).tags.findIndex(t=>'sourceRecordId'in t&&t.sourceRecordId===PHASEII_FACILITY_ID&&'sourceNode'in t&&t.sourceNode==='admissions'&&'sourceChart'in t&&t.sourceChart===chart&&t.category==='FACILITY ADMISSION'&&t.description===PHASEII_FACILITY_DESCRIPTION&&!t.code)}
+export function phaseIIFacilityTagMetadata(chart:string,record?:MoisRecord){return isPhaseIIFacilityRecord(chart,record)?{sourceRecordId:PHASEII_FACILITY_ID,sourceNode:'admissions',sourceChart:chart}:undefined}
+export function notePhaseIIFacilityTagChange(chart:string,kind:'tag'|'remove'){if(!phaseIIFacilityRecord(chart))return false;if(kind==='tag'&&phaseIIFacilityTagIndex(chart)<0||kind==='remove'&&phaseIIFacilityTagIndex(chart)>=0)return false;phaseIIFacilityTagState.set(s=>({...s,taggedOnce:s.taggedOnce||kind==='tag',removedOnce:s.removedOnce||kind==='remove',committed:false}));return true}
+export function commitPhaseIIFacilityTag(chart:string){if(!phaseIIFacilityRecord(chart))return false;phaseIIFacilityTagState.set(s=>({...s,committedTags:JSON.stringify(chartSession(chart).tags),committed:true}));return true}
+export function followPhaseIIFacilityTag(chart:string,tag:CarePlanTag){const index=phaseIIFacilityTagIndex(chart);if(index<0||chartSession(chart).tags[index]!==tag)return false;phaseIIFacilityTagState.set(s=>({...s,linkFollowed:true}));return true}
+export function phaseIIFacilityTagOutcomes(chart:string):Record<string,boolean>{if(!isPhaseIICompositions(chart))return{};const s=phaseIIFacilityTagState.get(),saved=s.committed&&s.committedTags===JSON.stringify(chartSession(chart).tags),record=phaseIIFacilityRecord(chart),tagged=phaseIIFacilityTagIndex(chart)>=0;return{cihPhaseIIFacilitySourceRetained:!!record,cihPhaseIIFacilityTaggedSaved:!!record&&saved&&s.taggedOnce&&tagged,cihPhaseIIFacilityTagLinkFollowed:!!record&&s.linkFollowed,cihPhaseIIFacilityUntaggedSaved:!!record&&saved&&s.taggedOnce&&s.removedOnce&&!tagged,cihPhaseIIFacilityClinicalPayloadUnprovided:!!record&&record.cih_body_unprovided==='Y'&&!record.str_report&&!record.str_code&&!record.str_facility&&!record.dtm_admit&&!record.dtm_discharge}}

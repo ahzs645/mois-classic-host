@@ -75,3 +75,7 @@
 .pb-patient-detail__vscroll > button:disabled { color: #bfbfbf; }
 .pb-patient-detail__vscroll-track { position: relative; flex: 1 1 auto; }
 .pb-patient-detail__vscroll-thumb { position: absolute; left: 2px; right: 2px; background: #cdcdcd; min-height: 12px; }
+
+/* Source24814655/70479548 historical Background Information keeps the same
+   field order and 19px rows, without the later DEV section gaps. */
+.pb-patient-detail--hcc-source .pb-patient-detail__rule { border: 0; margin: 2px 0; }

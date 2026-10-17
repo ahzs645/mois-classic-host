@@ -1,3 +1,4 @@
+import {cihCppConfiguration} from './cih-cpp-source'
 import { useSessionState } from '../host/screen-windows'
 import { SYSTEM_SETTINGS, SYSTEM_SETTINGS_KEY, defaultSettingValue, settingRowId } from './systemSettings'
 import { SPECIAL_FUNCTION_ROWS } from './userManagement'
@@ -38,7 +39,7 @@ export const SPECIAL_FUNCTIONS_KEY = 'admin:special-functions'
 /** Every function's Execute tick: what the learner set, else the row's own. */
 export function useSpecialFunctions(): [Record<string, boolean>, (fn: string, on: boolean) => void] {
   const [ticks, setTicks] = useSessionState<Record<string, boolean>>(SPECIAL_FUNCTIONS_KEY, {})
-  const all = Object.fromEntries(SPECIAL_FUNCTION_ROWS.map((r) => [r.fn, ticks[r.fn] ?? Boolean(r.execute)]))
+  const all = Object.fromEntries(SPECIAL_FUNCTION_ROWS.map((r) => [r.fn, ticks[r.fn] ?? (cihCppConfiguration.get()&&[FN_CONTROLLED_RX,FN_OAT].includes(r.fn)?false:Boolean(r.execute))]))
   return [all, (fn, on) => setTicks((t) => ({ ...t, [fn]: on }))]
 }
 

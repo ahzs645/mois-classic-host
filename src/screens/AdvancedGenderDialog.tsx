@@ -161,6 +161,7 @@ export function AdvancedGenderDialog({ onClose }: { onClose: () => void }) {
                 a field in a form: caption above, box the width of the group */}
             <div style={{ marginTop: 11 }}>Comment:</div>
             <PBTextArea
+              data-tutorial-id="host.mois.field.cih-gender-designation-comment"
               w="100%"
               style={{ height: 86, marginTop: 4 }}
               value={comment}

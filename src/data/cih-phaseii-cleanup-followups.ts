@@ -1,0 +1,25 @@
+import {createStore} from './sessionStore'
+import {isPhaseIICompositions} from './cih-phaseii-compositions'
+import {phaseIILegacyDemographicOutcomes} from './cih-phaseii-legacy-demographic'
+import {isPatientSaved,patientSavedEdits} from './patient-edits'
+import type {Patient} from './patients'
+import type {MoisRecord} from './charts'
+import {cihRows,cihGroupSaved} from '../screens/cih-demographics-session'
+import {cihOrders} from './cih-order-records'
+import {validPhaseIIConsultation} from './cih-phaseii-letter-source'
+import {phaseIIGroupRecords,validPhaseIIGroup} from './cih-phaseii-groups'
+import {schedulerExtras,groupKeyOf} from './schedulerExtras'
+import {schedulerStore} from './schedulerStore'
+import {carePlanRecords} from './carePlanRecords'
+export const phaseIICleanupFollowups=createStore(()=>({aaiChart:'',connections:[] as string[],orders:[] as MoisRecord[],groupKey:'',appointmentKey:'',risks:[] as MoisRecord[]}))
+export function beginPhaseIIAaiCleanup(patient:Patient){if(!isPhaseIICompositions(patient.chart)||!phaseIILegacyDemographicOutcomes(patient).cihPhaseIILegacyAaiSaved)return false;phaseIICleanupFollowups.set(s=>({...s,aaiChart:patient.chart}));return true}
+export function beginPhaseIIConnectionsCleanup(chart:string){if(!isPhaseIICompositions(chart)||!cihGroupSaved(chart,'connection'))return false;const rows=cihRows(chart,'connection',[],true);if(!rows.some(r=>r.str_connection_type==='FNRESERVE')||!rows.some(r=>r.str_connection_type==='ABORG')||rows.some(r=>!r.id_connection))return false;phaseIICleanupFollowups.set(s=>({...s,connections:rows.map(r=>r.id_connection!)}));return true}
+/** Requires actual same-source saved Order, not a free-text matching draft. */
+export function canDeletePhaseIIHousingOrder(chart:string,row?:MoisRecord){return !!row&&validPhaseIIConsultation(chart,row)&&cihOrders(null,chart).some(r=>r.id_order===row.id_order&&JSON.stringify(r)===JSON.stringify(row))}
+// The actual Order store owns tombstones; deletion delegates through its
+// explicit source-only remove function, supplied by the caller to avoid
+// introducing a second collection or pretending a hidden flag removes rows.
+export function recordPhaseIIHousingOrderDeletion(chart:string,row:MoisRecord,remove:(chart:string,id:string)=>boolean){if(!canDeletePhaseIIHousingOrder(chart,row)||!row.id_order||!remove(chart,row.id_order))return false;phaseIICleanupFollowups.set(s=>({...s,orders:[...s.orders,structuredClone(row)]}));return true}
+export function deletePhaseIIGroupCounterpart(visit:Parameters<typeof validPhaseIIGroup>[0]){if(!validPhaseIIGroup(visit))return false;const key=groupKeyOf(visit),state=phaseIIGroupRecords.get(),actual=schedulerStore.get().added.find(r=>r.key===state.appointmentKey);if(!actual||schedulerStore.get().removed.includes(actual.key)||!schedulerExtras.get().addedVisits.some(v=>groupKeyOf(v)===key)||actual.row.reason!==visit.desc)return false;schedulerStore.deleteAppointment(actual.key);schedulerExtras.removeVisit(key);phaseIICleanupFollowups.set(s=>({...s,groupKey:key,appointmentKey:actual.key}));return true}
+export function recordPhaseIIRiskCleanup(chart:string,row:MoisRecord){if(!isPhaseIICompositions(chart)||row.str_description!=='FALLS RISK'||row.str_code||row.str_source||row.num_rank||row.num_risk!=='5'||row.str_comment!=='Average 15 falls per month'||row.dtm_start!=='2026/09/18'||!row.id_risk||!carePlanRecords(chart).records.risks.some(r=>r.id_risk===row.id_risk&&JSON.stringify(r)===JSON.stringify(row)))return false;phaseIICleanupFollowups.set(s=>({...s,risks:s.risks.some(r=>r.id_risk===row.id_risk)?s.risks:[...s.risks,structuredClone(row)]}));return true}
+export function phaseIICleanupFollowupOutcomes(patient:Patient):Record<string,boolean>{const chart=patient.chart;if(!isPhaseIICompositions(chart))return{};const s=phaseIICleanupFollowups.get(),saved={...patient,...patientSavedEdits(chart)},race=saved.ethnicity?.self,connections=cihRows(chart,'connection',[],true);return{cihPhaseIICleanupAaiCleared:s.aaiChart===chart&&isPatientSaved(chart)&&!race?.race&&!race?.category&&!race?.code&&!race?.type&&!race?.selfIdd&&!saved.firstNationStatus,cihPhaseIICleanupConnectionsDeleted:s.connections.length>=3&&cihGroupSaved(chart,'connection')&&connections.length===0,cihPhaseIICleanupHousingOrderDeleted:s.orders.length===1&&!cihOrders(null,chart).some(r=>r.id_order===s.orders[0].id_order||r.str_description==='HOUSING AND FINANCE'),cihPhaseIICleanupGroupBookingDeleted:!!s.groupKey&&!!s.appointmentKey&&schedulerExtras.get().removedVisits.includes(s.groupKey)&&schedulerStore.get().removed.includes(s.appointmentKey),cihPhaseIICleanupFallsRiskSaved:carePlanRecords(chart).records.risks.some(r=>r.str_description==='FALLS RISK'&&!r.str_code&&!r.str_source&&!r.num_rank&&r.num_risk==='5'&&r.str_comment==='Average 15 falls per month'&&r.dtm_start==='2026/09/18'),cihPhaseIICleanupFallsRiskDeleted:s.risks.length===1&&!carePlanRecords(chart).records.risks.some(r=>r.id_risk===s.risks[0].id_risk||r.str_description==='FALLS RISK')}}

@@ -1,0 +1,4 @@
+import {isProgramme251,programme251} from './cih-programme251-source'
+export const VAL251_PRIORITY_CHOICES=[{value:'ASAP',label:'ASAP'},{value:'ROUTINE',label:'Routine'},{value:'Semi Urgent',label:'Semi Urgent'},{value:'STAT',label:'STAT'},{value:'Time Crit',label:'Time Crit'},{value:'URGENT',label:'Urgent'}] as const
+/** Known native Routine/Urgent values remain; other labels are source literals, not inferred vendor IDs. */
+export function programme251PriorityChoices(chart:string,code:string):readonly(string|{value:string;label:string})[]|undefined{if(!isProgramme251(chart))return undefined;if(programme251.get().kind==='valemount')return ['',...VAL251_PRIORITY_CHOICES];if(programme251.get().kind==='colon'&&code==='PC10')return ['',{value:'Semi-Urgent',label:'Semi-Urgent'},{value:'ROUTINE',label:'Routine'}];return undefined}

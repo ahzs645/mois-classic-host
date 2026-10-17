@@ -1,3 +1,4 @@
+import type {Med} from '../screens/medication-model'
 /* ============================================================================
    The chart reports' pages, laid out from the open chart.
 
@@ -34,6 +35,7 @@ export type PrintContext = {
   data: MoisChartExport | null
   /** what the Selection Parameter window held when Ok was pressed */
   params: PrintParams
+  prescriptions?:Med[]
 }
 
 export const PAGE_WIDTH = 93

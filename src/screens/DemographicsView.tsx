@@ -1,4 +1,73 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import {CihConnectionsSourceRole,CihConnectionsSourceResource} from './CihConnectionsSourceDictionaries'
+import {CihConnectionsUniversalSearch,connectionsLookupWitness,connectionsLookupStillOwned,type ConnectionsLookupWitness} from './CihConnectionsUniversalSearch'
+import {rememberIce2026PhoneSaved} from '../data/cih-ice2026-source'
+import {isPreference322} from '../data/cih-preference322-source'
+import{isCall291}from '../data/cih-callcentre291-source'
+import{CALL291_ALIAS_CODES}from '../data/cih-callcentre291-contract'
+import {isCheat265ResidualConnections,cheat265ResidualConnectionDirectory} from '../data/cih-cheatsites265-residual-source'
+import {isTbCurrentDemographics} from '../data/cih-tb-current-demographics'
+import {consistent269,consistent269Enabled,consistent269AttachmentCount} from '../data/cih-consistent269-source'
+import {AddAttachmentDialog} from './AddAttachmentDialog'
+import {isMhsu266,mhsu266Directory} from '../data/cih-mhsu266-source'
+import {isHarbourWcb} from '../data/cih-harbour-wcb-source'
+import {CLINIC_PROVIDER_NAMES} from '../data/clinicRoster'
+import {srsp259Outcomes} from '../data/cih-srsp259-source'
+import {useInvoices} from '../data/billingStore'
+import {historicalInvoiceExtraBalance,isHistoricalInvoiceExtra} from '../data/cih-historical-invoice-extras-source'
+import {isMaternity257,maternity257Directory} from '../data/cih-maternity257-source'
+import {isHarbourConnection,captureHarbourConnectionBaseline,recordHarbourConnectionSave} from '../data/cih-harbour-connection-source'
+import {HARBOUR_CONNECTION_LITERAL} from '../data/cih-harbour-contract'
+import {captureClericalCareTeamBaseline,recordClericalCareTeamSave} from '../data/cih-clerical-careteam-source'
+import {useEncounterSession} from '../host/encounterArea'
+import {srh253,isSrh253,srh253Outcomes} from '../data/cih-srh253-source'
+import {SRH253_EPISODE} from '../data/cih-srh253-contract'
+import {censusInitialEncounterSession} from '../data/cih-census-encounters'
+import {CihSrh253Papers} from './CihSrh253Papers'
+import {programme251} from '../data/cih-programme251-source'
+import {PATH251_CONNECTION_ROLES} from '../data/cih-programme251-path-connections-contract'
+import {isProgramme251,isProgramme251Hfc,programme251Directory} from '../data/cih-programme251-source'
+import {root40TbAliasContext,publishRoot40TbSelectedAlias,clearRoot40TbSelectedAlias,root40TbAliasTaskOutcomes} from '../data/cih-root40-tb-alias-context'
+import {root40TbIdentityOutcomes,root40FinalCompositionOutcomes} from '../data/cih-root40-final-compositions'
+import {root40OojOutcomes} from '../data/cih-root40-ccm-complements'
+import {root40CcmKind,root40HandoffAliasCodes,root40TbOutcomes} from '../data/cih-root40-handoff-source'
+import {isPnrSource,pnrAliasOutcomes} from '../data/cih-pnr-source'
+import {isAai2014Complement,AAI2014_ORGANIZATIONS,aai2014ComplementOutcomes} from '../data/cih-aai2014-complements'
+import {isNhvcSopSource,nhvcSopOutcomes} from '../data/cih-nhvc-sop-source'
+import {nhvcSopCase,NHVC_MHSU_EPISODE} from '../data/cih-nhvc-sop-contract'
+import {isScp2017} from '../data/cih-scp2017-contract'
+import {scp2017RecordOutcomes,scp2017Directory} from '../data/cih-scp2017-records'
+import {phaseIICleanupFollowups,phaseIICleanupFollowupOutcomes,beginPhaseIIConnectionsCleanup} from '../data/cih-phaseii-cleanup-followups'
+import {isCprpSource} from '../data/cih-cprp-source'
+import {CPRP_PROVIDER} from '../data/cih-cprp-source-contract'
+import {isKidneySource} from '../data/cih-kidney-source'
+import {KIDNEY_PROVIDERS} from '../data/cih-kidney-source-contract'
+import {mergePracticeSource} from '../data/cih-merge-practice-source'
+import {isPerinatalNpConnection,PERINATAL_NP_NAME} from '../data/cih-perinatal-connection-source'
+import {phaseIILegacyDemographic,phaseIILegacyDemographicOutcomes,isPhaseIILegacyRegistration,phaseIILegacyInvalidPhn,recordPhaseIILegacySave,deletePhaseIILegacyChart,PHASEII_LEGACY_RESERVE,PHASEII_LEGACY_HEALTH_CENTRE} from '../data/cih-phaseii-legacy-demographic'
+import {cihRegistrationStore} from '../data/cih-registration-session'
+import {isCiiOoj} from '../data/cih-cii-ooj-source'
+import {CII_OOJ_DATE} from '../data/cih-cii-ooj-contract'
+import {tbComplementKind} from '../data/cih-tb-screening-complements'
+import {isPostCovidSource,postCovidDirectory} from '../data/cih-postcovid-source'
+import {isPhaseIICompositions,phaseIIConnectionOutcomes,phaseIIDemographicOutcomes} from '../data/cih-phaseii-compositions'
+import {isOatSource,OAT_DIRECTORY} from '../data/cih-oat-source'
+import {oatCompositionOutcomes} from '../data/cih-oat-compositions'
+import {isMhkSource,mhkSourceOutcomes} from '../data/cih-mhk-source'
+import {cihProgrammeProfile,cihProgrammeDirectory} from '../data/cih-programme-source'
+import {cihCcmPcpOutcomes} from '../data/cih-ccm-demographics-source'
+import {inactivationActive,inactivationOutcomes,inactivationPolicy,inactivationSource,INACTIVATION_CASES} from '../data/cih-inactivation-source'
+import {isCihCcmSource,CIH_CCM_ORGANIZATIONS,cihCcmOutcomes} from '../data/cih-ccm-source'
+import {cihHimOutcomes} from '../data/cih-him-rcd'
+import {cihCoreConnectionOutcomes,CIH_CORE_RESERVE_COMMENTS,CIH_CORE_RESERVE_DIRECTORY} from '../data/cih-core-compositions'
+import {CIH_CORE_ALIAS_CODES,cihCoreDatasetOutcomes,isCihCoreDataset} from '../data/cih-core-datasets'
+import {cihHbFollowupOutcomes} from '../data/cihHbFollowups'
+import {CIH_MRR_ORGANIZATIONS,cihMrrOutcomes,isCihMrrSource,saveCihMrrOccupations,undoCihMrrOccupations} from '../data/cih-mrr-source'
+import {CihMrrOccupation} from './CihMrrOccupation'
+import {CihProgrammeOccupation} from './CihProgrammeOccupation'
+import {isProgrammeNotOfAge} from '../data/cih-programme-employment'
+import {indigenousIdentityOutcomes,isCihIndigenousIdentity,CIH_INDIGENOUS_ORGANIZATIONS} from '../data/cih-indigenous-identity'
+import { registerCihPatient, registrationMinimumData, registrationStandardOutcomes } from '../data/cih-registration-session'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useChartRecords } from '../data/chart-records'
 import { date } from '../data/charts/relations'
 import {
@@ -26,9 +95,15 @@ import { useRecordCursor } from './listKit'
 import { LookupBand, PickListWindow } from './lookupKit'
 import { AdvancedGenderDialog } from './AdvancedGenderDialog'
 import { PatientDetailPage } from './PatientDetailPage'
-import { patientEdits, renamePatientEdits, savePatient, undoPatient, refreshPatient, updatePatient, usePatientEdits, usePatientSaved } from '../data/patient-edits'
+import { patientEdits, savePatient, undoPatient, refreshPatient, updatePatient, usePatientEdits, usePatientSaved } from '../data/patient-edits'
+import {censusClosureOutcomes} from '../data/cih-census-closure'
+import { cihProfessionalTransferConnections } from '../data/cih-professional-transfer'
 import { demographicServiceCenters } from '../data/demographic-lookups'
 import { PBDropDownDataWindow } from '../pb'
+import { useCihRows, cihRows, writeCihRows, saveCihDemographics, undoCihDemographics, cihGroupSaved, cihValidConnection, cihEndedConnection, cihStoppedService } from './cih-demographics-session'
+import { CihDemographicLookup } from './cih-demographics-lookups'
+import { CihServiceHistory } from './cih-service-history'
+import type { MoisRecord } from '../data/charts'
 import { AddressExpiryDialog, AddressWizardDialog, ConnectionDialog, PatientPhotoDialog, MspEligibilityDialog, DemographicLookupDialog,
   DemographicModal, DialogButtons, geographicTerms, today } from './DemographicDialogs'
 
@@ -62,14 +137,9 @@ const LIST_TABS: Record<string, ListKey> = {
   'Other Claims': 'otherClaims',
   'Incentives': 'incentiveClaims',
 }
-type Cursors = { current: Partial<Record<ListKey, number>>; set: (key: ListKey, i: number) => void }
+type CursorKey = ListKey | 'connection' | 'service'
+type Cursors = { current: Partial<Record<CursorKey, number>>; set: (key: CursorKey, i: number) => void }
 const CursorContext = createContext<Cursors>({ current: {}, set: () => {} })
-
-/** A chart number MOIS has not used yet: the next one after the highest on file. */
-function nextChartNumber(roster: Patient[]) {
-  const top = roster.reduce((m, p) => Math.max(m, /^\d+$/.test(p.chart) ? Number(p.chart) : 0), 0)
-  return String(top + 1)
-}
 
 /** A registration in progress. `chart` is blank until Save assigns it; the
     blank chart's edits are keyed '' so every window that writes
@@ -79,18 +149,27 @@ type NewChart = { chart: string }
 
 const BLANK: Patient = { chart: '', status: 'A', first: '', middle: '', last: '', dob: '', gender: '' }
 
-export function DemographicsView({ onLookup, onStepChart }: {
+export function DemographicsView({ onLookup, onStepChart, onRegistered,onDeleted,initialTab,familyConnectionDialog=false,connectionsSource2020=false }: {
+  connectionsSource2020?:boolean
+  initialTab?: 'Connections'
+  /** Source2014 family modal: unique actual command IDs avoid the chart toolbar behind it. */
+  familyConnectionDialog?:boolean
   /** the "…" beside Chart No. and F4: the Patient Chart List */
   onLookup?: () => void
   /** Previous Chart / Next Chart */
   onStepChart?: (delta: 1 | -1) => void
+  onRegistered?: (patient: Patient) => void
+  onDeleted?: (chart:string)=>void
 } = {}) {
   const open = usePatient()
   const roster = usePatientRoster()
-  const [tab, setTab] = useState('Demographics')
-  const [cursor, setCursor] = useState<Partial<Record<ListKey, number>>>({})
+  const [tab, setTab] = useState<string>(initialTab??'Demographics')
+  const [cursor, setCursor] = useState<Partial<Record<CursorKey, number>>>({})
   const [fresh, setFresh] = useState<NewChart | null>(null)
   const [duplicate, setDuplicate] = useState<Patient | null>(null)
+  const [registrationError, setRegistrationError] = useState(false)
+  const [phaseIIInvalid,setPhaseIIInvalid]=useState(false),[phaseIIDelete,setPhaseIIDelete]=useState(false)
+  phaseIILegacyDemographic.use()
   const freshEdits = usePatientEdits(fresh?.chart ?? '')
   const patient = fresh ? { ...BLANK, ...freshEdits, chart: fresh.chart } : null
   const cursors: Cursors = { current: cursor, set: (key, i) => setCursor((c) => ({ ...c, [key]: i })) }
@@ -98,14 +177,55 @@ export function DemographicsView({ onLookup, onStepChart }: {
   const target = fresh ? fresh.chart : open.chart
   const current = fresh ? { ...BLANK, ...freshEdits } : open
   const saved = usePatientSaved(target)
+  useScreenReport(pnrAliasOutcomes(current))
+  useScreenReport({...root40TbIdentityOutcomes(current),...root40FinalCompositionOutcomes(target)})
+  const cihConnections = useCihRows(target, 'connection', useChartRecords('connection'))
+  const cihServices = useCihRows(target, 'chart_service', useChartRecords('chart_service'))
+  const cihEvents = useCihRows(target, 'service_event', useChartRecords('service_event'))
 
   /* host.screen.draft while a new chart has no number yet, record 'saved'
      once Save has given it one; saved = no unsaved edits on the chart */
+  useScreenReport(censusClosureOutcomes(target))
+  useScreenReport(inactivationOutcomes(current))
+  useScreenReport(cihCoreDatasetOutcomes(current))
+  useScreenReport(srsp259Outcomes(target))
   useScreenReport({
     ...(fresh && !fresh.chart ? { draft: true } : {}),
     ...(fresh?.chart ? { record: 'saved' } : {}),
-    saved,
+    saved: saved && cihGroupSaved(target, 'connection') && cihGroupSaved(target, 'chart_service') && cihGroupSaved(target, 'service_event'),
+    cihConnectionsSaved: cihGroupSaved(target, 'connection'),
+    cihServicesSaved: cihGroupSaved(target, 'chart_service') && cihGroupSaved(target, 'service_event'),
+    cihConnectionsEnded: cihConnections.filter(cihEndedConnection).length,
+    cihServicesStopped: cihServices.filter(cihStoppedService).length,
+    cihDischargeDateRecorded: cihServices.some(r => r.dtm_end === '2026.08.11' && cihStoppedService(r)),
+    cihConnectionLookupValid: cihConnections.some(cihValidConnection),
+    cihConnectionStartReset: cihConnections.some(r => cihValidConnection(r) && r.cih_start_reset === 'Y'),
+    cihEventCorrectionSaved: cihGroupSaved(target, 'service_event') && cihEvents.some(r => r.cih_corrected === 'Y' && r.cih_source === 'NH.Service List' && r.str_service_code_term === 'CLIENT EDUCATION'),
+    cihDuplicateEpisodesResolved: cihServices.length === 1 && cihEvents.length >= 2 && cihEvents.every(r => r.id_chart_service === cihServices[0]?.id_chart_service),
+    cihAddressArchived: !!current.addressHistory?.some(r => r.expiry === '2026.08.11'),
+    cihFacilityAddressUpdated: current.address === '100 Training Way' && current.address2 === 'Training Lodge' && current.home === '250.555.0100',
+    cihStatusDeathDocumented: current.status === 'DE' && !!current.statusHistory?.some(r => r.code === 'DE' && r.effective === '2026.08.11' && !!r.note),
     chartStatus: current.status ?? '',
+    ...phaseIICleanupFollowupOutcomes({...current,chart:target}),...phaseIILegacyDemographicOutcomes({...current,chart:target}),...phaseIIDemographicOutcomes(current),...registrationStandardOutcomes(current),...indigenousIdentityOutcomes(current),...cihMrrOutcomes(current),
+    cihRegistrationMinimumData: registrationMinimumData(current),
+    cihDemographicShortNoteSaved: saved && !!current.note?.trim(),
+    cihDemographicGeneralNoteSaved: saved && !!current.generalNotes?.trim(),
+    cihDemographicNoteAttributed: saved && !!current.generalNotes?.includes('TRAINING USER'),
+    // Scalar projections of this explicitly fictional indexed-client exercise.
+    // Keep addresses from unrelated/imported charts out of tutorial snapshots.
+    ...(current.first === 'TRAINING' && current.last === 'ZZINDEXEDTRAINING' ? {
+      indexedClientSaved: saved && cihRegistrationStore.get().some(row => row.chart === target && row.first === current.first && row.last === current.last),
+      indexedAddress1: current.address ?? '', indexedAddress2: current.address2 ?? '',
+      indexedCity: current.city ?? '', indexedProvince: current.province ?? '',
+      indexedPostal: current.postal ?? '', indexedGeneralNote: current.generalNotes ?? '',
+    } : {}),
+    cihRegistrationMissingData: registrationError,
+    cihNewChartSaved: !!fresh?.chart || current.chart.startsWith('900'),
+    cihThirdPartyBacklinkSaved:target==='900140'&&saved&&!!current.associatedParties?.some(party=>party.name==='TRAINING CONTACT'&&party.type==='Emergency Contact'&&party.relationship==='FRIEND'&&party.notes==='See saved ROI Disclosure: TRAINING CONTACT may contribute to assessment/Plan of Care and help organize appointments only. No health-record information or document disclosure authorized by this training note.'),
+    cihAssociatedPartyCount: (current.associatedParties ?? []).length,
+    cihAssociatedPartyReady: !!current.associatedParties?.some(r => !!r.name && !!r.type && !!r.relationship && !!r.home),
+    cihAssociatedPartyShown: !!current.associatedParties?.some(r => !!r.name && !!r.demo),
+    cihSecondaryContactLinked: !!current.contactPreferences?.some(p => !!p.contact && current.associatedParties?.some(r => r.name === p.contact)),
     ...(listKey ? { rows: (current[listKey] ?? []).length }
       : tab === 'Benefits' ? { rows: (current.benefits ?? []).length }
       : tab === 'Settings' ? { rows: (current.contactPreferences ?? []).length } : {}),
@@ -113,6 +233,8 @@ export function DemographicsView({ onLookup, onStepChart }: {
   })
 
   const newRecord = () => {
+    if (tab === 'Connections') { captureClericalCareTeamBaseline(target,cihConnections);captureHarbourConnectionBaseline(target,cihConnections);writeCihRows(target, 'connection', [{ id_connection: `cih-connection-${cihConnections.length + 1}`, str_include_demo: 'Y' }, ...cihConnections], cihConnections); cursors.set('connection', 0); return }
+    if (tab === 'Services') { writeCihRows(target, 'chart_service', [{ id_chart_service: `cih-service-${cihServices.length + 1}`, str_include_demo: 'Y' }, ...cihServices], cihServices); cursors.set('service', 0); return }
     if (listKey) {
       const list = (current[listKey] ?? []) as object[]
       updatePatient(target, { [listKey]: [{}, ...list] } as Partial<Patient>)
@@ -121,10 +243,15 @@ export function DemographicsView({ onLookup, onStepChart }: {
     }
     /* a new chart: the window empties, and Chart No. stays blank until Save */
     refreshPatient('')
+    if(isPhaseIICompositions(open.chart))updatePatient('',{status:'',registered:''})
     setFresh({ chart: '' })
     setTab('Demographics')
   }
+  phaseIICleanupFollowups.use()
   const deleteRecord = () => {
+    if(tab==='Demographics'&&isPhaseIILegacyRegistration(current)&&cihRegistrationStore.get().some(r=>r.chart===target)){setPhaseIIDelete(true);return}
+    if (tab === 'Connections') { beginPhaseIIConnectionsCleanup(target);writeCihRows(target, 'connection', cihConnections.filter((_, i) => i !== (cursor.connection ?? 0)), cihConnections); cursors.set('connection', 0); return }
+    if (tab === 'Services') { const record = cihServices[cursor.service ?? 0]; if (!cihEvents.some(e => e.id_chart_service === record?.id_chart_service)) { writeCihRows(target, 'chart_service', cihServices.filter(r => r !== record), cihServices); cursors.set('service', 0) } return }
     if (listKey) {
       const list = (current[listKey] ?? []) as object[]
       const i = Math.min(cursor[listKey] ?? 0, list.length - 1)
@@ -138,15 +265,19 @@ export function DemographicsView({ onLookup, onStepChart }: {
   }
   const commitNew = () => {
     if (!fresh) return
-    const chart = fresh.chart || nextChartNumber(roster)
-    savePatient('')
-    renamePatientEdits('', chart)
-    setFresh({ chart })
+    const result = registerCihPatient({ ...BLANK, ...patientEdits('') }, roster)
+    if (!result.patient) { setRegistrationError(true); return }
+    if(isPhaseIILegacyRegistration(result.patient)){result.patient={...result.patient,registered:'2026.09.18'};updatePatient(result.patient.chart,{registered:'2026.09.18'});savePatient(result.patient.chart);cihRegistrationStore.set(rows=>rows.map(row=>row.chart===result.patient!.chart?result.patient!:row));recordPhaseIILegacySave(result.patient)}
+    refreshPatient('')
+    setFresh({ chart: result.patient.chart })
     setDuplicate(null)
+    setRegistrationError(false)
+    onRegistered?.(result.patient)
   }
   const save = () => {
-    if (!fresh) { savePatient(open.chart); return }
-    if (fresh.chart) { savePatient(fresh.chart); return }
+    if(phaseIILegacyInvalidPhn(current)){setPhaseIIInvalid(true);phaseIILegacyDemographic.set(s=>({...s,invalidWarning:true}));return}
+    if (!fresh) { savePatient(open.chart);rememberIce2026PhoneSaved(open.chart); saveCihDemographics(open.chart);recordClericalCareTeamSave(open.chart);recordHarbourConnectionSave(open.chart); if(isCihMrrSource(open.chart)||isProgrammeNotOfAge(open.chart))saveCihMrrOccupations(open.chart);recordPhaseIILegacySave({...open,...patientEdits(open.chart)}); return }
+    if (fresh.chart) { savePatient(fresh.chart);recordPhaseIILegacySave({...BLANK,...patientEdits(fresh.chart),chart:fresh.chart}); return }
     /* art. 301149 (v2.10): first, middle and last name plus DOB are checked
        against the charts on file before a new chart is saved */
     const d = patientEdits('')
@@ -158,15 +289,24 @@ export function DemographicsView({ onLookup, onStepChart }: {
   const undo = () => {
     if (fresh && !fresh.chart) { refreshPatient(''); setFresh(null); return }
     undoPatient(target)
+    undoCihDemographics(target)
+    if(isCihMrrSource(target)||isProgrammeNotOfAge(target))undoCihMrrOccupations(target)
   }
   const refresh = () => {
     if (fresh) { setFresh(null); return }
-    refreshPatient(open.chart)
+    undoPatient(open.chart)
+    undoCihDemographics(open.chart)
+    if(isCihMrrSource(open.chart)||isProgrammeNotOfAge(open.chart))undoCihMrrOccupations(open.chart)
   }
 
   const body = (
     <div className="pb-screen pb-demographics-screen" style={{ ['--pb-design-w' as string]: `${DESIGN_W}px` }}>
+      <style>{`.pb-cih-grid-cell { display: block; width: 100%; height: 100%; } .pb-cih-grid-cell .pb-select { border: 0; background: transparent; height: 16px; } .pb-cih-grid-cell .pb-select__face { padding-left: 0; } .pb-cih-grid-cell .pb-select:not(:focus-within) .pb-inputgroup__btn { visibility: hidden; }`}</style>
       <PBViewHeader title="Demographics" right={<ChartHeaderIdentity />} />
+      {phaseIIInvalid&&<DemographicModal title="Invalid PHN" width={380} dialog="phaseii-invalid-phn" onClose={()=>setPhaseIIInvalid(false)}><p style={{padding:12}}>The supplied PHN1234567890 is invalid. Correct the supplied insurance information before saving.</p><CmdButton command="phaseii-invalid-phn-close" onClick={()=>setPhaseIIInvalid(false)}>OK</CmdButton></DemographicModal>}
+      {phaseIIDelete&&<DemographicModal title="Delete Patient Chart" width={400} dialog="phaseii-delete-training-chart" onClose={()=>setPhaseIIDelete(false)}><p style={{padding:12}}>Delete the locally created FEMALE IPT training chart?</p><CmdButton command="phaseii-delete-chart-yes" onClick={()=>{if(deletePhaseIILegacyChart(target)){setPhaseIIDelete(false);setFresh(null);onDeleted?.(target)}}}>Yes</CmdButton><CmdButton command="phaseii-delete-chart-no" onClick={()=>setPhaseIIDelete(false)}>No</CmdButton></DemographicModal>}
+      {registrationError && <div role="alert" style={{ padding: 4, color: '#b00000' }}>Registration requires legal first and last name, valid birth date, gender, and PHN or contact information.</div>}
+      {familyConnectionDialog?<div className="pb-cmdrow"><PBButton command="cih-birth-aai2014-connection-new-record" onClick={newRecord} style={{minWidth:80}}>New Record</PBButton><PBButton command="cih-birth-aai2014-connection-delete-record" onClick={deleteRecord} style={{minWidth:80}}>Delete Record</PBButton><PBButton command="cih-birth-aai2014-connection-save" onClick={save} style={{minWidth:80}}>Save</PBButton><PBButton command="cih-birth-aai2014-connection-undo" onClick={undo} style={{minWidth:80}}>Undo</PBButton><PBButton command="cih-birth-aai2014-connection-refresh" onClick={refresh} style={{minWidth:80}}>Refresh</PBButton></div>:(
       <PBCommandRow
         commands={[
           { label: 'New Record', onClick: newRecord }, { label: 'Delete Record', onClick: deleteRecord },
@@ -178,17 +318,20 @@ export function DemographicsView({ onLookup, onStepChart }: {
           { label: 'Next Chart', onClick: () => { setFresh(null); onStepChart?.(1) } },
         ]}
       />
+      )}
 
       {/* the painter's tab stops, measured off reference/demographics-full.png */}
       <IdentityStrip />
 
       <PBFixed style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', padding: '3px 3px 3px' }}>
-        <PBTabs tabs={TABS} active={tab} onChange={setTab} compact face boldSelected={false}>
+        <PBTabs tabs={isCihMrrSource(target)||isProgrammeNotOfAge(target)?[...TABS.slice(0,6),'Occupation',...TABS.slice(6)]:TABS} active={tab} onChange={setTab} compact face boldSelected={false}>
           {tab === 'Demographics' && <DemographicsPage onLookup={onLookup} />}
           {tab === 'Patient Detail' && <PatientDetailPage />}
           {tab === 'ID Alias' && <IdAliasPage />}
-          {tab === 'Connections' && <ConnectionsPage />}
+          {tab === 'Connections' && <ConnectionsPage source2020={connectionsSource2020} />}
           {tab === 'Services' && <ServicesPage />}
+          {tab === 'Occupation' && isCihMrrSource(target) && <CihMrrOccupation />}
+          {tab === 'Occupation' && isProgrammeNotOfAge(target) && <CihProgrammeOccupation />}
           {tab === 'Associated Parties' && <AssociatedPartiesPage />}
           {tab === 'WCB Claims' && <WcbClaimsPage />}
           {tab === 'Other Claims' && <OtherClaimsPage />}
@@ -305,9 +448,10 @@ const Gap = ({ w }: { w: number }) => <span style={{ width: w, flex: 'none' }} /
 const FlexFilter = () => <PBInput style={{ flex: '1 1 auto', minWidth: 0 }} />
 
 function ListShell({
-  band, filters, columns, rows = [], empty, detail, detailHeight, current, onCurrentChange, onNew, onDelete, slug, rowClassName,
+  band, filters, columns, rows = [], empty, detail, detailHeight, current, onCurrentChange, onNew, onDelete, slug, rowClassName, fullBandButtons = false,
 }: {
   band: string
+  fullBandButtons?: boolean
   filters?: ReactNode
   columns: PBColumn<ListRow>[]
   rows?: ListRow[]
@@ -326,8 +470,8 @@ function ListShell({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
       <PBBand right={<>
-        {slug ? <CmdButton command={`new-${slug}`} size="sm" onClick={onNew}>New</CmdButton> : <PBButton size="sm">New</PBButton>}
-        {slug ? <CmdButton command={`delete-${slug}`} size="sm" disabled={!rows.length} onClick={onDelete}>Delete</CmdButton> : <PBButton size="sm">Delete</PBButton>}
+        {slug ? <CmdButton command={`new-${slug}`} size={fullBandButtons ? undefined : "sm"} style={fullBandButtons?{minWidth:50,height:22}:undefined} disabled={!onNew} onClick={onNew}>New</CmdButton> : <PBButton size="sm">New</PBButton>}
+        {slug ? <CmdButton command={`delete-${slug}`} size={fullBandButtons ? undefined : "sm"} style={fullBandButtons?{minWidth:50,height:22}:undefined} disabled={!rows.length} onClick={onDelete}>Delete</CmdButton> : <PBButton size="sm">Delete</PBButton>}
       </>}>
         {band}
       </PBBand>
@@ -348,8 +492,8 @@ function ListShell({
 }
 
 /** A grid cell typed into in place, the way a DataWindow edit column is. */
-const cellEdit = (value: string, label: string, onChange: (v: string) => void, align?: 'center') => (
-  <input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}
+const cellEdit = (value: string, label: string, onChange: (v: string) => void, align?: 'center', tutorialId?: string) => (
+  <input data-tutorial-id={tutorialId} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}
     style={{ border: 0, background: 'transparent', width: '100%', padding: 0, font: 'inherit', color: 'inherit', textAlign: align }} />
 )
 
@@ -373,17 +517,25 @@ const aliasCell = (field: string, i: string, value: string, onChange: (v: string
 )
 
 function IdAliasPage() {
+  const usePatientChart=usePatient().chart
+  useScreenReport(root40TbOutcomes(usePatientChart))
+  const codes=[...ALIAS_ID_CODES,...(isCall291(usePatientChart)?CALL291_ALIAS_CODES:[]),...root40HandoffAliasCodes(usePatientChart),...(isPnrSource(usePatientChart)||usePatientChart==='900288'?[{code:'PNR',desc:'PRENATAL REGISTRY'}]:[]),...(isCihCoreDataset(usePatientChart)?CIH_CORE_ALIAS_CODES:[])]
   const list = useListTab('aliasIds')
   const row: AliasIdEntry = list.rows[list.cur] ?? {}
+  const aliasesSaved=usePatientSaved(usePatientChart)
+  root40TbAliasContext.use()
+  useEffect(()=>{publishRoot40TbSelectedAlias(usePatientChart,row)},[usePatientChart,list.rows,list.cur,aliasesSaved])
+  useEffect(()=>()=>clearRoot40TbSelectedAlias(usePatientChart),[usePatientChart])
+  useScreenReport(root40TbAliasTaskOutcomes(usePatientChart))
   const edit = (i: string, patch: Partial<AliasIdEntry>) => list.setRows(list.rows.map((x, n) => (String(n) === i ? { ...x, ...patch } : x)))
   const pickCode = (i: string, code: string) => {
     const was = list.rows[Number(i)] ?? {}
-    const known = ALIAS_ID_CODES.find((c) => c.code === code)
-    edit(i, { code, ...(known && !was.desc ? { desc: known.desc } : {}) })
+    const known = codes.find((c) => c.code === code)
+    edit(i, { code,...(isPnrSource(usePatientChart)&&code==='PNR'?{demo:true}:{}), ...(known && !was.desc ? { desc: known.desc } : {}) })
   }
   return (
     <ListShell
-      band="Alias Identification List"
+      band="Alias Identification List" fullBandButtons={isCihCoreDataset(usePatientChart)}
       slug="alias"
       rows={list.rows.map((r, i) => ({ code: r.code ?? '', desc: r.desc ?? '', value: r.value ?? '', effective: r.effective ?? '', note: r.note ?? '', demo: r.demo ? 'Y' : '', m: '', clip: '-', _i: String(i) }))}
       current={list.cur} onCurrentChange={list.setCur} onNew={list.add}
@@ -395,13 +547,13 @@ function IdAliasPage() {
       columns={[
         { key: 'code', header: 'Code', width: 91, render: (r) => (
           <PBSelect aria-label="Alias code" data-tutorial-id={`host.mois.field.alias-code-${Number(r._i) + 1}`} w="100%"
-            options={[...new Set(['', ...ALIAS_ID_CODES.map((c) => c.code), r.code])]} value={r.code} onChange={(e) => pickCode(r._i, e.target.value)} />
+            options={[...new Set(['', ...codes.map((c) => c.code), r.code])]} value={r.code} onChange={(e) => pickCode(r._i, e.target.value)} />
         ) },
         { key: 'desc', header: 'Description', width: 190, render: (r) => aliasCell('description', r._i, r.desc, (v) => edit(r._i, { desc: v })) },
         { key: 'value', header: 'Value', render: (r) => aliasCell('value', r._i, r.value, (v) => edit(r._i, { value: v })) },
         { key: 'effective', header: 'Effective', width: 72, align: 'center', render: (r) => aliasCell('effective', r._i, r.effective, (v) => edit(r._i, { effective: v }), 'center') },
         { key: 'note', header: 'Note', width: 156, render: (r) => aliasCell('note', r._i, r.note, (v) => edit(r._i, { note: v })) },
-        { key: 'demo', header: 'Show On Demo.', width: 82, align: 'center', render: (r) => tick(r.demo === 'Y', (v) => list.setRows(list.rows.map((x, i) => (String(i) === r._i ? { ...x, demo: v } : x)))) },
+        { key: 'demo', header: 'Show On Demo.', width: 82, align: 'center', render: (r) => <PBCheckbox tutorialId={`host.mois.field.associated-party-demo-${r._i}`} checked={r.demo === 'Y'} onChange={(v) => list.setRows(list.rows.map((x, i) => (String(i) === r._i ? { ...x, demo: v } : x)))} /> },
         { key: 'm', header: 'M', width: 25, align: 'center' },
         { key: 'clip', header: '\u{1F4CE}', width: 17, align: 'center' },
       ]}
@@ -435,38 +587,66 @@ function IdAliasPage() {
 /** a tick column on a list this window only displays */
 const shownTick = (checked: boolean) => <PBCheckbox checked={checked} onChange={() => {}} />
 
-function ConnectionsPage() {
+function ConnectionsPage({source2020=false}:{source2020?:boolean}={}) {
+  const [sourceLookup,setSourceLookup]=useState<ConnectionsLookupWitness|null>(null)
   const [sub, setSub] = useState('Connection Detail')
-  const records = useChartRecords('connection')
+  const patient = usePatient()
+  const exported = useChartRecords('connection')
+  const records = useCihRows(patient.chart, 'connection', exported)
+  useScreenReport({...root40OojOutcomes(patient.chart),...mhkSourceOutcomes(patient.chart)})
+  useScreenReport(scp2017RecordOutcomes(patient.chart))
+  useScreenReport(aai2014ComplementOutcomes(patient.chart))
+  const cursors = useContext(CursorContext)
+  const cur = cursors.current.connection ?? 0
+  const setCur = (i: number) => cursors.set('connection', i)
+  const [hideEnded, setHideEnded] = useState(false)
+  const [lookup, setLookup] = useState<'connection' | 'stop' | null>(null)
+  const visible = hideEnded ? records.filter(r => !r.dtm_end) : records
+  const record = visible[Math.min(cur, Math.max(0, visible.length - 1))]
+  const edit = (patch: MoisRecord, chosen = record) => { if (chosen) writeCihRows(patient.chart, 'connection', records.map(r => r === chosen ? { ...r, ...patch,...(isCheat265ResidualConnections(patient.chart)?{cih_source_cheatsites265:'186024165'}:{}),...(isPhaseIICompositions(patient.chart)?{cih_phaseii:'Y',cih_phaseii_chart:patient.chart}:{}),...(isHarbourConnection(patient.chart)?{cih_source_harbour_connection:'273057318'}:{}) } : r), exported) }
+  const servicesExport = useChartRecords('chart_service')
+  const services = useCihRows(patient.chart,'chart_service',servicesExport)
   const now = today()
+  useScreenReport(oatCompositionOutcomes(patient.chart))
+  useScreenReport(cihHbFollowupOutcomes(patient.chart))
+  useScreenReport({...cihCcmOutcomes(patient.chart),...cihCcmPcpOutcomes(patient.chart)})
+  useScreenReport({...cihCoreConnectionOutcomes(patient.chart),...phaseIIConnectionOutcomes(patient.chart)})
+  useScreenReport(cihProfessionalTransferConnections(patient.chart,cihRows(patient.chart,'connection',exported,true),cihGroupSaved(patient.chart,'connection')))
+  useScreenReport({ cihConnectionSelectedEnded: !!record && cihEndedConnection(record), cihConnectionSelectedValid: !!record && cihValidConnection(record), cihConnectionBranchSaved: !!record && cihValidConnection(record) && cihGroupSaved(patient.chart,'connection'), cihConnectionRelatedServices: services.filter(r=>!!record?.str_provider&&r.str_member_of===record.str_provider).length })
   return (
+    <>
     <ListShell
-      band="Connections"
-      rows={records.map(r => ({ role: r.str_connection_type ?? '', resource: r.str_provider_source ?? '', connection: r.str_provider ?? '', start: date(r.dtm_start), end: date(r.dtm_end), demo: r.str_include_demo === 'Y' ? 'Y' : '', team: r.str_member_care_team === 'Y' ? 'Y' : '', clip: '-' }))}
+      band="Connections" slug="connection" fullBandButtons={isCihCoreDataset(patient.chart)} current={cur} onCurrentChange={setCur}
+      onNew={() => { captureClericalCareTeamBaseline(patient.chart,records);captureHarbourConnectionBaseline(patient.chart,records);writeCihRows(patient.chart, 'connection', [{ id_connection: `cih-connection-${records.length + 1}`, str_include_demo: 'Y' }, ...records], exported); setCur(0) }}
+      onDelete={() => { writeCihRows(patient.chart, 'connection', records.filter(r => r !== record), exported); setCur(0) }}
+      rows={visible.map(r => ({ role: r.str_connection_type ?? '', resource: r.str_provider_source ?? '', connection: r.str_provider ?? '', start: date(r.dtm_start), end: date(r.dtm_end), demo: r.str_include_demo === 'Y' ? 'Y' : '', team: r.str_member_care_team === 'Y' ? 'Y' : '', clip: '-', _i: String(visible.indexOf(r)) }))}
       rowClassName={(r) => (r.end && r.end <= now ? 'pb-dw--ended' : undefined)}
       filters={
         <>
           <PBInput w={114} /><PBInput w={134} /><FlexFilter />
           <Gap w={18 + 72 + 71} />
-          <PBCheckbox label="Hide Ended Connections" />
+          <PBCheckbox label="Hide Ended Connections" checked={hideEnded} onChange={setHideEnded} />
         </>
       }
       columns={[
-        { key: 'role', header: <>Connection<br />Role</>, width: 114 },
-        { key: 'resource', header: <>Connection<br />Resource</>, width: 134 },
-        { key: 'connection', header: 'Connection' },
-        { key: 'd', header: '', dots: true, width: 18, dotsFill: '#ffe6e7' },
-        { key: 'start', header: 'Start', width: 72, align: 'center' },
-        { key: 'end', header: 'End', width: 71, align: 'center' },
-        { key: 'demo', header: <>Show On<br />Demo.</>, width: 60, align: 'center', render: (r) => shownTick(r.demo === 'Y') },
-        { key: 'team', header: <>Care Team<br />Member</>, width: 60, align: 'center', render: (r) => shownTick(r.team === 'Y') },
+        { key: 'role', header: <>Connection<br />Role</>, width: 114, render: r => <span className="pb-cih-grid-cell">{source2020 ? <CihConnectionsSourceRole values={[...new Set(['', r.role ?? '',...(isCheat265ResidualConnections(patient.chart)?['UNIVERSITY','FNRESERVE']:[]),...(isMhsu266(patient.chart)?['MHSU']:[]),...(isMaternity257(patient.chart)?['MATERNITY','PG MAT','PHARMACY']:[]),...(isProgramme251(patient.chart)?['VISITING','HSST','HSLT','MHSU','Team Connection',...(programme251.get().kind==='path'?PATH251_CONNECTION_ROLES:[]),...(isProgramme251Hfc(patient.chart)?['HFC-PRG']:[])]:[]),...(isScp2017(patient.chart)?['GPO']:[]),...(isKidneySource(patient.chart)?['Kidney Care']:[]),...(isCprpSource(patient.chart)?['PHYSIO']:[]),...(isPerinatalNpConnection(patient.chart)?['Nurse Practitioner']:[]),...(isPostCovidSource(patient.chart)?['COORD']:[]),...(isPhaseIICompositions(patient.chart)?['ABLIA','IPT','MHSU']:[]), 'PCIPT', 'MRC', 'HOME SUPPORT', 'CSIL', 'ADC', 'PRIMARY', 'DENTIST', 'PSYCH', 'SCHOOL', 'OOJ', 'SELF', 'SW', 'Audiology', 'ABORG',...(isCihCcmSource(patient.chart)||isCihIndigenousIdentity(patient.chart)||isCihCoreDataset(patient.chart)||isAai2014Complement(patient.chart)?['FNRESERVE']:[]),...(isPhaseIICompositions(patient.chart)?['FNRESERVE']:[]),...(isCihMrrSource(patient.chart)?Object.keys(CIH_MRR_ORGANIZATIONS):[]),...(cihProgrammeProfile(patient.chart)?['MHSU','NGC','PHARMACY']:[]),...(cihProgrammeProfile(patient.chart)?.kind==='ngc'?['COUNSEL']:[])])]} value={r.role} tutorialId={`host.mois.field.cih-connection-role-${Number(r._i) + 1}`} onValue={value=>edit({str_connection_type:value},visible[Number(r._i)])}/> : <PBSelect options={[...new Set(['', r.role ?? '',...(isCheat265ResidualConnections(patient.chart)?['UNIVERSITY','FNRESERVE']:[]),...(isMhsu266(patient.chart)?['MHSU']:[]),...(isMaternity257(patient.chart)?['MATERNITY','PG MAT','PHARMACY']:[]),...(isProgramme251(patient.chart)?['VISITING','HSST','HSLT','MHSU','Team Connection',...(programme251.get().kind==='path'?PATH251_CONNECTION_ROLES:[]),...(isProgramme251Hfc(patient.chart)?['HFC-PRG']:[])]:[]),...(isScp2017(patient.chart)?['GPO']:[]),...(isKidneySource(patient.chart)?['Kidney Care']:[]),...(isCprpSource(patient.chart)?['PHYSIO']:[]),...(isPerinatalNpConnection(patient.chart)?['Nurse Practitioner']:[]),...(isPostCovidSource(patient.chart)?['COORD']:[]),...(isPhaseIICompositions(patient.chart)?['ABLIA','IPT','MHSU']:[]), 'PCIPT', 'MRC', 'HOME SUPPORT', 'CSIL', 'ADC', 'PRIMARY', 'DENTIST', 'PSYCH', 'SCHOOL', 'OOJ', 'SELF', 'SW', 'Audiology', 'ABORG',...(isCihCcmSource(patient.chart)||isCihIndigenousIdentity(patient.chart)||isCihCoreDataset(patient.chart)||isAai2014Complement(patient.chart)?['FNRESERVE']:[]),...(isPhaseIICompositions(patient.chart)?['FNRESERVE']:[]),...(isCihMrrSource(patient.chart)?Object.keys(CIH_MRR_ORGANIZATIONS):[]),...(cihProgrammeProfile(patient.chart)?['MHSU','NGC','PHARMACY']:[]),...(cihProgrammeProfile(patient.chart)?.kind==='ngc'?['COUNSEL']:[])])]} w="100%" value={r.role} data-tutorial-id={`host.mois.field.cih-connection-role-${Number(r._i) + 1}`} onChange={e => edit({ str_connection_type: e.target.value,...(isPerinatalNpConnection(patient.chart)&&['Nurse Practitioner','PRIMARY'].includes(e.target.value)?{str_provider_source:'Provider (EXT)'}:{}),...((isCiiOoj(patient.chart)||!!root40CcmKind(patient.chart))&&e.target.value==='OOJ'?{str_provider_source:'Provider (EXT)'}:{}),...((tbComplementKind(patient.chart)||isTbCurrentDemographics(patient.chart))&&e.target.value==='PRIMARY'?{str_provider_source:'individual (EXT)'}:{}),...(isPostCovidSource(patient.chart)&&e.target.value==='COORD'?{str_provider_source:'Organization (INT)'}:{}) }, visible[Number(r._i)])} />}</span> },
+        { key: 'resource', header: <>Connection<br />Resource</>, width: 134, render: r => <span className="pb-cih-grid-cell">{source2020 ? <CihConnectionsSourceResource value={r.resource} tutorialId={`host.mois.field.cih-connection-resource-${Number(r._i) + 1}`} onValue={value=>edit({str_provider_source:value},visible[Number(r._i)])}/> : <PBSelect options={[...new Set(['', r.resource ?? '',...(isScp2017(patient.chart)?['INDIVIDUAL (INT)','INDIVIDUAL (EXT)']:[]), 'Organization (INT)', 'Organization Role', 'Org Role (INT)', 'External Provider', 'Provider (EXT)', 'Organization (EXT)', 'Clinic',...(isHarbourConnection(patient.chart)?['CLINIC']:[]), ...(patient.chart==='900151'?['INDIVIDUAL (INT)']:[]),...(isCheat265ResidualConnections(patient.chart)||isMhkSource(patient.chart)||isMaternity257(patient.chart)?['Provider (INT)']:[]),...(isKidneySource(patient.chart)||isCprpSource(patient.chart)?['INDIVIDUAL (INT)']:[]),...(isPhaseIICompositions(patient.chart)?['Individual(EXT)']:[]),...((tbComplementKind(patient.chart)||isTbCurrentDemographics(patient.chart))?['individual (EXT)']:[])])]} w="100%" value={r.resource} data-tutorial-id={`host.mois.field.cih-connection-resource-${Number(r._i) + 1}`} onChange={e => edit({ str_provider_source: e.target.value }, visible[Number(r._i)])} />}</span> },
+        { key: 'connection', header: 'Connection', render: r => <PBInput w="100%" value={r.connection} data-tutorial-id={`host.mois.field.cih-connection-name-${Number(r._i) + 1}`} style={{ border: 0, background: 'transparent', padding: 0, height: 16, color: 'inherit' }} onChange={e => edit({ str_provider: e.target.value, cih_lookup_selected: 'N' }, visible[Number(r._i)])} /> },
+        { key: 'd', header: '', width: 18, render: r => <PBButton bare command={`cih-connection-lookup-${Number(r._i) + 1}`} style={{ background: visible[Number(r._i)]?.cih_lookup_selected === 'Y' ? undefined : '#ffe6e7' }} onClick={() => { setCur(Number(r._i)); const chosen=visible[Number(r._i)]; if(source2020&&chosen?.str_connection_type==='PCIPT'&&chosen.str_provider_source==='Org Role (INT)'){setSourceLookup(connectionsLookupWitness(patient.chart,chosen));return} setLookup('connection') }}>…</PBButton> },
+        { key: 'start', header: 'Start', width: 72, align: 'center', render: r => <PBInput w="100%" value={r.start} data-tutorial-id={`host.mois.field.cih-connection-start-${Number(r._i) + 1}`} onKeyDown={e=>{if((isCiiOoj(patient.chart)||!!root40CcmKind(patient.chart))&&e.ctrlKey&&e.key.toLowerCase()==='t'){e.preventDefault();edit({dtm_start:CII_OOJ_DATE},visible[Number(r._i)])}}} style={{ border: 0, background: 'transparent', padding: 0, height: 16, color: 'inherit' }} onInput={e => edit({ dtm_start: e.currentTarget.value, cih_start_reset: 'Y' }, visible[Number(r._i)])} onChange={e => edit({ dtm_start: e.target.value, cih_start_reset: 'Y' }, visible[Number(r._i)])} /> },
+        { key: 'end', header: 'End', width: 71, align: 'center', render: r => <PBInput w="100%" value={r.end} data-tutorial-id={`host.mois.field.cih-connection-end-${Number(r._i) + 1}`} style={{ border: 0, background: 'transparent', padding: 0, height: 16, color: 'inherit' }} onChange={e => edit({ dtm_end: e.target.value }, visible[Number(r._i)])} /> },
+        { key: 'demo', header: <>Show On<br />Demo.</>, width: 60, align: 'center', render: r => <span data-tutorial-id={`host.mois.field.cih-connection-demo-${Number(r._i) + 1}`}><PBCheckbox checked={r.demo === 'Y'} onChange={v => edit({ str_include_demo: v ? 'Y' : 'N' }, visible[Number(r._i)])} /></span> },
+        { key: 'team', header: <>Care Team<br />Member</>, width: 60, align: 'center', render: r => <span data-tutorial-id={`host.mois.field.cih-connection-team-${Number(r._i) + 1}`}><PBCheckbox checked={r.team === 'Y'} onChange={v => edit({ str_member_care_team: v ? 'Y' : 'N' }, visible[Number(r._i)])} /></span> },
         { key: 'clip', header: '\u{1F4CE}', width: 18, align: 'center' },
       ]}
       empty="No connections on file."
-      detailHeight={292}
+      detailHeight={source2020 ? 260 : 292}
       detail={
+        <>
+        <div style={source2020 ? {display:"flex",flexDirection:"column",height:162,flex:"none"} : {display:"contents"}}>
         <PBTabs
           tabs={['Connection Detail', 'Contact Information', 'Services']}
+          tutorialSlugs={{ Services: 'connection-services' }}
           active={sub}
           onChange={setSub}
           compact
@@ -477,13 +657,13 @@ function ConnectionsPage() {
               <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span>General Comment</span>
                 {/* fixed-pitch, as evidence/MATRIX-R0144-general-comment prints it */}
-                <PBTextArea style={{ flex: '1 1 auto', width: '100%', fontFamily: 'var(--pb-font-mono)' }} />
+                <PBTextArea style={{ flex: '1 1 auto', width: '100%', fontFamily: 'var(--pb-font-mono)' }} value={record?.str_note ?? ''} data-tutorial-id="host.mois.field.cih-connection-note" onChange={e => {const token=e.target.value.replace(/^`/,'');edit({str_note:isCihCoreDataset(patient.chart)&&record?.str_connection_type==='FNRESERVE'&&token in CIH_CORE_RESERVE_COMMENTS?CIH_CORE_RESERVE_COMMENTS[token as keyof typeof CIH_CORE_RESERVE_COMMENTS]:e.target.value})}} />
               </div>
               <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span>Stopped Reason</span>
-                <PBLookup w="100%" />
+                <PBLookup w="100%" name="cih-connection-stop-reason" fieldId="host.mois.field.cih-connection-stop-reason" value={record?.str_stop_code_term ?? ''} onChange={v => edit({ str_stop_code_term: v })} onDots={() => setLookup('stop')} />
                 <span style={{ paddingTop: 3 }}>Stopped Note</span>
-                <PBTextArea style={{ flex: '1 1 auto', width: '100%' }} />
+                <PBTextArea style={{ flex: '1 1 auto', width: '100%' }} value={record?.str_stop_note ?? ''} data-tutorial-id="host.mois.field.cih-connection-stop-note" onChange={e => edit({ str_stop_note: e.target.value })} />
               </div>
             </div>
           )}
@@ -499,7 +679,7 @@ function ConnectionsPage() {
               <PBBand>Services provided by Members of Current Connection</PBBand>
               <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', padding: '0 6px 4px' }}>
                 <PBDataWindow
-                  rows={[]}
+                  rows={services.filter(r=>!!record?.str_provider&&r.str_member_of===record.str_provider).map(r=>({start:date(r.dtm_start),stop:date(r.dtm_end),mrp:r.str_service_mrp??'',episode:r.str_service_code_term??''}))}
                   style={{ flex: '1 1 auto', minWidth: 0 }}
                   columns={[
                     /* evidence/MATRIX-R0153-start: 78 / 78 / 258 / 322 */
@@ -514,8 +694,14 @@ function ConnectionsPage() {
             </>
           )}
         </PBTabs>
+        </div>
+        {source2020 && <><div style={{flex:'1 1 auto',minHeight:0}}/><div data-tutorial-id="host.mois.connections-source-record-metadata" style={{height:24,flex:'none',display:'flex',alignItems:'center',padding:'0 12px',borderTop:'1px solid #ddd',gap:20}}><span style={{width:393,flex:'none'}}>Record Created:&nbsp;&nbsp;{stampOf(record?.stp_date_create,record?.stp_user_create)}</span><span>Last Modified:&nbsp;&nbsp;{stampOf(record?.stp_date_modify,record?.stp_user_modify)}</span></div></>}
+        </>
       }
     />
+    {sourceLookup && <CihConnectionsUniversalSearch onClose={()=>setSourceLookup(null)} stillOwned={()=>connectionsLookupStillOwned(sourceLookup,patient.chart,cihRows(patient.chart,'connection',exported))} onPick={picked=>{const current=cihRows(patient.chart,'connection',exported);if(!connectionsLookupStillOwned(sourceLookup,patient.chart,current))return;writeCihRows(patient.chart,'connection',current.map(row=>row.id_connection===sourceLookup.id?{...row,str_provider:picked.name,cih_lookup_selected:'Y'}:row),exported)}} />}
+    {lookup && <CihDemographicLookup band={isScp2017(patient.chart)&&lookup==='connection'?'Providers':undefined} directory={(lookup==='connection'?cheat265ResidualConnectionDirectory(patient.chart,record?.str_connection_type??'',record?.str_provider_source??''):undefined)??(isMhsu266(patient.chart)&&lookup==='connection'?mhsu266Directory(patient.chart).map(code=>({code,description:'Expressly supplied fictional2017 training role; vendor identity unprovided'})):isHarbourConnection(patient.chart)&&lookup==='connection'?[{code:HARBOUR_CONNECTION_LITERAL,description:'Original IN PROCESS Harbour table literal; copied HFC/PRG description is a retained source conflict, numeric identity unprovided'}]:isMaternity257(patient.chart)&&lookup==='connection'?maternity257Directory(patient.chart).map(r=>({code:r.name,description:r.kind+' — source literal caption; numeric provider identity unprovided'})):isProgramme251(patient.chart)&&lookup==='connection'?programme251Directory(patient.chart).map(code=>({code,description:'Supplied source organisation/role; numeric vendor identity unprovided'})):isAai2014Complement(patient.chart)&&lookup==='connection'&&(record?.str_connection_type==='FNRESERVE'||record?.str_connection_type==='ABORG')?AAI2014_ORGANIZATIONS[record.str_connection_type]:isScp2017(patient.chart)&&lookup==='connection'?scp2017Directory(record?.str_connection_type??''):isCprpSource(patient.chart)&&lookup==='connection'?[{code:CPRP_PROVIDER,description:'Original2017 CPRP internal scheduling role; vendor ID unprovided'}]:isKidneySource(patient.chart)&&lookup==='connection'?KIDNEY_PROVIDERS.map(code=>({code,description:'Source2017 renal role; vendor numeric ID unprovided'})):isPhaseIICompositions(patient.chart)&&lookup==='connection'&&record?.str_connection_type==='FNRESERVE'?[{code:PHASEII_LEGACY_RESERVE,description:'Original2016 supplied public reserve name; historical provider identity unprovided'}]:isPhaseIICompositions(patient.chart)&&lookup==='connection'&&record?.str_connection_type==='ABORG'?[{code:PHASEII_LEGACY_HEALTH_CENTRE,description:'Original2016 supplied public health-centre name; historical provider identity unprovided'}]:isPerinatalNpConnection(patient.chart)&&lookup==='connection'&&record?.str_connection_type==='Nurse Practitioner'?[{code:PERINATAL_NP_NAME,description:'Supplied fictional NP; production provider identity remains blank'}]:(isCiiOoj(patient.chart)||!!root40CcmKind(patient.chart))&&lookup==='connection'&&record?.str_connection_type==='OOJ'?[{code:'Public Health',description:'Archived CCM generic OOJ Connection; vendor identity unprovided'}]:isPostCovidSource(patient.chart)&&lookup==='connection'&&!(isCihIndigenousIdentity(patient.chart)&&(record?.str_connection_type==='FNRESERVE'||record?.str_connection_type==='ABORG'))?postCovidDirectory(patient.chart).map(r=>({code:r.name,description:r.name})):isPhaseIICompositions(patient.chart)&&lookup==='connection'&&record?.str_connection_type==='IPT'?[{code:'IPT 1 MHAC 1 PRG',description:'Original2016 script generic team caption; canonical numeric provider identity unprovided'}]:isOatSource(patient.chart)&&lookup==='connection'?OAT_DIRECTORY.map(r=>({code:r.name,description:r.name})):isMhkSource(patient.chart)&&lookup==='connection'? [{code:'DOCTOR, TEST',description:'Provided fictional internal provider — source PRIMARY connection'}]:cihProgrammeProfile(patient.chart)?cihProgrammeDirectory(patient.chart).map(r=>({code:r.name,description:r.name})):isCihCcmSource(patient.chart)&&lookup==='connection'&&(record?.str_connection_type==='FNRESERVE'||record?.str_connection_type==='ABORG')?CIH_CCM_ORGANIZATIONS[record.str_connection_type]:isCihCoreDataset(patient.chart)&&lookup==='connection'&&record?.str_connection_type==='FNRESERVE'?CIH_CORE_RESERVE_DIRECTORY:isCihMrrSource(patient.chart)&&lookup==='connection'&&CIH_MRR_ORGANIZATIONS[record?.str_connection_type??'']?CIH_MRR_ORGANIZATIONS[record?.str_connection_type??'']:isCihIndigenousIdentity(patient.chart)&&lookup==='connection'&&(record?.str_connection_type==='FNRESERVE'||record?.str_connection_type==='ABORG')?CIH_INDIGENOUS_ORGANIZATIONS[record.str_connection_type]:undefined)} kind={lookup} onClose={() => setLookup(null)} onSelect={v => edit(lookup === 'connection' ? { str_provider: v, cih_lookup_selected: 'Y',...(isMaternity257(patient.chart)?{cih_maternity_source:'Y'}:{}),...(isProgramme251Hfc(patient.chart)?{cih_source_hfc:'212273901'}:{}),...(isAai2014Complement(patient.chart)?{cih_aai2014_source:'18284617'}:{}),...(isScp2017(patient.chart)?{cih_scp_source:'24806890'}:{}),...(isMhkSource(patient.chart)?{cih_source_mhk:'Y'}:{}) } : { str_stop_code_term: v })} />}
+    </>
   )
 }
 
@@ -530,21 +716,38 @@ function ConnectionsPage() {
 const stampOf = (at?: string, by?: string) => [at ? date(at) + (at.split(' ')[1] ? ` ${at.split(' ')[1].slice(0, 5)}` : '') : '', by ?? ''].filter(Boolean).join('   ')
 
 function ServicesPage() {
+  consistent269.use();const [consistentAttachment,setConsistentAttachment]=useState<string|null>(null)
   const [sub, setSub] = useState('Detail')
-  const records = useChartRecords('chart_service')
-  const [cur, setCur] = useState(0)
-  const record = records[cur]
+  srh253.use();const srhArea=useEncounterSession(),[srhPaper,setSrhPaper]=useState<string|null>(null)
+  const patient = usePatient()
+  useScreenReport(srh253Outcomes(patient.chart))
+  const exported = useChartRecords('chart_service')
+  const records = useCihRows(patient.chart, 'chart_service', exported)
+  const cursors = useContext(CursorContext)
+  const cur = cursors.current.service ?? 0
+  const setCur = (i: number) => cursors.set('service', i)
+  const [hideStopped, setHideStopped] = useState(false)
+  const [lookup, setLookup] = useState<'episode' | 'stop' | null>(null)
+  const [history, setHistory] = useState(false)
+  const visible = hideStopped ? records.filter(r => !r.dtm_end) : records
+  const record = visible[Math.min(cur, Math.max(0, visible.length - 1))]
+  const edit = (patch: MoisRecord) => { if (record) writeCihRows(patient.chart, 'chart_service', records.map(r => r === record ? { ...r, ...patch } : r), exported) }
+  useScreenReport({...cihHimOutcomes(patient.chart),...nhvcSopOutcomes(patient.chart)})
+  useScreenReport({ cihServiceSelectedStopped: !!record && cihStoppedService(record), cihServiceSourceValid: record?.cih_source === 'NH.Service List', cihServiceEpisodeCorrected: record?.cih_corrected === 'Y', cihServicesSaved: cihGroupSaved(patient.chart, 'chart_service') && cihGroupSaved(patient.chart, 'service_event') })
   return (
+    <>
     <ListShell
-      band="Services" current={cur} onCurrentChange={setCur}
-      rows={records.map(r => ({ episode: r.str_service_code_term ?? '', mrp: r.str_service_mrp ?? '', start: date(r.dtm_start), stop: date(r.dtm_end), demo: r.str_include_demo === 'Y' ? 'Y' : '', clip: '-' }))}
+      band="Services" slug="service" current={cur} onCurrentChange={setCur}
+      onNew={() => { writeCihRows(patient.chart, 'chart_service', [{ id_chart_service: `cih-service-${records.length + 1}`, str_include_demo: 'Y' }, ...records], exported); setCur(0) }}
+      onDelete={() => { const linked = cihRows(patient.chart, 'service_event').some(e => e.id_chart_service === record?.id_chart_service); if (!linked) { writeCihRows(patient.chart, 'chart_service', records.filter(r => r !== record), exported); setCur(0) } }}
+      rows={visible.map(r => ({ episode: r.str_service_code_term ?? '', mrp: r.str_service_mrp ?? '', start: date(r.dtm_start), stop: date(r.dtm_end), demo: r.str_include_demo === 'Y' ? 'Y' : '', clip:consistent269Enabled(patient.chart)?String(consistent269AttachmentCount('service:'+r.id_chart_service)||'-'):isSrh253(patient.chart)?String(srhArea.session.attachments['service:'+r.id_chart_service]??0):'-' }))}
       filters={
         <>
           <FlexFilter />
           <Gap w={20} />
           <PBInput w={212} />
           <Gap w={21 + 73 + 73} />
-          <PBCheckbox label="Hide Stopped Services" />
+          <PBCheckbox label="Hide Stopped Services" checked={hideStopped} onChange={setHideStopped} />
         </>
       }
       columns={[
@@ -555,7 +758,7 @@ function ServicesPage() {
         { key: 'start', header: 'Start', width: 73, align: 'center' },
         { key: 'stop', header: 'Stop', width: 73, align: 'center' },
         { key: 'demo', header: <>Show On<br />Demo.</>, width: 56, align: 'center', render: (r) => shownTick(r.demo === 'Y') },
-        { key: 'clip', header: '\u{1F4CE}', width: 20, align: 'center' },
+        { key: 'clip', header: '\u{1F4CE}', width: 20, align: 'center',render:(r,i)=>consistent269Enabled(patient.chart)?<PBButton bare command={i===cur?'consistent269-service-attachment':'consistent269-service-attachment-'+i} onClick={()=>{setCur(i);setConsistentAttachment('service:'+visible[i]?.id_chart_service)}}>{r.clip}</PBButton>:isSrh253(patient.chart)?<PBButton bare command={i===cur?'cih-srh253-episode-paperclip':'cih-srh253-episode-paperclip-'+i} onClick={()=>{setCur(i);setSrhPaper(visible[i]?.id_chart_service??null)}}>{r.clip}</PBButton>:r.clip },
       ]}
       empty="No service episodes on file."
       detailHeight={240}
@@ -571,24 +774,24 @@ function ServicesPage() {
             <>
               <div style={{ display: 'flex', gap: 8, padding: '5px 8px 0 12px', flex: '1 1 auto', minHeight: 0 }}>
                 <div className="pb-form" style={{ gridTemplateColumns: '88px 300px', flex: 'none', padding: 0, alignItems: 'start', alignContent: 'start', rowGap: 1 }}>
-                  <span className="pb-form__label">Service Episode:</span><PBLookup w="100%" value={record?.str_service_code_term ?? ''} readOnly />
-                  <span className="pb-form__label">Service MRP:</span><PBLookup w="100%" value={record?.str_service_mrp ?? ''} readOnly />
-                  <span />
+                  <span className="pb-form__label">Service Episode:</span><PBLookup w="100%" value={record?.str_service_code_term ?? ''} readOnly name="cih-service-episode" onDots={() => setLookup('episode')} />
+                  <span className="pb-form__label">Service MRP:</span><PBLookup w="100%" value={record?.str_service_mrp ?? ''} readOnly={!isNhvcSopSource(patient.chart)} fieldId={isNhvcSopSource(patient.chart)?'host.mois.field.nhvc-sop-episode-mrp':undefined} onChange={value=>{if(isNhvcSopSource(patient.chart))edit({str_service_mrp:value})}} />
+                  {(isNhvcSopSource(patient.chart)||isSrh253(patient.chart))?<><span className="pb-form__label">Start Date:</span><PBInput w={100} value={date(record?.dtm_start)} data-tutorial-id={isSrh253(patient.chart)?'host.mois.field.cih-srh253-episode-start':'host.mois.field.nhvc-sop-episode-start'} onChange={e=>edit({dtm_start:e.target.value})}/></>:<span />}
                   <button className="pb-link" style={{ justifySelf: 'start' }}>View Members</button>
                   {/* maintained by the episode, never typed — the capture
                       paints this label and its field grey */}
                   <span className="pb-form__label pb-form__label--dim">As a Member Of:</span>
-                  <PBLookup w="100%" disabled />
+                  <PBLookup w="100%" disabled value={isPreference322(patient.chart)?record?.cih_as_member_of??'':''} />
                   {/* the only label on the block MOIS leaves without a colon */}
                   <span className="pb-form__label">General Note</span>
-                  <PBTextArea rows={3} w="100%" style={{ height: 52 }} />
+                  <PBTextArea rows={3} w="100%" style={{ height: 52 }} value={record?.str_note ?? ''} data-tutorial-id="host.mois.field.cih-service-note" onChange={e => edit({ str_note: e.target.value })} />
                 </div>
                 <div className="pb-form" style={{ gridTemplateColumns: '76px 1fr', flex: '1 1 auto', minWidth: 0, padding: 0, alignItems: 'start', alignContent: 'start', rowGap: 1 }}>
-                  <span className="pb-form__label">Stop Date:</span><PBInput w={73} align="center" value={date(record?.dtm_end)} readOnly />
-                  <span className="pb-form__label">Stop Reason:</span><PBLookup w="100%" value={record?.str_stop_code_term ?? ''} readOnly />
-                  <span className="pb-form__label">Stop Note:</span><PBTextArea rows={2} w="100%" style={{ height: 40 }} />
+                  <span className="pb-form__label">Stop Date:</span><PBInput w={73} align="center" value={date(record?.dtm_end)} data-tutorial-id="host.mois.field.cih-service-stop-date" onChange={e => edit({ dtm_end: e.target.value })} />
+                  <span className="pb-form__label">Stop Reason:</span><PBLookup w="100%" value={record?.str_stop_code_term ?? ''} name="cih-service-stop-reason" fieldId="host.mois.field.cih-service-stop-reason" onChange={v => edit({ str_stop_code_term: v })} onDots={() => setLookup('stop')} />
+                  <span className="pb-form__label">Stop Note:</span><PBTextArea rows={2} w="100%" style={{ height: 40 }} value={record?.str_stop_note ?? ''} data-tutorial-id="host.mois.field.cih-service-stop-note" onChange={e => edit({ str_stop_note: e.target.value })} />
                   <span />
-                  <button className="pb-link" style={{ justifySelf: 'end', marginTop: 38 }}>Show History</button>
+                  <PBButton bare className="pb-link" command="cih-service-history" style={{ justifySelf: 'end', marginTop: 38 }} onClick={() => setHistory(true)}>Show History</PBButton>
                 </div>
               </div>
               <div style={{ display: 'flex', padding: '2px 8px 4px 12px', flex: 'none' }}>
@@ -603,6 +806,11 @@ function ServicesPage() {
         </PBTabs>
       }
     />
+    {lookup && <CihDemographicLookup directory={isSrh253(patient.chart)&&lookup==='episode'?[{code:'',description:SRH253_EPISODE}]:isNhvcSopSource(patient.chart)?lookup==='episode'?[NHVC_MHSU_EPISODE]:[{code:'',description:'SERVICE NO LONGER REQUIRED'}]:isPostCovidSource(patient.chart)&&lookup==='stop'?[{code:'',description:'LOST TO FOLLOW UP'},{code:'',description:'COMPLETED TREATMENT'}]:undefined} kind={lookup} onClose={() => setLookup(null)} onSelect={v => edit(lookup === 'episode' ? { str_service_code_term: v, cih_source: 'NH.Service List', cih_corrected: 'Y',...(isSrh253(patient.chart)?{cih_source:'SOURCE LITERAL — CANONICAL EPISODE CODE UNPROVIDED',cih_source_page:'103449056',cih_srh_source:'103449056',cih_episode_code:''}:{}),...(isNhvcSopSource(patient.chart)?{cih_source_page:nhvcSopCase(patient.chart)!.pageId,cih_episode_code:v===NHVC_MHSU_EPISODE.description?'MHSU01':''}:{}) } : { str_stop_code_term: v })} />}
+    {consistentAttachment&&consistent269Enabled(patient.chart)&&<AddAttachmentDialog target={consistentAttachment} fileLocation='OneDrive' onOk={()=>setConsistentAttachment(null)} onClose={()=>setConsistentAttachment(null)}/>}
+    {srhPaper&&isSrh253(patient.chart)&&<CihSrh253Papers episode={srhPaper} encounter={censusInitialEncounterSession(patient.chart)?.saved.find(row=>row.reason==='SRH')?.id??''} onClose={()=>setSrhPaper(null)}/>}
+    {history && record && <CihServiceHistory episode={record} onClose={() => setHistory(false)} />}
+    </>
   )
 }
 
@@ -634,7 +842,7 @@ function AssociatedPartiesPage() {
   const set = (patch: Partial<AssociatedPartyEntry>) => list.change(patch)
   const [relLookup, setRelLookup] = useState(false)
   const input = (key: keyof AssociatedPartyEntry, w: number | string, label: string) =>
-    <PBInput aria-label={`Associated party ${label}`} w={w} disabled={off} value={String(row[key] ?? '')} onChange={(e) => set({ [key]: e.target.value })}
+    <PBInput data-tutorial-id={`host.mois.field.associated-party-${key}`} aria-label={`Associated party ${label}`} w={w} disabled={off} value={String(row[key] ?? '')} onChange={(e) => set({ [key]: e.target.value })}
       style={!off && (key === 'home' || key === 'work' || key === 'cell') && prefersPhone(row.preferredPhone, key) ? { background: PREFERRED_FILL } : undefined} />
   const phoneCell = (r: ListRow, phone: 'home' | 'work') => (
     <span style={prefersPhone(list.rows[Number(r._i)]?.preferredPhone, phone)
@@ -658,7 +866,7 @@ function AssociatedPartiesPage() {
         { key: 'home', header: 'Home', width: 87, render: (r) => phoneCell(r, 'home') },
         { key: 'work', header: 'Work', width: 87, render: (r) => phoneCell(r, 'work') },
         { key: 'ext', header: 'Ext.', width: 40, align: 'center' },
-        { key: 'demo', header: <>Show On<br />Demo.</>, width: 66, align: 'center', render: (r) => tick(r.demo === 'Y', (v) => list.setRows(list.rows.map((x, i) => (String(i) === r._i ? { ...x, demo: v } : x)))) },
+        { key: 'demo', header: <>Show On<br />Demo.</>, width: 66, align: 'center', render: (r) => <PBCheckbox tutorialId={`host.mois.field.associated-party-demo-${r._i}`} checked={r.demo === 'Y'} onChange={(v) => list.setRows(list.rows.map((x, i) => (String(i) === r._i ? { ...x, demo: v } : x)))} /> },
         { key: 'careplan', header: <>Show on<br />Care Plan</>, width: 67, align: 'center', render: (r) => tick(r.careplan === 'Y', (v) => list.setRows(list.rows.map((x, i) => (String(i) === r._i ? { ...x, carePlan: v } : x)))) },
         { key: 'clip', header: '\u{1F4CE}', width: 18, align: 'center' },
       ]}
@@ -676,9 +884,9 @@ function AssociatedPartiesPage() {
                   <PBSelect aria-label="Associated party type" disabled={off} options={[...new Set([...PARTY_TYPES, row.type ?? ''])]} w={162} value={row.type ?? ''} onChange={(e) => set({ type: e.target.value })} />
                 </span>
                 <span className="pb-form__label">Relationship:</span>
-                <PBLookup w={181} name="associated-party-relationship" disabled={off} value={row.relationship ?? ''} onChange={(v) => set({ relationship: v })} onDots={() => setRelLookup(true)} />
+                <PBLookup w={181} name="associated-party-relationship" fieldId="host.mois.field.associated-party-relationship" disabled={off} value={row.relationship ?? ''} onChange={(v) => set({ relationship: v })} onDots={() => setRelLookup(true)} />
                 <span className="pb-form__label">General Notes:</span>
-                <PBTextArea rows={6} w="100%" disabled={off} value={row.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} style={{ fontFamily: 'var(--pb-font-mono)' }} />
+                <PBTextArea data-tutorial-id="host.mois.field.associated-party-notes" rows={6} w="100%" disabled={off} value={row.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} style={{ fontFamily: 'var(--pb-font-mono)' }} />
               </div>
               <div className="pb-form" style={{ gridTemplateColumns: '77px 1fr', flex: '1 1 auto', minWidth: 0, maxWidth: 359, padding: 0, alignContent: 'start', rowGap: 2 }}>
                 <span className="pb-form__label">Address:</span>{input('address', '100%', 'address')}
@@ -729,6 +937,7 @@ function AssociatedPartiesPage() {
    company). */
 function WcbClaimsPage() {
   const list = useListTab('wcbClaims')
+  const wcbPatient=usePatient()
   const row: WcbClaimEntry = list.rows[list.cur] ?? {}
   const off = !list.rows.length
   /* Structural entry/default checks; no employer, claim number or entered
@@ -793,6 +1002,7 @@ function WcbClaimsPage() {
               <span className="pb-form__label">Province:</span>
               <div className="pb-row">{input('province', 114, 'province')}<span className="pb-row__spacer" /><span>Country:</span>{input('country', 84, 'country')}</div>
               <span className="pb-form__label">Phone:</span>{input('phone', 87, 'phone', 'center')}
+              {isHarbourWcb(wcbPatient.chart)&&<><span className="pb-form__label">Doctor:</span><PBSelect w="100%" options={['',...CLINIC_PROVIDER_NAMES]} value={row.sourceAssignedPhysician??''} disabled={off} onChange={event=>set({sourceAssignedPhysician:event.target.value})} data-tutorial-id="host.mois.field.wcb-claim-assigned-physician"/></>}
             </div>
             <div className="pb-form" style={{ gridTemplateColumns: '41px 1fr', flex: '1 1 auto', minWidth: 0, padding: 0, alignItems: 'start' }}>
               <span className="pb-form__label">Note:</span>
@@ -1211,6 +1421,8 @@ const FIELD_COL_R = 284
 
 function DemographicsPage({ onLookup }: { onLookup?: () => void }) {
   const patient = usePatient()
+  const invoiceState=useInvoices().state
+  const sourceInvoiceBalance=historicalInvoiceExtraBalance(invoiceState,patient.chart)
   const [genderOpen, setGenderOpen] = useState(false)
   const [dialog, setDialog] = useState<'photo' | 'msp' | 'wizard' | 'archive' | 'status' | 'pharmacy' | null>(null)
   const [cityOpen, setCityOpen] = useState(false)
@@ -1223,6 +1435,7 @@ function DemographicsPage({ onLookup }: { onLookup?: () => void }) {
      empty fields there, and a fallback would print one patient's pharmacy or
      audit line on another's record. */
   const pharmacy = patient.pharmacy ?? {}
+  const sourceEmptyPharmacy = (isCihCoreDataset(patient.chart)||isCihMrrSource(patient.chart))&&!pharmacy.name
   const items = selectedItemsOf(patient)
   const red = nameInRed(patient.status) ? { color: '#d00000' } : undefined
   const designated = !!(patient.genderDesignations?.preferred || patient.genderDesignations?.genotypic)
@@ -1235,33 +1448,33 @@ function DemographicsPage({ onLookup }: { onLookup?: () => void }) {
               <span className="pb-form__label">Chart No.:</span>
               <Row>
                 {/* art. 301172 / 301149: the "…" (or F4) opens the list of patient charts */}
-                <PBLookup w={110} name="demographic-chart" value={patient.chart} readOnly onDots={onLookup} />
+                <PBLookup w={110} name="demographic-chart" fieldId={mergePracticeSource.get().enabled?"host.mois.field.demographic-chart":undefined} value={patient.chart} readOnly onDots={onLookup} />
                 <span className="pb-row__spacer" />
                 <CmdButton command="patient-photo" style={{ width: 92 }} onClick={() => setDialog('photo')}>Patient Photo</CmdButton>
               </Row>
 
               <span className="pb-form__label">Name (F/M/L):</span>
               <Row>
-                <PBInput aria-label="Demographics first" w={92} style={red} value={patient.first} data-mois-audit-id="MATRIX-R0009-first-name" onChange={e => change({ first: e.target.value })} />
+                <PBInput aria-label="Demographics first" data-tutorial-id="host.mois.field.cih-first" w={92} style={red} value={patient.first} data-mois-audit-id="MATRIX-R0009-first-name" onChange={e => change({ first: e.target.value })} />
                 <PBInput aria-label="Demographics middle" w={86} style={red} value={patient.middle} data-mois-audit-id="MATRIX-R0010-middle-name" onChange={e => change({ middle: e.target.value })} />
-                <PBInput aria-label="Demographics last" w={95} style={red} value={patient.last} data-mois-audit-id="MATRIX-R0011-last-name" onChange={e => change({ last: e.target.value })} />
+                <PBInput aria-label="Demographics last" data-tutorial-id="host.mois.field.cih-last" w={95} style={red} value={patient.last} data-mois-audit-id="MATRIX-R0011-last-name" onChange={e => change({ last: e.target.value })} />
               </Row>
 
               <span className="pb-form__label">Alias (F/L):</span>
               <Row>
-                <PBInput aria-label="Demographics alias" w={92} value={patient.alias ?? ''} onChange={e => change({ alias: e.target.value })} />
+                <PBInput data-tutorial-id="host.mois.field.cih-alias" aria-label="Demographics alias" w={92} value={patient.alias ?? ''} onChange={e => change({ alias: e.target.value })} />
                 <span className="pb-row__spacer" />
-                <PBInput aria-label="Last alias" w={95} value={patient.aliasLast ?? ''} onChange={e => change({ aliasLast: e.target.value })} />
+                <PBInput data-tutorial-id="host.mois.field.cih-alias-last" aria-label="Last alias" w={95} value={patient.aliasLast ?? ''} onChange={e => change({ aliasLast: e.target.value })} />
               </Row>
 
               <span className="pb-form__label">Birth Date:</span>
               <Row>
-                <PBInput aria-label="Demographics dob" w={92} align="center" value={patient.dob} data-mois-audit-id="MATRIX-R0014-birth-date" onChange={e => change({ dob: e.target.value })} />
+                <PBInput aria-label="Demographics dob" data-tutorial-id="host.mois.field.cih-dob" w={92} align="center" value={patient.dob} data-mois-audit-id="MATRIX-R0014-birth-date" onChange={e => change({ dob: e.target.value })} />
                 {patient.age && <span aria-label="Age">({patient.age.replace(' YR OLD', '').replace(' MTH OLD', ' mth')})</span>}
                 <span className="pb-row__spacer" />
                 {/* MOIS paints a label yellow once its value has been changed */}
                 <span className={designated ? 'pb-flag' : undefined}>Gender:</span>
-                <PBSelect options={genders} w={71} value={patient.gender} onChange={e => change({ gender: e.target.value as Patient['gender'] })} />
+                <PBSelect data-tutorial-id="host.mois.field.cih-registration-gender" options={genders} w={71} value={patient.gender} onChange={e => change({ gender: e.target.value as Patient['gender'] })} />
                 {/* opens Advanced Gender Designations, where the preferred and
                     genotypic designations are maintained. It reads "..." until
                     a designation is saved and ".*." after (art. 332748:
@@ -1287,38 +1500,38 @@ function DemographicsPage({ onLookup }: { onLookup?: () => void }) {
               </Row>
 
               <span className="pb-form__label">BC Health No.:</span>
-              <Row><PBInput aria-label="Demographics bchn" w={92} value={patient.bchn ?? ''} onChange={e => change({ bchn: e.target.value })} /></Row>
+              <Row><PBInput aria-label="Demographics bchn" data-tutorial-id="host.mois.field.cih-phn" w={92} value={patient.bchn ?? ''} onChange={e => change({ bchn: e.target.value })} /></Row>
             </div>
           </PBGroup>
 
           <PBGroup title="Contact Information">
             <div className="pb-form pb-demog__form">
               <span className="pb-form__label">Address:</span>
-              <Row><PBInput aria-label="Demographics address" w={281} value={patient.address ?? ''} onChange={e => change({ address: e.target.value })} /></Row>
+              <Row><PBInput aria-label="Demographics address" data-tutorial-id="host.mois.field.cih-address" w={281} value={patient.address ?? ''} onChange={e => change({ address: e.target.value })} /></Row>
               <span className="pb-form__label">Address:</span>
-              <Row><PBInput aria-label="Demographics address2" w={281} value={patient.address2 ?? ''} onChange={e => change({ address2: e.target.value })} /></Row>
+              <Row><PBInput aria-label="Demographics address2" data-tutorial-id="host.mois.field.cih-address2" w={281} value={patient.address2 ?? ''} onChange={e => change({ address2: e.target.value })} /></Row>
 
               <span className="pb-form__label">City:</span>
               <Row>
-                <PBLookup w={123} name="demographic-city" value={patient.city ?? ''} onChange={city => change({ city })} onDots={() => setCityOpen(true)} />
+                <PBLookup fieldId="host.mois.field.cih-city" w={123} name="demographic-city" value={patient.city ?? ''} onChange={city => change({ city })} onDots={() => setCityOpen(true)} />
                 <span className="pb-row__spacer" />
                 <span>Province:</span>
-                <PBInput aria-label="Demographics province" w={94} value={patient.province ?? ''} onChange={e => change({ province: e.target.value })} />
+                <PBInput data-tutorial-id="host.mois.field.cih-province" aria-label="Demographics province" w={94} value={patient.province ?? ''} onChange={e => change({ province: e.target.value })} />
               </Row>
 
               <span className="pb-form__label">Postal Code:</span>
               <Row>
-                <PBInput aria-label="Demographics postal" w={86} value={patient.postal ?? ''} data-mois-audit-id="MATRIX-R0037-postal-code" onChange={e => change({ postal: e.target.value })} />
+                <PBInput aria-label="Demographics postal" data-tutorial-id="host.mois.field.cih-postal" w={86} value={patient.postal ?? ''} data-mois-audit-id="MATRIX-R0037-postal-code" onChange={e => change({ postal: e.target.value })} />
                 <span className="pb-row__spacer" />
                 <span>Country:</span>
-                <PBSelect options={[...new Set([...countries, patient.country ?? ''])]} w={94} value={patient.country ?? ''} onChange={e => change({ country: e.target.value as Patient['country'] })} />
+                <PBSelect data-tutorial-id="host.mois.field.cih-country" options={[...new Set([...countries, patient.country ?? ''])]} w={94} value={patient.country ?? ''} onChange={e => change({ country: e.target.value as Patient['country'] })} />
               </Row>
 
               {/* the preferred phone is the one MOIS underlines */}
               {/* MOIS underlines whichever contact method the chart prefers */}
               <PhoneLabel label="Home:" preferred={patient.preferredPhone} />
               <Row>
-                <PBInput aria-label="Demographics home" w={86} align="center" value={patient.home ?? ''} data-mois-audit-id="MATRIX-R0039-home-phone" onChange={e => change({ home: e.target.value })} />
+                <PBInput aria-label="Demographics home" data-tutorial-id="host.mois.field.cih-home" w={86} align="center" value={patient.home ?? ''} data-mois-audit-id="MATRIX-R0039-home-phone" onChange={e => change({ home: e.target.value })} />
                 <span className="pb-row__spacer" />
                 <PBCheckbox label="Leave Message" checked={patient.homeMessage ?? false} onChange={e => change({ homeMessage: e })} />
               </Row>
@@ -1354,7 +1567,7 @@ function DemographicsPage({ onLookup }: { onLookup?: () => void }) {
               </Row>
 
               <span className="pb-form__label">eMail (Home):</span>
-              <Row><PBInput aria-label="Demographics emailHome" w={281} value={patient.emailHome ?? ''} onChange={e => change({ emailHome: e.target.value })} /></Row>
+              <Row><PBInput data-tutorial-id="host.mois.field.demographic-email-home" aria-label="Demographics emailHome" w={281} value={patient.emailHome ?? ''} onChange={e => change({ emailHome: e.target.value })} /></Row>
               <span className="pb-form__label">eMail (Work):</span>
               <Row><PBInput aria-label="Demographics emailWork" w={281} value={patient.emailWork ?? ''} onChange={e => change({ emailWork: e.target.value })} /></Row>
             </div>
@@ -1373,14 +1586,14 @@ function DemographicsPage({ onLookup }: { onLookup?: () => void }) {
           <PBGroup title="General Information" fill>
             <div className="pb-form pb-demog__form" style={{ paddingBottom: 3 }}>
               <span className="pb-form__label">Short Note:</span>
-              <Row><PBInput aria-label="Demographics note" w={281} value={patient.note ?? ''} onChange={e => change({ note: e.target.value })} /></Row>
+              <Row><PBInput aria-label="Demographics note" data-tutorial-id="host.mois.field.cih-demographic-short-note" w={281} value={patient.note ?? ''} onChange={e => change({ note: e.target.value })} /></Row>
             </div>
             <div className="pb-demog__notes">
               <span className="pb-form__label">General Notes:</span>
               {/* tdt_chart.str_note, the column Patient Detail also shows */}
               <PBTextArea
                 style={{ width: 281, height: '100%', fontFamily: 'var(--pb-font-mono)' }}
-                aria-label="Demographics general notes" value={patient.generalNotes ?? ''}
+                aria-label="Demographics general notes" data-tutorial-id="host.mois.field.cih-demographic-general-notes" value={patient.generalNotes ?? ''}
                 onChange={e => change({ generalNotes: e.target.value })}
               />
             </div>
@@ -1423,7 +1636,7 @@ function DemographicsPage({ onLookup }: { onLookup?: () => void }) {
                 <PBSelect options={[...new Set([...serviceProviders, patient.provider ?? ''])]} w={188} value={patient.provider ?? ''} onChange={e => change({ provider: e.target.value as Patient['provider'] })} />
                 <span className="pb-row__spacer" />
                 {/* a balance MOIS has nothing to print reads as a dash */}
-                <PBInput aria-label="Demographics invoiceBalance" w={85} align="right" value={patient.invoiceBalance ?? '-'} readOnly />
+                <PBInput aria-label="Demographics invoiceBalance" data-tutorial-id={isHistoricalInvoiceExtra(patient.chart)?'host.mois.field.historical-invoice-balance':undefined} w={85} align="right" value={sourceInvoiceBalance===undefined?(patient.invoiceBalance??'-'):sourceInvoiceBalance.toFixed(2)} readOnly />
               </RowR>
 
               <span className="pb-form__label">Chart Loc.:</span>
@@ -1435,7 +1648,7 @@ function DemographicsPage({ onLookup }: { onLookup?: () => void }) {
             <div className="pb-form pb-demog__form pb-demog__form--right">
               <span className="pb-form__label">Insurance by:</span>
               <RowR>
-                <PBSelect options={[...new Set([...insuranceCarriers, patient.insuranceBy ?? ''])]} w={67} value={patient.insuranceBy ?? ''} onChange={e => change({ insuranceBy: e.target.value as Patient['insuranceBy'] })} />
+                <PBSelect data-tutorial-id="host.mois.field.cih-registration-insurance-by" options={[...new Set([...insuranceCarriers, patient.insuranceBy ?? ''])]} w={67} value={patient.insuranceBy ?? ''} onChange={e => change({ insuranceBy: e.target.value as Patient['insuranceBy'] })} />
               </RowR>
 
               <span className="pb-form__label">Insurance No.:</span>
@@ -1454,7 +1667,7 @@ function DemographicsPage({ onLookup }: { onLookup?: () => void }) {
           {/* maintained through Change…, never typed — so the whole block is
               disabled, which is why its labels read grey in the capture */}
           <PBGroup title="Pharmacy Information">
-            <div className="pb-form pb-demog__form pb-demog__form--right">
+            {sourceEmptyPharmacy?<div style={{height:64,padding:8}}><button className="pb-link" onClick={()=>setDialog('pharmacy')}>Add Pharmacy Information...</button></div>:<div className="pb-form pb-demog__form pb-demog__form--right">
               <span className="pb-form__label pb-form__label--dim">Pharmacy:</span>
               <RowR>
                 <PBInput aria-label="Pharmacy name" title={pharmacy.name} w={227} value={pharmacy.name ?? ''} disabled readOnly />
@@ -1471,10 +1684,10 @@ function DemographicsPage({ onLookup }: { onLookup?: () => void }) {
                 <span style={{ paddingLeft: 8 }}>Fax:</span>
                 <PBInput aria-label="Pharmacy fax" w={130} align="center" value={pharmacy.fax ?? ''} disabled readOnly />
               </RowR>
-            </div>
+            </div>}
           </PBGroup>
 
-          <PBGroup title="Selected Items" fill bodyStyle={{ display: 'flex', minHeight: 0 }}>
+          <PBGroup title={<span data-tutorial-id="host.mois.group.demographics-selected-items">Selected Items</span>} fill bodyStyle={{ display: 'flex', minHeight: 0 }}>
             <PBDataWindow
               flush
               head={false}
@@ -1508,7 +1721,7 @@ function DemographicsPage({ onLookup }: { onLookup?: () => void }) {
       {dialog === 'status' && <DemographicStatusDialog onClose={() => setDialog(null)} />}
       {/* Change... opens the captured Connection window; its "…" opens Select Pharmacy */}
       {dialog === 'pharmacy' && <ConnectionDialog onClose={() => setDialog(null)} lookup={close => <DemographicPharmacyDialog onClose={close} />} />}
-      {cityOpen && <DemographicLookupDialog title="City" value={patient.city ?? ''} city
+      {cityOpen && <DemographicLookupDialog title="City" value={patient.city ?? ''} city tutorialPrefix="demographic-city"
         rows={[...geographicTerms, ...(patient.city && !geographicTerms.some(r => r.term === patient.city) ? [{ term: patient.city, category: 'CITY', code: '', system: `PP-${patient.province ?? 'BC'}` }] : [])]}
         onPick={r => { change({ city: r.term, province: r.system.replace('PP-', '') }); setCityOpen(false) }} onClose={() => setCityOpen(false)} />}
       {genderOpen && <AdvancedGenderDialog onClose={() => setGenderOpen(false)} />}
@@ -1550,9 +1763,14 @@ function DemographicStatusDialog({ onClose }: { onClose: () => void }) {
   const patient = usePatient()
   const [status, setStatus] = useState('')
   const [effective, setEffective] = useState(today)
-  const codes = [...new Set(['', ...STATUS_CODES.map((c) => c.code)])]
+  const [note, setNote] = useState('')
+  const scoped=inactivationActive(patient.chart),scenario=inactivationSource.get().scenario
+  const warning=inactivationPolicy(patient.chart,status,effective)
+  useScreenReport(scoped?{dialog:'change-patient-status',inactivationPolicyBlocked:!!status&&!!warning}:{})
+  const codes = [...new Set(['', ...STATUS_CODES.map((c) => c.code),...(scoped?['LU','MOJ']:[])])]
   return <DemographicModal title="Change Patient Status" width={360} onClose={onClose} dialog="change-patient-status">
     <div style={{ padding: 10 }}>
+      {scoped&&scenario&&<div style={{marginBottom:8}}><strong>Supplied fictional administrative facts:</strong> {INACTIVATION_CASES[scenario].facts}</div>}
       <div className="pb-groupbox">
         <PBBand>New Status Information</PBBand>
         <div style={{ padding: '8px 22px 12px' }}>
@@ -1565,16 +1783,19 @@ function DemographicStatusDialog({ onClose }: { onClose: () => void }) {
                   onChange={e => setStatus(e.target.value)} />
               </span>
               <span className="pb-form__label">Effective Date:</span>
-              <PBInput aria-label="Effective Date" w={120} align="center" value={effective} onChange={e => setEffective(e.target.value)} />
+              <PBInput aria-label="Effective Date" w={120} align="center" value={effective} data-tutorial-id="host.mois.field.cih-status-effective" onChange={e => setEffective(e.target.value)} />
+              <span className="pb-form__label">Status Note:</span>
+              <PBTextArea w="100%" rows={2} value={note} data-tutorial-id="host.mois.field.cih-status-note" onChange={e => setNote(e.target.value)} />
             </div>
           </PBGroup>
         </div>
       </div>
     </div>
+    {scoped&&warning&&<div role="status" data-tutorial-id="host.mois.inactivation-policy" style={{padding:8,color:"#a00000"}}>{warning}</div>}
     <DialogButtons>
-      <CmdButton command="status-ok" wide disabled={!status} onClick={() => {
+      <CmdButton command="status-ok" wide disabled={!status||!!warning} onClick={() => {
         updatePatient(patient.chart, { status, registered: effective,
-          statusHistory: [{ code: status, effective, note: '' }, ...(patient.statusHistory ?? [])] }); onClose()
+          statusHistory: [{ code: status, effective, note }, ...(patient.statusHistory ?? [])] }); onClose()
       }}>Ok</CmdButton>
       <CmdButton command="status-cancel" wide onClick={onClose}>Cancel</CmdButton>
     </DialogButtons>

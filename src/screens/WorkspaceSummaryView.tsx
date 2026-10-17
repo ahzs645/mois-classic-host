@@ -1,3 +1,5 @@
+import {summaryRefreshSource,refreshSourceSummary,summaryRefreshSnapshot} from '../data/cih-summary-refresh-source'
+import {useScreenReport} from '../host/screen-state'
 import { useEffect } from 'react'
 import { PBBand, PBCommandRow, PBDataWindow } from '../pb'
 import { workspaceExtras } from '../data/workspaceExtras'
@@ -37,7 +39,10 @@ const PRIORITY = [
 export function WorkspaceSummaryView() {
   const ws = useWorkspaceStore()
   const openWindow = useOpenWindow()
-  const summary = workspaceSummary(ws)
+  const sourceRefresh=summaryRefreshSource.use()
+  const liveSummary = workspaceSummary(ws)
+  const summary = sourceRefresh.enabled ? {...liveSummary,basket:liveSummary.basket.map(row=>({...row,ack:row.item==='Progress Notes'||!row.item?String(sourceRefresh.cached||'-'):'-',review:'-'}))} : liveSummary
+  useScreenReport(summaryRefreshSnapshot())
   useEffect(() => {
     const gone = expiredDefaults(workspaceExtras.get().defaultBlend)
     if (gone.length) openWindow('default-blending-changed', { users: gone })
@@ -47,7 +52,7 @@ export function WorkspaceSummaryView() {
     <>
       <WorkspaceBanner title="Workspace Summary" />
       <PBCommandRow commands={[
-        { label: 'Refresh' },
+        { label: 'Refresh', onClick: refreshSourceSummary },
         { label: 'Change W/S', onClick: () => { openWindow('change-workspace') } },
       ]} />
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', padding: 3, gap: 6 }}>
@@ -102,4 +107,12 @@ export function WorkspaceSummaryView() {
       </div>
     </>
   )
+}
+
+/** The independently cached Summary is distinct from the live Basket list. */
+export function SourceRefreshBasketView(){
+  summaryRefreshSource.use()
+  const state=summaryRefreshSnapshot()
+  useScreenReport(state)
+  return <><WorkspaceBanner title="Basket"/><PBDataWindow gutter={false} current={-1} rows={[{folder:'Progress Notes',count:String(state.summaryRefreshLiveCount??0)}]} rowTutorialId={()=>'host.mois.row.source-refresh-progress-count'} columns={[{key:'folder',header:'Basket Folder',width:240},{key:'count',header:'Records',width:120,align:'right'}]}/></>
 }

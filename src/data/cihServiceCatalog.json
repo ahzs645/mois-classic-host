@@ -1,0 +1,1031 @@
+{
+  "sourcePageId": "70471976",
+  "episodes": [
+    {
+      "code": "MHSU01",
+      "description": "INTAKE/SCREENING/WALK-IN AND/OR BRIEF INTERVENTION"
+    },
+    {
+      "code": "HCC01",
+      "description": "ADULT DAY SERVICES"
+    },
+    {
+      "code": "PH01",
+      "description": "COMMUNICABLE DISEASE CASE MANAGEMENT"
+    },
+    {
+      "code": "PC01",
+      "description": "BEST POSSIBLE MEDICATION HISTORY"
+    },
+    {
+      "code": "MHSU02",
+      "description": "INTEGRATED CHILD AND YOUTH (ICY) SERVICES"
+    },
+    {
+      "code": "HCC03",
+      "description": "CASE MANAGEMENT (LONG TERM CARE SERVICES)"
+    },
+    {
+      "code": "PH02",
+      "description": "HARM REDUCTION AND PREVENTION"
+    },
+    {
+      "code": "PC02",
+      "description": "MEDICATION RECONCILIATION"
+    },
+    {
+      "code": "MHSU06",
+      "description": "COMMUNITY LIAISON SERVICES (MENTAL HEALTH AND SUBSTANCE USE)"
+    },
+    {
+      "code": "HCC04",
+      "description": "EMERGENT CARE SERVICES"
+    },
+    {
+      "code": "PH03",
+      "description": "DENTAL HEALTH INTERVENTION"
+    },
+    {
+      "code": "PC03",
+      "description": "CHRONIC DISEASE AND CONDITION MANAGEMENT"
+    },
+    {
+      "code": "MHSU07",
+      "description": "CASE MANAGEMENT (MENTAL HEALTH AND SUBSTANCE USE)"
+    },
+    {
+      "code": "HCC05",
+      "description": "COMMUNITY REHABILITATION (OCCUPATIONAL THERAPY)"
+    },
+    {
+      "code": "PH04",
+      "description": "MATERNAL, CHILD, INFANT, YOUTH AND FAMILY HEALTH PRIMARY CARE INTERPROFESSIONAL TEAMS"
+    },
+    {
+      "code": "PC04",
+      "description": "STEPS(SHORT TERM ENABLEMENT & PLANNING SUITES)"
+    },
+    {
+      "code": "MHSU08",
+      "description": "ASSERTIVE COMMUNITY TREATMENT"
+    },
+    {
+      "code": "HCC07",
+      "description": "HOME CARE NURSING"
+    },
+    {
+      "code": "PH05",
+      "description": "HEALTHY LIVING, WELLNESS AND CHRONIC DISEASE PREVENTION INTERVENTION"
+    },
+    {
+      "code": "PC06",
+      "description": "PRENATAL CARE"
+    },
+    {
+      "code": "MHSU09",
+      "description": "ADULT SHORT TERM ASSESSMENT AND TREATMENT"
+    },
+    {
+      "code": "HCC08",
+      "description": "HOME SUPPORT LONG TERM"
+    },
+    {
+      "code": "PH06",
+      "description": "ENVIRONMENTAL HEALTH"
+    },
+    {
+      "code": "PC07",
+      "description": "POST-NATAL CARE"
+    },
+    {
+      "code": "MHSU10",
+      "description": "INTENSIVE CASE MANAGEMENT - COMMUNITY OUTREACH"
+    },
+    {
+      "code": "HCC10",
+      "description": "ASSISTED LIVING SPOUSE"
+    },
+    {
+      "code": "PH07",
+      "description": "COMMUNICABLE DISEASE CONTROL"
+    },
+    {
+      "code": "PC08",
+      "description": "TRANSITION OUTPATIENT PLANNING SERVICE (TOPS)"
+    },
+    {
+      "code": "MHSU11",
+      "description": "EARLY PSYCHOSIS INTERVENTION"
+    },
+    {
+      "code": "HCC11",
+      "description": "HOME SUPPORT SHORT TERM"
+    },
+    {
+      "code": "PH08",
+      "description": "DENTAL HEALTH PERINATAL"
+    },
+    {
+      "code": "PC09",
+      "description": "COLON SCREENING PROGRAM"
+    },
+    {
+      "code": "MHSU13",
+      "description": "EATING DISORDERS"
+    },
+    {
+      "code": "HCC15",
+      "description": "CLINICAL SOCIAL WORK"
+    },
+    {
+      "code": "PH09",
+      "description": "DENTAL EARLY CHILDHOOD CARIES PREVENTION"
+    },
+    {
+      "code": "PC10",
+      "description": "SIREN"
+    },
+    {
+      "code": "MHSU21",
+      "description": "DUAL DIAGNOSIS DEVELOPMENT DISABILITY AND MENTAL ILLNESS"
+    },
+    {
+      "code": "HCC20",
+      "description": "PALLIATIVE AND END OF LIFE CARE"
+    },
+    {
+      "code": "PH10",
+      "description": "DENTAL HEALTH KINDERGARTEN"
+    },
+    {
+      "code": "PC13",
+      "description": "NOTHERN GENDER CLINIC"
+    },
+    {
+      "code": "MHSU22",
+      "description": "SPECIALIZED PSYCHO-GERIATRIC ASSESSMENT AND TREATMENT"
+    },
+    {
+      "code": "HCC21",
+      "description": "CHOICES IN SUPPORTS FOR INDEPENDENT LIVING (CSIL)"
+    },
+    {
+      "code": "PH11",
+      "description": "DENTAL HEALTH SCHOOL"
+    },
+    {
+      "code": "PC14",
+      "description": "PALLIATIVE PRIMARY CARE"
+    },
+    {
+      "code": "MHSU23",
+      "description": "EMPLOYMENT SUPPORT SERVICES"
+    },
+    {
+      "code": "HCC22",
+      "description": "HEALTH SERVICES FOR COMMUNITY LIVING (HSCL)"
+    },
+    {
+      "code": "PH12",
+      "description": "SEXUAL AND REPRODUCTIVE HEALTH"
+    },
+    {
+      "code": "MHSU27",
+      "description": "LEISURE SUPPORT"
+    },
+    {
+      "code": "HCC23",
+      "description": "HOME OXYGEN"
+    },
+    {
+      "code": "PH13",
+      "description": "COVID CASE AND CONTACT MANAGEMENT"
+    },
+    {
+      "code": "MHSU35",
+      "description": "COMMUNITY CRISIS RESPONSE"
+    },
+    {
+      "code": "HCC49",
+      "description": "CONVALESCENT CARE (RESIDENTIAL CARE)"
+    },
+    {
+      "code": "PH16",
+      "description": "POST-COVID CARE MANAGEMENT"
+    },
+    {
+      "code": "MHSU37",
+      "description": "OPIOID SUBSTITUTION TREATMENT"
+    },
+    {
+      "code": "HCC50",
+      "description": "LONG TERM CARE FACILITIES (RESIDENTIAL CARE)"
+    },
+    {
+      "code": "MHSU39",
+      "description": "SUBSTANCE USE COMMUNITY-BASED OUTPATIENT SERVICES - ADULT"
+    },
+    {
+      "code": "HCC51",
+      "description": "LONG TERM CARE FACILITIES RESPITE CARE"
+    },
+    {
+      "code": "MHSU40",
+      "description": "SUBSTANCE USE COMMUNITY-BASED OUTPATIENT SERVICES - YOUTH"
+    },
+    {
+      "code": "MHSU43",
+      "description": "SUBSTANCE USE OUTREACH PROGRAM YOUTH"
+    },
+    {
+      "code": "MHSU51",
+      "description": "YOUTH SUBSTANCE USE RESIDENTIAL TREATMENT"
+    },
+    {
+      "code": "HCC52",
+      "description": "PSYCHOGERIATRIC CONSULTATION (GERIATRIC OUTREACH)"
+    },
+    {
+      "code": "MHSU54",
+      "description": "DAY TREATMENT"
+    },
+    {
+      "code": "HCC53",
+      "description": "CONSULTATION"
+    },
+    {
+      "code": "MHSU57",
+      "description": "COMMUNITY RESIDENTIAL CARE FACILITIES AND FAMILY CARE HOMES"
+    },
+    {
+      "code": "HCC54",
+      "description": "DYSPHAGIA CONSULTING"
+    },
+    {
+      "code": "MHSU58",
+      "description": "SUPPORTED HOUSING"
+    },
+    {
+      "code": "HCC55",
+      "description": "CLINICAL NUTRITION"
+    },
+    {
+      "code": "MHSU59",
+      "description": "ACUTE ADMISSION FOR PSYCHIATRIC CONSULTATION"
+    },
+    {
+      "code": "HCC56",
+      "description": "ADDED CARE FUNDING CLBC"
+    },
+    {
+      "code": "MHSU66",
+      "description": "TERTIARY REHABILITATIVE - ADULT"
+    },
+    {
+      "code": "HCC57",
+      "description": "WOUND OSTOMY AND CONTINENCE SPECIALTY"
+    },
+    {
+      "code": "MHSU68",
+      "description": "TERTIARY SPECIALIZED RESIDENTIAL CARE - ADULT"
+    },
+    {
+      "code": "HCC58",
+      "description": "MEALS ON WHEELS"
+    },
+    {
+      "code": "MHSU69",
+      "description": "TERTIARY SPECIALIZED RESIDENTIAL CARE - PSYCHO GERIATRIC"
+    },
+    {
+      "code": "HCC59",
+      "description": "LIFELINE"
+    },
+    {
+      "code": "MHSU71",
+      "description": "SIREN"
+    },
+    {
+      "code": "HCC60",
+      "description": "COMMUNITY NURSING (SPECIALIZED)"
+    },
+    {
+      "code": "MHSU72",
+      "description": "PROVINCIAL OPIOID TREATMENT ACCESS LINE"
+    },
+    {
+      "code": "HCC61",
+      "description": "COMMUNITY REHABILITATION (PHYSIOTHERAPY)"
+    },
+    {
+      "code": "MHSU73",
+      "description": "PERINATAL SUBSTANCE USE"
+    },
+    {
+      "code": "HCC62",
+      "description": "HOME SUPPORT RAPID RESPONSE"
+    },
+    {
+      "code": "MHSU83",
+      "description": "GROUP TREATMENT SERVICES (MENTAL HEALTH AND SUBSTANCE USE)"
+    },
+    {
+      "code": "HCC63",
+      "description": "PALLIATIVE CARE CONSULTATION"
+    },
+    {
+      "code": "MHSU84",
+      "description": "TERTIARY RESOURCE UTILIZATION"
+    },
+    {
+      "code": "HCC64",
+      "description": "HCC CONSULTATION"
+    },
+    {
+      "code": "MHSU85",
+      "description": "YOUTH REGIONAL PROGRAM"
+    },
+    {
+      "code": "HCC65",
+      "description": "DIABETES EDUCATION"
+    },
+    {
+      "code": "MHSU90",
+      "description": "COMMUNITY PSYCHIATRIC CONSULTATION"
+    },
+    {
+      "code": "HCC66",
+      "description": "COMMUNITY REHABILITATION"
+    },
+    {
+      "code": "MHSU91",
+      "description": "SUBSTANCE USE VIRTUAL CLINIC"
+    },
+    {
+      "code": "HCC92",
+      "description": "RESPIRATORY THERAPY"
+    },
+    {
+      "code": "MHSU92",
+      "description": "NEEDLE EXCHANGE PROGRAM"
+    },
+    {
+      "code": "MHSU93",
+      "description": "OVERDOSE PREVENTION"
+    },
+    {
+      "code": "MHSU94",
+      "description": "COMPLEX CARE HOUSING"
+    }
+  ],
+  "events": [
+    {
+      "code": "ACT01",
+      "description": "FULL ASSESSMENT"
+    },
+    {
+      "code": "ACT02",
+      "description": "CARE PLANNING"
+    },
+    {
+      "code": "ACT03",
+      "description": "FINANCIAL ASSESSMENT"
+    },
+    {
+      "code": "ACT04",
+      "description": "CLIENT EDUCATION"
+    },
+    {
+      "code": "ACT05",
+      "description": "INITIATION OF SERVICES"
+    },
+    {
+      "code": "ACT06",
+      "description": "CLIENT ADVOCACY"
+    },
+    {
+      "code": "ACT07",
+      "description": "RAI (HC) ASSESSMENT"
+    },
+    {
+      "code": "ACT08",
+      "description": "RATE SETTING"
+    },
+    {
+      "code": "ACT09",
+      "description": "HOUSING"
+    },
+    {
+      "code": "ACT10",
+      "description": "PERSONAL CARE"
+    },
+    {
+      "code": "ACT11",
+      "description": "ADL ASSISTANCE"
+    },
+    {
+      "code": "ACT12",
+      "description": "RECREATION"
+    },
+    {
+      "code": "ACT13",
+      "description": "MEDICATION ASSISTANCE"
+    },
+    {
+      "code": "ACT14",
+      "description": "MEDICATION RECONCILIATION"
+    },
+    {
+      "code": "ACT15",
+      "description": "CATHETER CARE"
+    },
+    {
+      "code": "ACT16",
+      "description": "INTRAVENOUS THERAPY"
+    },
+    {
+      "code": "ACT17",
+      "description": "MEDICATION DELIVERY"
+    },
+    {
+      "code": "ACT18",
+      "description": "MEDICATION ADMINISTRATION"
+    },
+    {
+      "code": "ACT19",
+      "description": "MEDICATION MANAGEMENT"
+    },
+    {
+      "code": "ACT20",
+      "description": "FUNDING DETERMINATION"
+    },
+    {
+      "code": "ACT21",
+      "description": "IADL ASSISTANCE"
+    },
+    {
+      "code": "ACT22",
+      "description": "CONTACT TRACING"
+    },
+    {
+      "code": "ACT23",
+      "description": "PHARMACOLOGICAL TREATMENT"
+    },
+    {
+      "code": "ACT24",
+      "description": "DIAGNOSTIC INVESTIGATION"
+    },
+    {
+      "code": "ACT25",
+      "description": "CASE REPORTING"
+    },
+    {
+      "code": "ACT26",
+      "description": "COUNSELLING"
+    },
+    {
+      "code": "ACT27",
+      "description": "HOME SAFETY ASSESSMENT"
+    },
+    {
+      "code": "ACT28",
+      "description": "IMMUNIZATION"
+    },
+    {
+      "code": "ACT29",
+      "description": "PAIN MANAGEMENT"
+    },
+    {
+      "code": "ACT30",
+      "description": "WOUND CARE"
+    },
+    {
+      "code": "ACT31",
+      "description": "EQUIPMENT MANAGEMENT"
+    },
+    {
+      "code": "ACT32",
+      "description": "CHEST PHYSIOTHERAPY"
+    },
+    {
+      "code": "ACT33",
+      "description": "MOBILITY AND BALANCE ASSESSMENT"
+    },
+    {
+      "code": "ACT34",
+      "description": "ADULT GUARDIANSHIP INVESTIGATION"
+    },
+    {
+      "code": "ACT35",
+      "description": "LEGAL SUPPORT"
+    },
+    {
+      "code": "ACT36",
+      "description": "FAMILY DYNAMICS ASSESSMENT"
+    },
+    {
+      "code": "ACT37",
+      "description": "OSTOMY CARE"
+    },
+    {
+      "code": "ACT38",
+      "description": "EXERCISES"
+    },
+    {
+      "code": "ACT39",
+      "description": "ADVANCED CARE PLANNING"
+    },
+    {
+      "code": "ACT40",
+      "description": "TRANSITION SUPPORT"
+    },
+    {
+      "code": "ACT41",
+      "description": "PREVENTION"
+    },
+    {
+      "code": "ACT42",
+      "description": "SCREENING"
+    },
+    {
+      "code": "ACT43",
+      "description": "COMPETENCY ASSESSMENT"
+    },
+    {
+      "code": "ACT44",
+      "description": "EMPLOYMENT SUPPORT"
+    },
+    {
+      "code": "ACT45",
+      "description": "OUTREACH"
+    },
+    {
+      "code": "ACT46",
+      "description": "CRISIS STABILIZATION"
+    },
+    {
+      "code": "ACT47",
+      "description": "URGENT SHORT TERM INTERVENTION"
+    },
+    {
+      "code": "ACT48",
+      "description": "DISCHARGE"
+    },
+    {
+      "code": "ACT49",
+      "description": "CLIENT FINDING"
+    },
+    {
+      "code": "ACT50",
+      "description": "RELAPSE PREVENTION"
+    },
+    {
+      "code": "ACT51",
+      "description": "COGNITIVE BEHAVIOURAL THERAPY"
+    },
+    {
+      "code": "ACT52",
+      "description": "GROUP THERAPY"
+    },
+    {
+      "code": "ACT53",
+      "description": "DIALECTICAL BEHAVIOURAL THERAPY"
+    },
+    {
+      "code": "ACT54",
+      "description": "THERAPY"
+    },
+    {
+      "code": "ACT55",
+      "description": "LIFESKILLS TRAINING"
+    },
+    {
+      "code": "ACT56",
+      "description": "PSYCHOSOCIAL REHABILITATION"
+    },
+    {
+      "code": "ACT57",
+      "description": "MONEY MANAGEMENT SUPPORT"
+    },
+    {
+      "code": "ACT58",
+      "description": "COURT LIAISON"
+    },
+    {
+      "code": "ACT59",
+      "description": "CRISIS INTERVENTION"
+    },
+    {
+      "code": "ACT60",
+      "description": "HISTORY DOCUMENTATION"
+    },
+    {
+      "code": "ACT61",
+      "description": "PSYCHOSOCIAL SUPPORT"
+    },
+    {
+      "code": "ACT62",
+      "description": "FOLLOW UP"
+    },
+    {
+      "code": "ACT63",
+      "description": "FOCUSED ASSESSMENT"
+    },
+    {
+      "code": "ACT64",
+      "description": "MEDICAL DEVICE CARE"
+    },
+    {
+      "code": "ACT65",
+      "description": "SEXUAL AND REPRODUCTIVE HEALTH COUNSELLING"
+    },
+    {
+      "code": "ACT66",
+      "description": "MENTAL HEALTH COUNSELLING"
+    },
+    {
+      "code": "ACT67",
+      "description": "THERAPEUTIC AIDS ASSESSMENT/MANAGEMENT"
+    },
+    {
+      "code": "ACT68",
+      "description": "FUNCTIONAL ASSESSMENT"
+    },
+    {
+      "code": "ACT69",
+      "description": "PHYSICAL THERAPY"
+    },
+    {
+      "code": "ACT70",
+      "description": "CAREGIVER SUPPORT/EDUCATION"
+    },
+    {
+      "code": "ACT71",
+      "description": "CASE MANAGEMENT"
+    },
+    {
+      "code": "ACT72",
+      "description": "DENTAL 12M CRA"
+    },
+    {
+      "code": "ACT73",
+      "description": "DENTAL SCREEN"
+    },
+    {
+      "code": "ACT74",
+      "description": "DENTAL KINDERGARTEN SCREEN"
+    },
+    {
+      "code": "ACT75",
+      "description": "DENTAL FLUORIDE VARNISH"
+    },
+    {
+      "code": "ACT76",
+      "description": "DENTAL UPDATE"
+    },
+    {
+      "code": "ACT77",
+      "description": "DENTAL SAS"
+    },
+    {
+      "code": "ACT78",
+      "description": "DENTAL PRENATAL"
+    },
+    {
+      "code": "ACT79",
+      "description": "HARM REDUCTION SUPPLY PROVISION"
+    },
+    {
+      "code": "ACT80",
+      "description": "CONTRACEPTION PROVISION"
+    },
+    {
+      "code": "ACT81",
+      "description": "PROPHYLACTIC TREATMENT"
+    },
+    {
+      "code": "ACT82",
+      "description": "FOOT CARE"
+    },
+    {
+      "code": "ACT83",
+      "description": "STI CASE REPORT"
+    },
+    {
+      "code": "ACT84",
+      "description": "PHYSICAL EXAMINATION"
+    },
+    {
+      "code": "ACT85",
+      "description": "DENTAL FLUORIDE VARNISH 1"
+    },
+    {
+      "code": "ACT86",
+      "description": "DENTAL FLUORIDE VARNISH 2"
+    },
+    {
+      "code": "ACT87",
+      "description": "DENTAL FLUORIDE VARNISH 3"
+    },
+    {
+      "code": "ACT88",
+      "description": "DENTAL FLUORIDE VARNISH RECALL"
+    },
+    {
+      "code": "ACT89",
+      "description": "CENTRAL LINE CARE"
+    },
+    {
+      "code": "ACT90",
+      "description": "ANKLE BRACHIAL INDEX"
+    },
+    {
+      "code": "ACT91",
+      "description": "BEREAVEMENT CARE/VISIT"
+    },
+    {
+      "code": "ACT92",
+      "description": "PALLIATIVE SYMPTOM SUPPORT"
+    },
+    {
+      "code": "ACT93",
+      "description": "ADMISSION AVOIDED"
+    },
+    {
+      "code": "ACT94",
+      "description": "SEATING ASSESSMENT"
+    },
+    {
+      "code": "ACT95",
+      "description": "FALLS PREVENTION"
+    },
+    {
+      "code": "ACT96",
+      "description": "PRESSURE INJURY MANAGEMENT"
+    },
+    {
+      "code": "ACT97",
+      "description": "SWALLOWING ASSESSMENT"
+    },
+    {
+      "code": "ACT99",
+      "description": "COGNITIVE THERAPY"
+    },
+    {
+      "code": "ACT100",
+      "description": "MEDICAL ASSISTANCE IN DYING (MAID)"
+    },
+    {
+      "code": "ACT101",
+      "description": "WOUND CONSULTATION"
+    },
+    {
+      "code": "ACT102",
+      "description": "OSTOMY CONSULTATION"
+    },
+    {
+      "code": "ACT103",
+      "description": "CONSERVATIVE SHARP WOUND DEBRIDEMENT (CSWD)"
+    },
+    {
+      "code": "ACT104",
+      "description": "ENTERAL NUTRITION MANAGEMENT"
+    },
+    {
+      "code": "ACT105",
+      "description": "TRACHEOSTOMY CARE"
+    },
+    {
+      "code": "ACT106",
+      "description": "CONTINENCE CARE"
+    },
+    {
+      "code": "ACT107",
+      "description": "DYSPHAGIA ASSESSMENT"
+    },
+    {
+      "code": "ACT108",
+      "description": "LAB COLLECTION"
+    },
+    {
+      "code": "ACT109",
+      "description": "LAB DROP OFF"
+    },
+    {
+      "code": "ACT110",
+      "description": "DELEGATION OF TASK REVIEW"
+    },
+    {
+      "code": "ACT111",
+      "description": "URGENT CARE"
+    },
+    {
+      "code": "ACT112",
+      "description": "FNHA-ICMT CLINICIAN ENCOUNTER"
+    },
+    {
+      "code": "ACT113",
+      "description": "TREATMENT PLAN"
+    },
+    {
+      "code": "ACT114",
+      "description": "COVID 19 ASSESSMENT"
+    },
+    {
+      "code": "ACT115",
+      "description": "REFUSED BY PROVIDER"
+    },
+    {
+      "code": "ACT116",
+      "description": "TRANSFER TO A HIGHER LEVEL OF CARE"
+    },
+    {
+      "code": "ACT120",
+      "description": "ACTIVE HHM"
+    },
+    {
+      "code": "ACT121",
+      "description": "ACTIVE PHONE CALL"
+    },
+    {
+      "code": "ACT122",
+      "description": "PASSIVE SELF MONITORING"
+    },
+    {
+      "code": "ACT123",
+      "description": "FNHA-ICMT PEER ENCOUNTER"
+    },
+    {
+      "code": "ACT124",
+      "description": "CRAVING CHANGE PROGRAM"
+    },
+    {
+      "code": "ACT125",
+      "description": "SPIROMETRY"
+    },
+    {
+      "code": "ACT126",
+      "description": "HOME OXYGEN TESTING"
+    },
+    {
+      "code": "ACT127",
+      "description": "COPD PULMONARY REHABILITATION"
+    },
+    {
+      "code": "ACT128",
+      "description": "SERVICES COORDINATION"
+    },
+    {
+      "code": "ACT129",
+      "description": "NUTRITIONAL COUNSELLING"
+    },
+    {
+      "code": "ACT130",
+      "description": "RAI CONTACT ASSESSMENT"
+    },
+    {
+      "code": "ACT131",
+      "description": "MATERNAL HOME VISITS"
+    },
+    {
+      "code": "ACT132",
+      "description": "OCCUPATIONAL THERAPY"
+    },
+    {
+      "code": "ACT133",
+      "description": "FNHA FOLLOW UP"
+    },
+    {
+      "code": "ACT134",
+      "description": "MNBC FOLLOW UP"
+    },
+    {
+      "code": "ACT135",
+      "description": "PHLEBOTOMY"
+    },
+    {
+      "code": "ACT136",
+      "description": "IRRIGATION"
+    },
+    {
+      "code": "ACT137",
+      "description": "DEVICE REMOVAL"
+    },
+    {
+      "code": "ACT138",
+      "description": "POST-PARTUM ASSESSMENT"
+    },
+    {
+      "code": "ACT139",
+      "description": "NEWBORN INITIAL ASSESSMENT"
+    },
+    {
+      "code": "ACT140",
+      "description": "POST-PARTUM MOTHER FOLLOW-UP"
+    },
+    {
+      "code": "ACT141",
+      "description": "NEWBORN ASSESSMENT"
+    },
+    {
+      "code": "ACT142",
+      "description": "BREASTFEEDING FOLLOW-UP"
+    },
+    {
+      "code": "ACT143",
+      "description": "HOME OXYGEN PROGRAM INITIAL ASSESSMENT (VITALAIRE)"
+    },
+    {
+      "code": "ACT144",
+      "description": "HOME OXYGEN PROGRAM INITIAL ASSESSMENT (MEDPRO)"
+    },
+    {
+      "code": "ACT145",
+      "description": "HOLISTIC HEALTH AND WELLNESS"
+    },
+    {
+      "code": "ACT146",
+      "description": "HOME OXYGEN PROGRAM FOLLOW UP ASSESSMENT (HOP)"
+    },
+    {
+      "code": "ACT147",
+      "description": "POINT OF CARE"
+    },
+    {
+      "code": "ACT148",
+      "description": "WELLNESS CHECK"
+    },
+    {
+      "code": "ACT149",
+      "description": "PRENATAL ASSESSMENT"
+    },
+    {
+      "code": "ACT150",
+      "description": "MATERNAL BIRTH EVENT"
+    },
+    {
+      "code": "ACT151",
+      "description": "BABY BIRTH EVENT"
+    },
+    {
+      "code": "ACT152",
+      "description": "EARLY CHILDHOOD ASSESSMENT"
+    },
+    {
+      "code": "ACT153",
+      "description": "HEARING SCREENING"
+    },
+    {
+      "code": "ACT154",
+      "description": "VISION SCREENING"
+    },
+    {
+      "code": "ACT98",
+      "description": "Equipment Trial"
+    },
+    {
+      "code": "ACT164",
+      "description": "Best Possible Medication History"
+    },
+    {
+      "code": "ACT158",
+      "description": "DENTAL FV1 AND DENTAL QUESTIONNAIRE 12 MONTH"
+    },
+    {
+      "code": "ACT159",
+      "description": "DENTAL SCREEN AND DENTAL QUESTIONNAIRE 12 MONTH"
+    },
+    {
+      "code": "ACT160",
+      "description": "DENTAL FV1 AND DENTAL QUESTIONNAIRE"
+    },
+    {
+      "code": "ACT161",
+      "description": "DENTAL SILVER DIAMINE FLUORIDE 1"
+    },
+    {
+      "code": "ACT162",
+      "description": "DENTAL SILVER DIAMINE FLUORIDE 2"
+    },
+    {
+      "code": "ACT163",
+      "description": "DENTAL SILVER DIAMINE FLUORIDE 3"
+    },
+    {
+      "code": "ACT166",
+      "description": "DENTAL SILVER DIAMINE FLUORIDE R"
+    },
+    {
+      "code": "ACT167",
+      "description": "DENTAL SCREEN AND DENTAL QUESTIONNAIRE"
+    },
+    {
+      "code": "ACT168",
+      "description": "DENTAL QUESTIONNAIRE"
+    },
+    {
+      "code": "ACT169",
+      "description": "DENTAL QUESTIONNAIRE 12 MONTH"
+    }
+  ]
+}

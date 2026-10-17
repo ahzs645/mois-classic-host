@@ -85,8 +85,9 @@ type Prompt =
 const promptSlug = (p: Prompt) => (!p ? null : p.id === 'lookup' ? wcbLookupSlug(p.kind) : p.id)
 
 export function WcbFormWindow({
-  encounterId, encounterDate, attending, createdBy, created, initial, notes, onSave, onClose,
+  encounterId, encounterDate, attending, createdBy, created, initial, notes, onSave, onClose, sourceTitle,
 }: {
+  sourceTitle?: string
   encounterId: string
   encounterDate: string
   attending: string
@@ -194,7 +195,7 @@ export function WcbFormWindow({
   return (
     <ModalWindow
       id="wcb-form"
-      title="WCB Form"
+      title={sourceTitle??'WCB Form'}
       onClose={onClose}
       layerStyle={{ position: 'fixed', padding: 8, zIndex: 92 }}
       windowStyle={{ width: 'min(875px, 100%)', height: 'min(645px, 100%)' }}
@@ -258,7 +259,7 @@ export function WcbFormWindow({
           onKeyDown={(e) => { if (e.key === 'F2') { e.preventDefault(); save() } }}
         >
           {/* #25: a flat grey band, the caption in bold white */}
-          <div style={{ background: '#8b8b8b', color: '#fff', fontSize: 17, fontWeight: 700, padding: '1px 5px 2px', flex: 'none', borderTop: '1px solid #5a5a5a' }}>WCB Form</div>
+          <div style={{ background: '#8b8b8b', color: '#fff', fontSize: 17, fontWeight: 700, padding: '1px 5px 2px', flex: 'none', borderTop: '1px solid #5a5a5a' }}>{sourceTitle??'WCB Form'}</div>
 
           {/* the tool bar: flat captions between rules, Save with its floppy */}
           <div className="pb-row" style={{ gap: 0, padding: '2px 4px', borderBottom: '1px solid #a0a0a0', background: 'linear-gradient(#ececec, #dcdcdc)', flex: 'none' }}>

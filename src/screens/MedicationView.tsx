@@ -1,10 +1,66 @@
+import {isNhvsuc132Paper} from '../data/cih-nhvsuc132-paper'
+import {cppDuplicateRetainsOriginal} from '../data/cih-cpp-duplicate-source'
+import {isHfc251Ltm,validHfc251Ltm} from '../data/cih-programme251-hfc-ltm-source'
+import {HFC251_LTM_DRUG} from '../data/cih-programme251-hfc-ltm-contract'
+import {workspaceStore} from '../data/workspaceStore'
+import {isHarbourFax,harbourFaxRxLink} from '../data/cih-harbour-fax-source'
+import {HARBOUR_FAX_RX} from '../data/cih-harbour-fax-contract'
+import {isHarbourRefill,harbourRefill,harbourRefillRenewedFields} from '../data/cih-harbour-refill-source'
+import {isRxLtm263ReadOnly,rxLtm263MayAmend,rxLtm263LifeOutcomes,RX_LTM263_UNAVAILABLE} from '../data/cih-rx-ltm263-lifecycle'
+import {CihRxLtm263Workflow} from './CihRxLtm263Workflow'
+import {drugList} from '../data/medications'
+import {isRxLtm263,rxLtm263OrdinaryCppSaved,rxLtm263DeniedHistoricalSaved,rxLtm263,rxLtm263Outcomes,confirmRxLtm263,RX_LTM263_DRUG} from '../data/cih-rx-ltm263-source'
+import {CihRxLtm263Label} from './CihRxLtm263Label'
+import {useNoKnown} from './NoKnown'
+import {clearNoKnown} from '../data/allergySession'
+import {isTb2024RxChange,tbRxChangeBoundary,tbRxChangeSource,isTb2017RxChange,tb2017RxChange,validTb2017RxChangeLtm,ensureTb2017RxChangeNewPaper,tb2017RxChangeOutcomes} from '../data/cih-tb2017-rx-change'
+import {TB2017_RX_CHANGE_OLD_LTM,TB2017_RX_CHANGE_OLD_RX,TB2017_RX_CHANGE_NEW_RX,TB2017_RX_CHANGE_MED} from '../data/cih-tb2017-rx-change-contract'
+import {currentMarCreation,currentMarCreationRxSeed,reviewCurrentMarCreationRx} from '../data/cih-current-mar-creation'
+import {isTb2017Communication,tb2017Communication,tbCurrentCommunicationEdition,tb2017CommunicationCase,tb2017CommunicationOutcomes,validTb2017CommunicationMed} from '../data/cih-tb2017-communication'
+import {CihTb2017Communication} from './CihTb2017Communication'
+import {isTb2017CdHub,tb2017CdHub,saveTb2017CdHubMed,projectTb2017CdHubLog,tb2017CdHubOutcomes} from '../data/cih-tb2017-cdhub'
+import {TB2017_CDHUB_MED,TB2017_CDHUB_PROVENANCE} from '../data/cih-tb2017-cdhub-contract'
+import {CihTb2017CdHubLookup} from './CihTb2017CdHubLookup'
+import {isTb2017Dot,tb2017DotOutcomes} from '../data/cih-tb2017-dot'
+import {isTbCurrentTreatment,tbCurrentTreatmentNotice,tbCurrentTreatmentNoticeOutcomes} from '../data/cih-tb2024-treatment-notice'
+import {tb2017TreatmentProfile} from '../data/cih-tb2017-treatment'
+import {CihTbCurrentTreatmentNotice} from './CihTbCurrentTreatmentNotice'
+import {isTb2017Treatment,tb2017TreatmentOutcomes,validTb2017TreatmentMed} from '../data/cih-tb2017-treatment'
+import {isTb2017MedicationChange,validTb2017NonTbLtm,tbNonTbSourcePage,tb2017NonTbOutcomes,TB2017_NON_TB_ID} from '../data/cih-tb2017-medication-change'
+import {phaseIICleanupMedicationOutcomes} from '../data/cih-phaseii-cleanup'
+import {TagToCarePlanDialog} from './TagToCarePlanDialog'
+import {DesktopLayer} from './StageWindow'
+import {isScp2017,SCP2017_MEDICATIONS} from '../data/cih-scp2017-contract'
+import {scp2017Outcomes,validScp2017Medication} from '../data/cih-scp2017-state'
+import {CihScp2017TextField} from './CihScp2017TextField'
+import {renewal2016Profile,isRenewal2016,beginRenewal2016,cancelRenewal2016,renewal2016Snapshot} from '../data/cih-renewal2016-source'
+import {CihRenewal2016PkWindow,CihRenewal2016InteractionWindow} from './CihRenewal2016Windows'
+import {isPhaseIICompositions,phaseIIDrugRows,phaseIIDrugProvenance,validPhaseIILtm,phaseIIMedOutcomes} from '../data/cih-phaseii-compositions'
+import {projectOatLtmSession,validOatLtmTranscription,oatLtmTranscriptionOutcomes} from '../data/cih-oat-ltm-transcription'
+import {useWorkspaceStore} from '../data/workspaceStore'
+import {cihTbAdherencePapers,tbAdherenceFor,tbAdherenceOutcomes,tbAdherenceTaskOutcome} from '../data/cih-tb-adherence'
+import {usePBInstrumentation} from '../pb/instrumentation'
+import {CihTbAdherenceWindow} from './CihTbAdherenceWindow'
+import {cihTransportSource} from '../data/cih-transport-source';
+import {sourceLtmChart,sourceLtmOutcomes} from '../data/cih-tb-oat-medication'
+import {CIH_STI_SOURCE_DRUGS,cihStiRxProfile,cihStiRxMayAmend,cihStiRxMayChangeEncounter,cihStiRxOutcomes,saveCihStiRx} from '../data/cih-sti-rx-source'
+import {CihStiRxDrugWindow,CihStiRxEncounterWindow} from './CihStiRxWindows'
+import {cihInjectionSnapshot} from '../data/cih-injection-source'
+import {cihCppSourceProfile,cihCppPrinter} from '../data/cih-cpp-source'
+import {cppSourceMayEdit,cppRetainsProvidedTrainingPlan} from '../data/cih-cpp-contract'
+import {useAttachmentLog} from './AttachmentListWindow'
 import { useEffect, useMemo, useState } from 'react'
 import { useChartExport, useNodeRecords } from '../data/chart-records'
+import {cihHealthIssueRecords,useCihHealthIssueState} from '../data/cih-health-issues'
+import {beginMedicationCondition,chooseMedicationCondition,commitMedicationCondition,ownedCondition,type MedicationConditionRequest} from '../data/cih-medication-condition-links'
+import {CihMedicationConditionLookup} from './CihMedicationConditionLookup'
+import {OFFICE82_CHART,OFFICE82_MEDICATION,OFFICE82_CONDITION,office82RecordOutcomes} from '../data/cih-office82-medication-condition-contract'
 import { useFolderReviews } from '../data/folder-reviews'
 import { ChartHeaderIdentity, usePatient } from '../data/patient-context'
 import { MOIS_TODAY } from '../data/patients'
 import { useScreenReport } from '../host/screen-state'
-import { useScreenWindow } from '../host/screen-windows'
+import { useScreenWindow,registerScreenWindows } from '../host/screen-windows'
+registerScreenWindows(['cih-tb-adherence','cih-sti-rx-encounter','cih-rx-ltm263-label','rx263-workflow-summary'])
 import {
   PBBand, PBButton, PBCheckbox, PBCommandRow, PBDataWindow, PBInput,
   PBLookup, PBTabs, PBTextArea, PBViewHeader, pbSlug, type PBColumn, type PBMenuItem,
@@ -27,7 +83,7 @@ import { contextPoint, RowContextMenu, type ContextMenuAt } from './RowContextMe
 import { StageMessageBox } from './StageWindow'
 import { useEncounterSession } from '../host/encounterArea'
 import {
-  CPP_WINDOWS, CppPrescribingWindow, CppPrintWindow, cppSummary, isScheduleOneA, useControlledRx, type CppDetails,
+  CPP_WINDOWS, CppPrescribingWindow, CppPrintWindow, useCppAttachments, cppSummary, isScheduleOneA, useControlledRx, type CppDetails,
 } from './ControlledRxWindows'
 import './medication.css'
 
@@ -157,12 +213,43 @@ const LTM_COMMAND_WIDTHS: Record<string, number> = {
 
 export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
   const patient = usePatient()
+  const rx263=isRxLtm263(patient.chart),harbourRenewal=isHarbourRefill(patient.chart)
+  rxLtm263.use()
+  const [moveConfirmation,setMoveConfirmation]=useState<Med|null>(null)
+  const [rx263Duplicate,setRx263Duplicate]=useState<Med|null>(null)
+  const rx263ReadOnly=isRxLtm263ReadOnly(patient.chart)
+  const changedTbRx=isTb2017RxChange(patient.chart)
+  tb2017RxChange.use()
+  useScreenReport(tb2017RxChangeOutcomes(patient.chart))
+  currentMarCreation.use()
+  const creationRx=mode==='rx'?currentMarCreationRxSeed(patient.chart):null
+  useScreenReport(creationRx?{cihTeladoc256PriorRxReviewed:currentMarCreation.get().reviewedRx===creationRx.id,cihTeladoc256PriorRxRetained:JSON.stringify(currentMarCreation.get().rx?.rxAdded[0])===JSON.stringify(creationRx)}:{})
+  tbCurrentTreatmentNotice.use()
+  useScreenReport(tbCurrentTreatmentNoticeOutcomes(patient.chart))
+  const currentTreatmentNotice=isTbCurrentTreatment(patient.chart)&&tb2017TreatmentProfile.get()===1&&mode==='ltm'
+  const commSource=isTb2017Communication(patient.chart)&&mode==='ltm'&&tb2017CommunicationCase(patient.chart)?.key!=='temporary-dose'
+  tb2017Communication.use()
+  useScreenReport(tb2017CommunicationOutcomes(patient.chart))
+  const stiProfile=cihStiRxProfile(patient.chart)
+  const sourceLtm=(isHfc251Ltm(patient.chart)||sourceLtmChart(patient.chart)||isScp2017(patient.chart)||isTb2017MedicationChange(patient.chart)||isTb2017Treatment(patient.chart)||isTb2017Communication(patient.chart)||changedTbRx||rx263)&&mode==='ltm'
+  useScreenReport(scp2017Outcomes(patient.chart))
+  const cdHub=isTb2017CdHub(patient.chart)&&mode==='rx'
+  tb2017CdHub.use()
+  useScreenReport(tb2017CdHubOutcomes(patient.chart))
   const rx = mode === 'rx'
   const rows = useMedRows(mode)
-  const [, update] = useMedSession()
+  const [medicationSession, update] = useMedSession()
+  renewal2016Profile.use()
+  useScreenReport(renewal2016Snapshot(patient.chart,medicationSession))
+  const renewalSource=isRenewal2016(patient.chart)
+  const RenewalPk=renewalSource?CihRenewal2016PkWindow:PharmacokineticsAllergiesWindow
   const win = useScreenWindow()
   const openFrameWindow = useOpenWindow()
   const [reviews] = useFolderReviews(mode)
+  const noKnown=useNoKnown(rx263&&mode==='ltm'?'ltm':'',rows.length,'Long Term Medications')
+  useEffect(()=>{if(rx263&&mode==='ltm'&&rows.length&&noKnown.asserted)clearNoKnown(patient.chart,'ltm')},[rx263,mode,rows.length,noKnown.asserted,patient.chart])
+  useScreenReport({...rxLtm263Outcomes(patient.chart,medicationSession),...rxLtm263LifeOutcomes(patient.chart,medicationSession),...(rx263?{cihRxLtm263Reviewed:reviews.some(r=>r.note==='Supplied client review completed; directions verified without changes.'),cihRxLtm263NoKnown:noKnown.asserted&&rows.length===0}:{})})
+  useScreenReport(isPhaseIICompositions(patient.chart)&&mode==='ltm'?{cihPhaseIILtmReviewCount:reviews.length}:{})
   /* an unsaved row — New Record, Duplicate, a favourite or the wizard's pick —
      sits at the top of the list until Save or Undo */
   const [draft, setDraft] = useState<Med | null>(null)
@@ -171,6 +258,10 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
   const [menuAt, setMenuAt] = useState<ContextMenuAt>(null)
   /* the print chain's checks and filing (PrescriptionPrintWindows.tsx) */
   const data = useChartExport()
+  const conditionState=useCihHealthIssueState()
+  const conditionRows=cihHealthIssueRecords(data,patient.chart,conditionState).filter(row=>!row.id_chart||row.id_chart===patient.chart)
+  const [indicationLookup,setIndicationLookup]=useState<MedicationConditionRequest|null>(null)
+  const [pendingIndication,setPendingIndication]=useState<MedicationConditionRequest|null>(null)
   const rxRows = useMedRows('rx')
   const ltmRows = useMedRows('ltm')
   const filePrint = useFilePrint()
@@ -180,67 +271,129 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
     if (job.mode === 'print') { filePrint(job, false); win.close(); setRecord('printed') }
     else win.open(MED_WINDOWS.pleaseSign, { job })
   }
-  const shown = draft ? [draft, ...rows] : rows
+  const [sourceCodeText,setSourceCodeText]=useState<string|null>(null)
+  const [filterText, setFilterText] = useState('')
+  const [filterTerm, setFilterTerm] = useState('')
+  const filtered = rx && filterTerm ? rows.filter(row => row.med.includes(filterTerm)) : rows
+  const shown = draft ? [draft, ...filtered] : filtered
   const current = shown[Math.min(cur, shown.length - 1)]
   /* the paper clip's target and the CPP windows (303227, 3001611, 3001613) */
   const area = useEncounterSession()
   const controlled = useControlledRx()
+  useScreenReport(rx263&&rxLtm263.get().kind.startsWith('denied-')?{cihRxLtm263CppPrescribingAllowed:controlled,cihRxLtm263DeniedHistoricalSaved:rxLtm263DeniedHistoricalSaved(medicationSession),cihRxLtm263OrdinaryCppSaved:rxLtm263OrdinaryCppSaved(medicationSession)}:{})
   const [cpp, setCpp] = useState<CppDetails | null>(null)
+  const [scpTag,setScpTag]=useState<Med|null>(null)
+  const [tbPaperMed,setTbPaperMed]=useState<Med|null>(null)
+  const [phaseIIDuplicate,setPhaseIIDuplicate]=useState<Med|null>(null)
+  const cellInstrumentation=usePBInstrumentation()
+  useWorkspaceStore()
+  cihTbAdherencePapers.use()
+  useScreenReport({...tbAdherenceOutcomes(patient.chart,medicationSession.ltmAdded),...tbAdherenceTaskOutcome(patient.chart,medicationSession.ltmAdded)})
+  const cppSource=cihCppSourceProfile.use()
+  const [cppAttachments]=useCppAttachments()
+  const cppSaved=medicationSession.rxAdded.filter(row=>row.cppDetails?.sourceEdition==='cih-2.31.23')
+  useScreenReport({cihCppDuplicateOriginalRetained:cppSource.enabled&&cppDuplicateRetainsOriginal(cppSaved),cihCppProvidedPlan:patient.chart==='900153'&&cppSaved.length>0&&cppSaved.every((m,i)=>cppRetainsProvidedTrainingPlan(m,cppSaved.length===2&&i===0?'2026.09.20':'2026.09.18')),cihCppAttachmentRetained:cppSource.enabled&&cppSaved.some(m=>cppAttachments[m.id]?.file==='CPP-COPY-TRAINING.pdf'&&cppAttachments[m.id]?.folio==='TRAINING CPP FOLIO 1'&&cppAttachments[m.id]?.method==='Digital Signature'),cihCppHistoricalSaved:medicationSession.rxAdded.some(m=>m.type==='CPP HX'&&m.cdic==='00705438'&&m.dose==='1 TAB ORAL DAILY'&&m.amount==='2 TABLETS'),cihCppHistoricalPrintBlocked:record==='cpp-history-print-blocked',cihCppPrintedCount:medicationSession.printLog.filter(e=>e.items.some(m=>m.cppDetails?.sourceEdition==='cih-2.31.23')).length,cihCppPrintedSigned:!!medicationSession.printLog[0]?.signed,cihCppPrintCopy:medicationSession.printLog[0]?.version==='Copy',cihCppPrintDevice:medicationSession.printLog[0]?.printer??'',cihCppSavedCount:cppSaved.length,cihCppSavedLayout:cppSaved[0]?.cppDetails?.indication??'',cihCppSavedPrn:!!cppSaved[0]?.cppDetails?.prn,cihCppSavedMultistep:!!cppSaved[0]?.cppDetails?.multistep,cihCppSavedPartial:!!cppSaved[0]?.cppDetails?.partialDispense,cihCppSavedComment:!!cppSaved[0]?.cppDetails?.comment,cihCppSavedRoute:cppSaved[0]?.cppDetails?.route??'',cihCppFavouriteRetained:medicationSession.favourites.some(f=>f.cppDetails?.sourceEdition==='cih-2.31.23'),cihCppRecordReopened:!!current?.cppDetails&&win.is(CPP_WINDOWS.prescribing)})
   const attachRow = (m: Med) => {
+    if(mode==='ltm'&&(patient.chart==='900173'||isTb2017Treatment(patient.chart)||isTb2017Dot(patient.chart)||isTb2017Communication(patient.chart)||changedTbRx)&&tbAdherenceFor(patient.chart,m.id)){setTbPaperMed(m);win.open('cih-tb-adherence');return}
     area.update((s) => ({ ...s, attachTarget: `rx:${m.id}` }))
     openFrameWindow('add-attachment')
   }
 
+  const [sourceAttachmentLog]=useAttachmentLog(current?`rx:${current.id}`:null)
+  useEffect(()=>{if(cdHub)projectTb2017CdHubLog(patient.chart,current?'rx:'+current.id:null,sourceAttachmentLog)},[cdHub,patient.chart,current?.id,sourceAttachmentLog])
+  useScreenReport({...phaseIICleanupMedicationOutcomes(patient.chart,medicationSession),...sourceLtmOutcomes(patient.chart,medicationSession),...phaseIIMedOutcomes(patient.chart,medicationSession),...tb2017NonTbOutcomes(patient.chart),...tb2017TreatmentOutcomes(patient.chart),...tb2017DotOutcomes(patient.chart)})
+  projectOatLtmSession(patient.chart,medicationSession)
+  useScreenReport(oatLtmTranscriptionOutcomes(patient.chart,medicationSession,sourceAttachmentLog.map(row=>row.file),current?.id))
+  useScreenReport(cihInjectionSnapshot(patient.chart,medicationSession,sourceAttachmentLog.map(row=>row.file),current?.id))
   /* `row` is the current row's anchor slug, which host.mois.selectRow grades */
-  const rowSlug = (m?: Med) => (!m ? '' : m === draft ? `${mode}-new` : `${mode}-${pbSlug(m.med).slice(0, 32)}`)
-  useScreenReport({ draft: !!draft, record, rows: shown.length, row: rowSlug(current) })
+  const rowSlug = (m?: Med) => (!m ? '' : m === draft ? `${mode}-new` : isHarbourFax(patient.chart)&&m.id===HARBOUR_FAX_RX?'harbour-fax-rx':harbourRenewal?`harbour-refill-${m.id}`:rx263?`rx263-${m.id}`:changedTbRx?rx?`rx-tb2017-${m.id===TB2017_RX_CHANGE_OLD_RX?'expired':'updated'}`:`ltm-tb2017-prescription-${m.id===TB2017_RX_CHANGE_OLD_LTM?'original':'replacement'}`: isTb2017MedicationChange(patient.chart)&&mode==='ltm'?`ltm-tb2017-${m.id===TB2017_NON_TB_ID?'original':'replacement'}`:`${mode}-${pbSlug(m.med).slice(0, 32)}`)
+  useScreenReport({ draft: !!draft, record, rows: shown.length, row: rowSlug(current), cihRxFiltered: rx && !!filterTerm, cihRxFullRows: rows.length })
+  useEffect(() => {
+    if (!rx) return;
+    const keydown = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.key.toLowerCase() === 'f' && current) { event.preventDefault(); setFilterText(current.med); setFilterTerm(current.med); setCur(0) }
+    };
+    document.addEventListener('keydown', keydown);
+    return () => document.removeEventListener('keydown', keydown);
+  }, [rx, current])
 
-  const startDraft = (m: Med) => { setDraft(m); setCur(0); setRecord('') }
+  useScreenReport({...cihStiRxOutcomes(patient.chart),cihStiRxLocked:!!stiProfile&&!!current&&!cihStiRxMayAmend(current)})
+  const startDraft = (m: Med) => { if(rx263ReadOnly){setRecord('source-readonly');return}setSourceCodeText(null);setDraft(m); setCur(0); setRecord('') }
   const save = () => {
+    if(rx263ReadOnly||rx263&&rx&&draft&&medicationSession.rxAdded.some(m=>m.id===draft.id)&&!rxLtm263MayAmend(patient.chart,draft)){setRecord('source-ordinary-locked');return}
+    if(changedTbRx&&rx){setRecord('source-returned-copies-read-only');return}
+    if(pendingIndication){
+      if(draft||!current){setRecord('indication-stale');return}
+      const next=commitMedicationCondition(pendingIndication,patient.chart,mode,current.id,rows,conditionRows,medicationSession)
+      if(!next){setRecord('indication-stale');return}
+      update(()=>next);setPendingIndication(null);setRecord('saved');return
+    }
     if (!draft) return
-    const saved = { ...draft, modified: `${MOIS_TODAY}  ${STAGE_USER}` }
-    update((s) => (rx ? { ...s, rxAdded: [saved, ...s.rxAdded] } : { ...s, ltmAdded: [saved, ...s.ltmAdded] }))
+    if(mode==='ltm'&&!validHfc251Ltm(patient.chart,draft)){setRecord('source-hfc-provided-history-incomplete');return}
+    if(mode==='ltm'&&!validTb2017RxChangeLtm(patient.chart,draft)){setRecord('source-tb2017-changed-prescription-incomplete');return}
+    if(mode==='ltm'&&!validTb2017CommunicationMed(patient.chart,draft)){setRecord('source-tb2017-communication-incomplete');return}
+    if(mode==='ltm'&&!validTb2017TreatmentMed(patient.chart,draft)){setRecord('source-tb2017-treatment-incomplete');return}
+    if(mode==='ltm'&&!validTb2017NonTbLtm(patient.chart,draft)){setRecord('source-tb2017-ltm-incomplete');return}
+    if(mode==='ltm'&&!validScp2017Medication(patient.chart,draft)){setRecord('source-scp2017-incomplete');return}
+    if(mode==='ltm'&&!validPhaseIILtm(patient.chart,draft)){setRecord('source-phaseii-ltm-incomplete');return}
+    if(mode==='ltm'&&!validOatLtmTranscription(patient.chart,draft)){setRecord('source-oat-ltm-incomplete');return}
+    const saved:Med = { ...draft, modified: `${MOIS_TODAY}  ${STAGE_USER}`, ...(rx263?{record:{...draft.record,str_rx_ltm263_source:'84882366',...(rx?{id_prescription:draft.id}:{id_medication_lt:draft.id})}}:{}) }
+    if(cdHub){const next=saveTb2017CdHubMed(patient.chart,medicationSession,saved);if(!next){setRecord('source-cdhub-incomplete');return}update(()=>next)}
+    else if(rx263&&rx)update(s=>({...s,rxAdded:[saved,...s.rxAdded.filter(m=>m.id!==saved.id)]}))
+    else if(rx263&&!rx)update(s=>{const previous=saved.record?.str_supersedes_ltm_id;return{...s,ltmAdded:[saved,...s.ltmAdded.filter(m=>m.id!==saved.id)],ltmEnded:{...s.ltmEnded,[saved.id]:saved.end,...(previous?{[previous]:MOIS_TODAY}:{})},...(previous?{rxAdded:[{...saved,id:newMedId('rx'),record:{str_rx_ltm263_source:'84882366',str_source_ltm_id:saved.id}},...s.rxAdded]}:{})}})
+    else if(stiProfile&&rx){const next=saveCihStiRx(patient.chart,medicationSession,saved);if(!next){setRecord('source-rx-locked');return}update(()=>next)}
+    else if(!rx&&isPhaseIICompositions(patient.chart))update(s=>({...s,ltmAdded:[saved,...s.ltmAdded.filter(r=>r.id!==saved.id)],...(saved.record?.str_phaseii_previous_id?{ltmEnded:{...s.ltmEnded,[saved.record.str_phaseii_previous_id]:MOIS_TODAY}}:{})}))
+    else update((s) => (rx ? { ...s, rxAdded: [saved, ...s.rxAdded] } : { ...s, ltmAdded: [saved, ...(sourceLtm?s.ltmAdded.filter(row=>row.id!==saved.id):s.ltmAdded)], ...(sourceLtm?{ltmEnded:{...s.ltmEnded,[saved.id]:saved.end}}:{}) }))
+    if(mode==='ltm')ensureTb2017RxChangeNewPaper(patient.chart,saved)
     setDraft(null)
     setRecord('saved')
   }
-  const undo = () => { setDraft(null); setRecord('') }
+  const undo = () => { setPendingIndication(null);setIndicationLookup(null);setDraft(null);setRecord('') }
   /* the CPP prescribing window's Save: the row, typed CPP, with what the
      window built as its dose, amount and comment */
   const saveCpp = (c: CppDetails): string => {
+    if(cppSource.enabled&&!draft&&current?.cppDetails&&!cppSourceMayEdit(current,cppSource.actor)){setRecord('cpp-locked');return current.id}
     setCpp(c)
     const s = cppSummary(c)
-    const base = draft ?? blankMed(newMedId('rx'))
+    const base = draft ?? (cppSource.enabled&&current?.cppDetails?current:blankMed(newMedId('rx')))
     const saved: Med = {
       ...base, type: 'CPP', order: c.date || MOIS_TODAY, dose: s.directions, amount: s.total ? `${s.total} ${s.unit}` : '',
       comment: c.comment, indic: c.indication === 'Other' ? c.description : c.indication, modified: `${MOIS_TODAY}  ${STAGE_USER}`,
+      cppDetails:structuredClone(c),workflow:'CPP',partFill:!!c.partialDispense,deliveryNotAuthorized:c.noDelivery,
+      ...(cppSource.enabled?{cppAuthor:!draft&&current?.cppDetails?base.cppAuthor:cppSource.actor,created:!draft&&current?.cppDetails?base.created:`${MOIS_TODAY} 09:00 ${cppSource.actor}`}:{}) ,
     }
-    update((x) => ({ ...x, rxAdded: [saved, ...x.rxAdded] }))
+    update((x) => ({ ...x, rxAdded: [saved, ...x.rxAdded.filter(row=>row.id!==saved.id)] }))
     setDraft(null)
     setCur(0)
     setRecord('cpp-saved')
     return saved.id
   }
   const duplicate = () => {
-    if (!current) return
+    if (!current||rx263ReadOnly) return
+    if(rx263&&!rx){setRx263Duplicate(current);return}
+    if (!rx&&isPhaseIICompositions(patient.chart)){if(current.med==='METOPROLOL'&&current.dose==='50 MG ORAL DAILY'&&validPhaseIILtm(patient.chart,current))setPhaseIIDuplicate(current);return}
     if (!rx) { win.open(MED_WINDOWS.ltmDose); return }
-    startDraft({ ...current, id: newMedId('rx'), order: MOIS_TODAY, voided: undefined, lastPrinted: '', created: `${MOIS_TODAY}  ${STAGE_USER}`, modified: '', record: undefined })
+    if(cppSource.enabled&&controlled&&current.cppDetails){const details=structuredClone(current.cppDetails);startDraft({...current,id:newMedId('rx'),order:MOIS_TODAY,voided:undefined,lastPrinted:'',created:`${MOIS_TODAY} 09:00 ${cppSource.actor}`,modified:'',cppAuthor:cppSource.actor,cppDetails:details,record:{str_cpp_duplicate_original_id:current.id,str_cpp_duplicate_original_snapshot:JSON.stringify(current)}});setCpp(details);win.open(CPP_WINDOWS.prescribing);setRecord('duplicated');return}
+    startDraft({ ...current, id: newMedId('rx'), order: MOIS_TODAY, voided: undefined, lastPrinted: '', created: `${MOIS_TODAY}  ${STAGE_USER}`, modified: '', record: rx263?{str_rx_ltm263_source:'84882366',str_duplicate_rx_id:current.id}:undefined })
     setRecord('duplicated')
   }
-  const addToLtm = () => {
-    if (!current) return
-    update((s) => ({ ...s, ltmAdded: [{ ...current, id: newMedId('ltm'), voided: undefined, record: undefined }, ...s.ltmAdded] }))
+  const addToLtm = (chosen=current) => {
+    if (!chosen) return
+    if(rx263){update(s=>({...s,ltmAdded:[{...chosen,id:newMedId('ltm'),voided:undefined,record:{str_rx_ltm263_source:'84882366',str_source_prescription_id:chosen.id}},...s.ltmAdded]}));confirmRxLtm263(patient.chart,chosen.id);setRecord('added-to-long-term');return}
+    update((s) => ({ ...s, ltmAdded: [{ ...chosen, id: newMedId('ltm'), voided: undefined, record: undefined }, ...s.ltmAdded] }))
     setRecord('added-to-long-term')
   }
 
   /* The Action menu's row commands arrive by name (data/menus/chart-meds.ts):
      do the thing, then clear the slot. */
+  const openPrint=()=>{if(!rx&&current?.type==='CPP'){setRecord('cpp-ltm-print-blocked');return}if(changedTbRx){setRecord('source-provided-documentary-copy-not-a-prescription');return}if(cdHub){setRecord('source-cdhub-not-a-prescription');return}if(cppSource.enabled&&current?.type==='CPP HX'){setRecord('cpp-history-print-blocked');return}if(cppSource.enabled&&current?.cppDetails){setCpp(current.cppDetails);win.open(CPP_WINDOWS.print,{id:current.id})}else win.open(MED_WINDOWS.allergyWarning)}
   const slot = win.window?.id
   useEffect(() => {
     if (slot === MED_WINDOWS.duplicate) { win.close(); duplicate() }
-    else if (slot === MED_WINDOWS.addToLtm) { win.close(); addToLtm() }
-    else if (slot === MED_WINDOWS.printRx) { win.open(MED_WINDOWS.allergyWarning) }
+    else if (slot === MED_WINDOWS.addToLtm) { win.close(); if(rx263&&current)setMoveConfirmation(current);else addToLtm() }
+    else if (slot === MED_WINDOWS.printRx) { openPrint() }
     /* Record ▸ New Historical (303227 `3404d09b…`): an HX row */
-    else if (slot === CPP_WINDOWS.newHistorical && rx) { win.close(); startDraft({ ...blankMed(newMedId('rx')), type: 'HX' }) }
+    else if (slot === CPP_WINDOWS.newHistorical && (rx||rx263)) { win.close(); startDraft({ ...blankMed(newMedId(mode)), type: 'HX' }) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slot])
 
@@ -251,18 +404,18 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
   const commands = rx
     ? [
         { label: 'New Record', onClick: () => startDraft(blankMed(newMedId('rx'))) },
-        { label: 'Rx Wizard', onClick: () => win.open(MED_WINDOWS.drugLookup, { then: MED_WINDOWS.doseWizard }) },
+        { label: 'Rx Wizard', onClick: () => {if(rx263)startDraft(blankMed(newMedId('rx')));win.open(MED_WINDOWS.drugLookup, { then: MED_WINDOWS.doseWizard })} },
         { label: 'Rx Favourite', onClick: () => win.open(MED_WINDOWS.favourites) },
         { label: 'Delete Record', disabled: !current, onClick: () => (current === draft ? undo() : win.open(MED_WINDOWS.deleteAsk)) },
         { label: 'Save', onClick: save },
         { label: 'Undo', onClick: undo },
-        { label: 'Refresh', onClick: () => setRecord('') },
+        { label: 'Refresh', onClick: () => { setRecord(''); setFilterTerm(''); setFilterText(''); setCur(0) } },
         { label: 'Duplicate', disabled: !current, onClick: duplicate },
-        { label: 'Attachment', onClick: () => openFrameWindow('add-attachment') },
-        { label: 'Print Rx', onClick: () => win.open(MED_WINDOWS.allergyWarning) },
+        { label: 'Attachment', onClick: () => {if(isHarbourFax(patient.chart)&&current?.id===HARBOUR_FAX_RX){openFrameWindow('cih-harbour-fax-rx-attachments');return}if((['900139','900173','900174'].includes(patient.chart)||isNhvsuc132Paper(patient.chart)||cdHub)&&current)attachRow(current);else openFrameWindow('add-attachment')} },
+        { label: 'Print Rx', disabled:cdHub||changedTbRx, onClick: openPrint },
       ]
     : [
-        { label: 'New', onClick: () => startDraft(blankMed(newMedId('ltm'))) },
+        { label: 'New', onClick: () => startDraft({...blankMed(newMedId('ltm')),...(isHfc251Ltm(patient.chart)?{order:'',orderBy:'',type:'Hx'}:isPhaseIICompositions(patient.chart)?{orderBy:''}:{})}) },
         { label: 'Rx Favourite', onClick: () => win.open(MED_WINDOWS.favourites) },
         { label: 'Delete', disabled: !current, onClick: () => (current === draft ? undo() : win.open(MED_WINDOWS.deleteAsk)) },
         { label: 'Save', onClick: save },
@@ -270,9 +423,11 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
         { label: 'Refresh', onClick: () => setRecord('') },
         { label: 'Duplicate', disabled: !current, onClick: duplicate },
         { label: 'Renew', onClick: () => win.open(MED_WINDOWS.renew, { preselect: current?.id }) },
-        { label: 'Attachment', onClick: () => openFrameWindow('add-attachment') },
-        { label: 'Print Rx', onClick: () => win.open(MED_WINDOWS.allergyWarning) },
+        { label: 'Attachment', onClick: () => {if(isHarbourFax(patient.chart)&&current?.id===HARBOUR_FAX_RX){openFrameWindow('cih-harbour-fax-rx-attachments');return}if((['900139','900173','900174'].includes(patient.chart)||isNhvsuc132Paper(patient.chart)||cdHub)&&current)attachRow(current);else openFrameWindow('add-attachment')} },
+        { label: 'Print Rx', disabled:isHfc251Ltm(patient.chart)||cdHub||changedTbRx||current?.type==='CPP', onClick: openPrint },
         /* the frame opens the Reviewing window on this button (onKitAction) */
+        ...(currentTreatmentNotice?[{label:'Current TB Advisory',disabled:!current||!!draft,onClick:()=>win.open('cih-tb-current-treatment-notice')}]:[]),
+        ...(commSource?[{label:tbCurrentCommunicationEdition.get()==='current'?'Current TB Communication':'TB2017 Communication',disabled:!current||!!draft,onClick:()=>win.open('cih-tb2017-communication')}]:[]),
         { label: 'Review' },
         { label: 'No Known' },
       ].map((c) => ({ ...c, exactWidth: LTM_COMMAND_WIDTHS[c.label] }))
@@ -283,26 +438,26 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
     date: current?.order ?? '', description: [current?.med, current?.dose].filter(Boolean).join('  '),
   }
   const who = { chart: patient.chart, patient: `${patient.last}, ${patient.first}`.toUpperCase() }
-  const linkedTo = [about.category, about.date, current?.med].filter(Boolean).join(' ')
+  const linkedTo = harbourFaxRxLink(patient.chart,current?.id)??((patient.chart==='900173'||isTb2017MedicationChange(patient.chart)||isTb2017Treatment(patient.chart)||isTb2017Dot(patient.chart)||isTb2017Communication(patient.chart)||changedTbRx)&&mode==='ltm'&&current?`LONG TERM MEDICATION - record id: ${current.id}`:[about.category, about.date, current?.med].filter(Boolean).join(' '))
   const contextItems: PBMenuItem[] = [
-    { label: 'New Record', onSelect: () => startDraft(blankMed(newMedId(mode))) },
+    { label: 'New Record', onSelect: () => startDraft({...blankMed(newMedId(mode)),...(isHfc251Ltm(patient.chart)&&!rx?{order:'',orderBy:'',type:'Hx'}:isPhaseIICompositions(patient.chart)&&!rx?{orderBy:''}:{})}) },
     { label: 'Delete Record', disabled: !current, onSelect: () => (current === draft ? undo() : win.open(MED_WINDOWS.deleteAsk)) },
-    { label: 'Save Changes', disabled: !draft, onSelect: save },
+    { label: 'Save Changes', disabled: !draft&&!pendingIndication, onSelect: save },
     { sep: true },
     { label: 'Create Task', onSelect: () => openFrameWindow('create-task', { ...who, linkedTo }) },
     { label: 'Create Message', onSelect: () => openFrameWindow('create-message', { ...who, linkedTo }) },
     { label: 'Create Reminder' },
     { label: 'Create Recall', onSelect: () => openFrameWindow('create-recall', who) },
     { label: 'View Recalls', onSelect: () => openFrameWindow('patient-recall-list', who) },
-    { label: 'Tag to Care Plan', onSelect: () => openFrameWindow('tag-to-care-plan') },
+    { label: 'Tag to Care Plan', onSelect: () => {if(isScp2017(patient.chart)&&current){setScpTag(current);return}openFrameWindow('tag-to-care-plan')} },
     { sep: true },
-    { label: 'Attachments', onSelect: () => openFrameWindow('add-attachment') },
+    { label: 'Attachments', onSelect: () => {if((['900139','900173','900174'].includes(patient.chart)||isNhvsuc132Paper(patient.chart)||cdHub)&&current)attachRow(current);else openFrameWindow('add-attachment')} },
     { sep: true },
     /* the record's provenance windows (RecordOptionWindows.tsx) */
     { label: 'Audit Report', disabled: !current?.record, onSelect: () => openFrameWindow(RECORD_OPTION_WINDOWS.auditReport, about) },
     { label: 'Access Control', disabled: !current?.record, onSelect: () => openFrameWindow(RECORD_OPTION_WINDOWS.accessControl, about) },
     { sep: true },
-    { label: 'Workflow Summary', disabled: !current?.record, onSelect: () => openFrameWindow(RECORD_OPTION_WINDOWS.workflowSummary, about) },
+    { label: 'Workflow Summary', disabled: !current?.record, onSelect: () => {if(rx263)win.open('rx263-workflow-summary');else openFrameWindow(RECORD_OPTION_WINDOWS.workflowSummary, about)} },
     { sep: true },
     { label: 'Add to My Favourites', onSelect: () => win.open(MED_WINDOWS.addFavourite) },
     ...(rx ? [
@@ -318,24 +473,35 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
          so does Rx (evidence/MATRIX-R0754-comment), not a dots button */
       style={{ all: 'unset', display: 'block', width: '100%', textAlign: 'center', letterSpacing: 0, fontWeight: i === cur ? 700 : undefined, color: i === cur ? '#000' : undefined }}
       data-tutorial-id={i === cur ? `host.mois.lookup.${which === 'd1' ? 'medication' : 'dose'}` : undefined}
+      disabled={rx263&&(rx263ReadOnly||rx&&!rxLtm263MayAmend(patient.chart,m))}
       onMouseDown={() => setCur(i)}
-      onClick={() => {
-        if (m !== draft) startDraft({ ...m, id: newMedId(mode), order: MOIS_TODAY, record: undefined, voided: undefined })
+      onClick={(event) => {
+        if(rx263&&(rx263ReadOnly||rx&&!rxLtm263MayAmend(patient.chart,m))){setRecord('source-ordinary-locked');return}
+        if(stiProfile&&rx&&!m.cppDetails&&!cihStiRxMayAmend(m)){setRecord('source-rx-locked');return}
+        if(changedTbRx||event.isTrusted)cellInstrumentation?.report('lookup',{field:which==='d1'?'medication':'dose'})
+        if (m !== draft) startDraft(rx263||stiProfile&&rx||patient.chart==='900174'&&!!m.cdic?{...m}:{ ...m, id: newMedId(mode), order: MOIS_TODAY, record: undefined, voided: undefined })
         win.open(which === 'd1' ? MED_WINDOWS.drugLookup : MED_WINDOWS.doseWizard)
       }}
     >...</button>
   )
-  const columns = (rx ? RX_COLUMNS : LTM_COLUMNS).map((c) => (
+  const columns = (stiProfile&&rx?[{key:'sourceStiCode',header:'Code',width:100,render:(m:Med,i:number)=><PBInput w="100%" value={i===cur?(sourceCodeText??m.sourceStiCode??m.cdic):(m.sourceStiCode??m.cdic)} readOnly={i!==cur||!cihStiRxMayAmend(m)} data-tutorial-id={i===cur?'host.mois.field.cih-sti-rx-code':undefined} onChange={e=>setSourceCodeText(e.target.value)} onKeyDown={e=>{if(e.key!=='Enter')return;e.preventDefault();const term=CIH_STI_SOURCE_DRUGS.find(d=>d.code===sourceCodeText?.trim());if(term){setDraft({...m,med:term.term,generic:term.term,cdic:term.code,sourceStiCode:term.code,sourceStiProvenance:'Captured MOIS literal 153356708/145883851; canonical drug system unverified',atc:''});setCur(0);setSourceCodeText(null)}else setRecord('source-unknown-code')}}/>},...RX_COLUMNS]:(rx ? RX_COLUMNS : LTM_COLUMNS)).map((c) => (
+    cdHub&&c.key==='order'?{...c,render:(m:Med,i:number)=>i===cur?<PBInput w="100%" value={m.order} onChange={e=>intoDraft({order:e.target.value})} data-tutorial-id="host.mois.field.cih-tb2017-cdhub-written"/>:m.order}:
+    cdHub&&c.key==='amount'?{...c,render:(m:Med,i:number)=>i===cur?<PBInput w="100%" value={m.amount} onChange={e=>intoDraft({amount:e.target.value})} data-tutorial-id="host.mois.field.cih-tb2017-cdhub-days"/>:m.amount}:
+    changedTbRx&&!rx&&c.key==='med'?{...c,header:'Provided medication (code unverified)',render:(m:Med,i:number)=>i===cur?<PBInput w="100%" value={m.med} readOnly={m.id===TB2017_RX_CHANGE_OLD_LTM} data-tutorial-id="host.mois.field.cih-tb2017-changed-medication" onChange={e=>intoDraft({med:e.target.value,cdic:'',generic:'',atc:'',orderBy:'TRAINING PRESCRIBER',record:{...m.record,id_chart:patient.chart,str_tb2017_source:tbRxChangeSource(),str_tb2017_rx_change:'Y',str_tb2017_given_rx:TB2017_RX_CHANGE_NEW_RX,str_product_identity_unverified:'Y'}})}/>:m.med}:
+    isTb2017MedicationChange(patient.chart)&&!rx&&c.key==='med'?{...c,render:(m:Med,i:number)=>i===cur?<PBInput w="100%" value={m.med} readOnly={m.id===TB2017_NON_TB_ID} onChange={e=>intoDraft({med:e.target.value,generic:'',record:{...m.record,str_tb2017_source:tbNonTbSourcePage(),...(tbNonTbSourcePage()==='179799026'?{id_chart:patient.chart}:{})}})} data-tutorial-id="host.mois.field.cih-tb2017-medication-name"/>:m.med}:
+    isPhaseIICompositions(patient.chart)&&!rx&&c.key==='order'?{...c,render:(m:Med,i:number)=>i===cur?<PBInput w="100%" value={m.order} onChange={e=>intoDraft({order:e.target.value})} data-tutorial-id="host.mois.field.cih-phaseii-ltm-start"/>:m.order}:
+    stiProfile&&rx&&c.key==='order'?{...c,render:(m:Med,i:number)=>i===cur?<PBInput w="100%" value={m.order} readOnly={!cihStiRxMayAmend(m)} onChange={e=>intoDraft({order:e.target.value})} data-tutorial-id="host.mois.field.cih-sti-rx-order-date"/>:m.order}:
+    sourceLtm&&c.key==='end'?{...c,render:(m:Med,i:number)=>i===cur?<PBInput w="100%" value={m.end} readOnly={rx263ReadOnly} onChange={e=>intoDraft({end:e.target.value})} data-tutorial-id="host.mois.field.cih-source-ltm-end"/>:m.end}:
     c.key === 'd1' || c.key === 'd2'
       ? { ...c, render: (m: Med, i: number) => dots(m, i, c.key as 'd1' | 'd2') }
       : c.key === 'd3' ? { ...c, render: (_m: Med, i: number) => <span style={{ letterSpacing: 0, fontWeight: i === cur ? 700 : undefined, color: i === cur ? '#000' : undefined }}>...</span> }
       : c.key === 'clip' ? {
         ...c,
         render: (m: Med, i: number) => {
-          const n = (Number(m.record?.num_attachments) || 0) + (area.session.attachments[`rx:${m.id}`] ?? 0)
+          const n = (Number(m.record?.num_attachments) || 0) + (area.session.attachments[`rx:${m.id}`] ?? 0)+(mode==='ltm'&&tbAdherenceFor(patient.chart,m.id)?1:0)
           return (
             <span style={{ display: 'block' }} data-tutorial-id={i === cur ? 'host.mois.cell.rx-attachment' : `host.mois.cell.rx-attachment-${i}`}
-              onMouseDown={() => setCur(i)} onDoubleClick={() => attachRow(m)}>{n ? String(n) : '-'}</span>
+              onMouseDown={() => setCur(i)} onDoubleClick={event => {if(changedTbRx||(patient.chart==='900173'||isTb2017Treatment(patient.chart)||isTb2017Dot(patient.chart)||isTb2017Communication(patient.chart))&&mode==='ltm'){event.stopPropagation();cellInstrumentation?.report('activateCell',{cell:i===cur?'rx-attachment':`rx-attachment-${i}`})}attachRow(m)}}>{n ? String(n) : '-'}</span>
           )
         },
       }
@@ -344,28 +510,55 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
 
   /* what the drug lookup and the wizard write into: the draft, or a new one */
   const intoDraft = (patch: Partial<Med>) => {
-    const base = draft ?? blankMed(newMedId(mode))
-    setDraft({ ...base, ...patch })
+    if(rx263&&(rx263ReadOnly||rx&&!draft&&current&&!rxLtm263MayAmend(patient.chart,current))){setRecord('source-ordinary-locked');return}
+    const base = draft ?? ((rx263||stiProfile&&rx)&&current?current:blankMed(newMedId(mode)))
+    const actualBase=sourceLtm&&!draft&&current?current:base
+    setDraft({ ...actualBase, ...patch })
     setCur(0)
   }
 
+  const linkedCondition=ownedCondition(patient.chart,conditionRows,
+    pendingIndication?.chart===patient.chart&&pendingIndication.medId===current?.id
+      ?pendingIndication.conditionId??'':current?.conditionLink?.chart===patient.chart?current.conditionLink.conditionId:'')
+  useScreenReport({...office82RecordOutcomes(patient.chart,medicationSession,conditionRows),...(patient.chart===OFFICE82_CHART?{
+    office82SameMedicationSelected:mode==='ltm'&&current?.id===OFFICE82_MEDICATION&&!draft,
+    office82IndicationPending:pendingIndication?.chart===patient.chart&&pendingIndication.medId===OFFICE82_MEDICATION&&pendingIndication.conditionId===OFFICE82_CONDITION&&!draft,
+  }:{})})
+  // Existing locked/source-specific prescription policies remain authoritative.
+  const canLinkIndication=!!current&&!current.cppDetails&&!draft&&!pendingIndication&&!rx263ReadOnly&&!changedTbRx&&!(stiProfile&&rx&&!cihStiRxMayAmend(current))&&!(rx263&&rx&&!rxLtm263MayAmend(patient.chart,current))
   return (
     <>
+      {indicationLookup&&<CihMedicationConditionLookup rows={conditionRows} onClose={()=>setIndicationLookup(null)} onPick={id=>{
+        if(draft||!current||current.id!==indicationLookup.medId||indicationLookup.mode!==mode)return false
+        const next=chooseMedicationCondition(indicationLookup,patient.chart,rows,conditionRows,id)
+        if(!next)return false
+        setPendingIndication(next);return true
+      }}/>} 
+      {rx263&&win.is('rx263-workflow-summary')&&<CihRxLtm263Workflow onClose={win.close}/>}
+      {rx263Duplicate&&<StageMessageBox id="rx263-duplicate-confirm" title="Duplicate Medication" prefix="rx263-duplicate-" buttons={[{label:'Yes',value:'yes'},{label:'No',value:'no'}]} onClose={value=>{const old=rx263Duplicate;setRx263Duplicate(null);if(value!=='yes')return;startDraft({...old,id:newMedId('ltm'),order:MOIS_TODAY,end:'',created:`${MOIS_TODAY}  ${STAGE_USER}`,modified:'',record:{str_rx_ltm263_source:'84882366',str_supersedes_ltm_id:old.id}});win.open(MED_WINDOWS.doseWizard)}}>Would you like to duplicate the selected medication? You will need to adjust dosage when completed.</StageMessageBox>}
+      {rx263&&win.is('cih-rx-ltm263-label')&&<CihRxLtm263Label med={current} onClose={win.close}/>}
+      {moveConfirmation&&<StageMessageBox id="rx263-add-ltm-confirm" title="Confirmation: Add to Long Term Medications" prefix="rx263-add-ltm-" buttons={[{label:'Yes',value:'yes'},{label:'No',value:'no'}]} onClose={value=>{const chosen=moveConfirmation;setMoveConfirmation(null);if(value==='yes')addToLtm(chosen)}}>Would you like to add the selected Prescription to the Long Term Medications List?</StageMessageBox>}
+      {mode==='ltm'&&(patient.chart==='900173'||isTb2017Treatment(patient.chart)||isTb2017Dot(patient.chart)||isTb2017Communication(patient.chart)||changedTbRx)&&win.is('cih-tb-adherence')&&(tbPaperMed??current)&&<CihTbAdherenceWindow key={(tbPaperMed??current)!.id} med={(tbPaperMed??current)!} onClose={()=>{setTbPaperMed(null);win.close()}}/>}
       <PBViewHeader title={title} right={<ChartHeaderIdentity />} />
       <div className={rx ? undefined : 'pb-ltm-cmdrow'}>
-        <PBCommandRow commands={commands} />
+        <PBCommandRow commands={noKnown.commands(commands.map(c=>rx263ReadOnly&&['New','New Record','Rx Wizard','Rx Favourite','Duplicate','Save','Delete','Delete Record','Renew','Review','No Known'].includes(c.label)?{...c,disabled:true}:c))} />
+        {noKnown.windows}
+        {changedTbRx&&<p>Provided returned documentary copies and completed clinician directions only. {tbRxChangeBoundary()} Provided label:{TB2017_RX_CHANGE_MED}. {isTb2024RxChange()?'Current source requires the completed old-adherence Data Entry task.':'Archived2017 source requires no Data Entry task for this TB prescription change.'}</p>}
+        {creationRx&&<PBButton command="current-mar-review-prior-rx" disabled={!current||current.id!==creationRx.id} onClick={()=>{if(current)reviewCurrentMarCreationRx(patient.chart,current)}}>Review Given Prior Rx and Office Note</PBButton>}
+        {cppSource.enabled&&record==='cpp-history-print-blocked'&&<p role="alert">Historical CPP records cannot use Printer Friendly Sheets. Use Prescriptions for Patient for the patient list.</p>}
+        {cppSource.enabled&&current?.cppDetails&&<PBButton command="cih-cpp-reopen" disabled={!cppSourceMayEdit(current,cppSource.actor)} onClick={()=>{setCpp(current.cppDetails!);win.open(CPP_WINDOWS.prescribing)}}>Open saved CPP</PBButton>}
       </div>
 
-      <ChartIdentityStrip search />
+      <ChartIdentityStrip search lookup={rx ? { value: filterText, onChange: setFilterText, fieldId: 'host.mois.field.cih-rx-filter', onEnter: value => { setFilterTerm(value); setCur(0) } } : undefined} />
 
       {/* c19: a band on the face under Search For, 26px from the Search For
           rule to the grid's — "Last Reviewed" 4px in, the date at 87.5 and
           the reviewer at 151.5 */}
       {!rx && (reviewed
         ? <div className="pb-row" style={{ padding: '0 0 0 4px', height: 25.5, gap: 0, flex: 'none' }} data-tutorial-id="host.mois.field.last-reviewed">
-            <span style={{ width: 83.5, flex: 'none' }}>Last Reviewed</span><span style={{ width: 64, flex: 'none' }}>{reviewed.date}</span><span>{reviewed.name}</span>
+            <span style={{ width: 83.5, flex: 'none' }}>Last Reviewed</span><span style={{ width: 64, flex: 'none' }}>{reviewed.date}</span><span>{reviewed.name}</span>{noKnown.label}
           </div>
-        : <div className="pb-row" style={{ padding: '0 0 0 4px', height: 25.5, flex: 'none' }} data-tutorial-id="host.mois.field.review-banner">Long Term Medications have not been reviewed for this patient</div>)}
+        : <div className="pb-row" style={{ padding: '0 0 0 4px', height: 25.5, flex: 'none' }} data-tutorial-id="host.mois.field.review-banner">Long Term Medications have not been reviewed for this patient{noKnown.label}</div>)}
 
       <div
         /* c19: Long Term's grid runs flush to the work area's edges, 237px tall.
@@ -393,7 +586,7 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
         />
         {/* reported as `host.dialog = 'record-option-list'` while it is down,
             the way the report folders' Option List is */}
-        {menuAt && <RowContextMenu at={menuAt} items={contextItems} onClose={() => setMenuAt(null)} reportDialog="record-option-list" />}
+        {menuAt && <RowContextMenu at={menuAt} items={contextItems.map(c=>rx263ReadOnly&&'label' in c&&['New Record','Delete Record','Save Changes','Void Prescription','UnVoid Prescription'].includes(c.label??'')?{...c,disabled:true}:c)} onClose={() => setMenuAt(null)} reportDialog="record-option-list" />}
       </div>
 
       {/* both folders' detail pane is c19's (evidence/MATRIX-R0754-comment
@@ -401,7 +594,7 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', padding: '0 0 11.5px 5px' }}>
         <div data-tutorial-id="host.mois.group.medication-detail" style={{ flex: '1 1 auto', minWidth: 0, background: 'var(--pb-face)', border: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
           <PBTabs tabs={DETAIL_TABS} active={detailTab} onChange={setDetailTab} compact>
-            <DetailPage key={current?.id ?? 'none'} rx={rx} cpp={detailTab === 'CPP'} med={current} onPrintHistory={() => win.open(MED_WINDOWS.history)} />
+            <DetailPage key={current?.id ?? 'none'} indication={linkedCondition?.str_problem_name??current?.indic??''} indicationLinked={!!linkedCondition} onIndicationLookup={canLinkIndication?()=>{if(current)setIndicationLookup(beginMedicationCondition(patient.chart,mode,rows,current.id))}:undefined} rx={rx} cpp={detailTab === 'CPP'} med={current} sourcePrefix={cdHub?'cih-tb2017-cdhub':undefined} sourceEditable={rx263?!rx263ReadOnly&&(!rx||!current||rxLtm263MayAmend(patient.chart,current)):cdHub||sourceLtm||!!stiProfile&&rx&&!current?.cppDetails&&(!current||cihStiRxMayAmend(current))} onSourcePatch={rx263?(patch)=>intoDraft(patch):cdHub?(patch)=>intoDraft(patch):sourceLtm?(patch)=>intoDraft(patch):stiProfile&&rx?(patch)=>{if(current&&!cihStiRxMayAmend(current)){setRecord('source-rx-locked');return}intoDraft(patch)}:undefined} onPrintHistory={() => win.open(MED_WINDOWS.history)} />
             {/* c19: the Created line and ENC# link sit inside the tab page,
                 under a rule, the value on the fields' left edge — on Rx too
                 (evidence/MATRIX-R0754-comment). Last Modified starts 348px
@@ -411,22 +604,33 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
               <span style={current?.modified ? { minWidth: 272, flex: 'none', whiteSpace: 'pre' } : { whiteSpace: 'pre' }}>{current?.created}</span>
               {current?.modified && <span style={{ whiteSpace: 'pre' }}>Last Modified: {current.modified}</span>}
               <span className="pb-row__spacer" />
-              <button className="pb-link">ENC# {current?.encounter && current.encounter !== '-1' ? current.encounter : 'EMPTY'}</button>
+              <PBButton bare className="pb-link" command={stiProfile?'cih-sti-rx-change-encounter':undefined} disabled={!!stiProfile&&(!current||!cihStiRxMayAmend(current))} onClick={()=>{if(stiProfile&&current)win.open('cih-sti-rx-encounter')}}>ENC# {current?.encounter && current.encounter !== '-1' ? current.encounter : 'EMPTY'}</PBButton>
             </div>
           </PBTabs>
         </div>
       </div>
 
       {/* ---- the windows this folder raises ---- */}
-      {win.is(MED_WINDOWS.drugLookup) && (
+      {currentTreatmentNotice&&current&&win.is('cih-tb-current-treatment-notice')&&<CihTbCurrentTreatmentNotice medication={current.id} onClose={win.close}/>}
+      {commSource&&current&&win.is('cih-tb2017-communication')&&<CihTb2017Communication medication={current.id} onClose={win.close}/>} 
+      {scpTag&&<DesktopLayer><TagToCarePlanDialog node="ltm" source={{id_medication_lt:scpTag.id,str_cdic:scpTag.cdic,str_medication:scpTag.med,dtm_start:scpTag.order,dtm_end:scpTag.end,str_dose_freq:scpTag.dose,str_office_note:scpTag.office}} onClose={()=>setScpTag(null)} onOk={()=>setScpTag(null)}/></DesktopLayer>}
+      {phaseIIDuplicate&&<StageMessageBox id="cih-phaseii-duplicate-confirm" title="Long Term Medications" prefix="cih-phaseii-duplicate-" buttons={[{label:'Yes',value:'yes'},{label:'No',value:'no'}]} onClose={value=>{const old=phaseIIDuplicate;setPhaseIIDuplicate(null);if(value!=='yes')return;startDraft({...old,id:newMedId('ltm'),order:MOIS_TODAY,end:'',dose:'',doses:[],ordinaryDoseState:undefined,record:{...old.record,str_phaseii_previous_id:old.id}});win.open(MED_WINDOWS.doseWizard)}}>Duplicate this Long Term Medication with a new dose? The supplied fictional scenario confirms the Primary Care Provider has already been informed and agrees to25mg daily. Save the new dose to retain and end the original50mg record.</StageMessageBox>}
+      {stiProfile&&win.is('cih-sti-rx-encounter')&&<CihStiRxEncounterWindow rows={area.session.saved.map(e=>({id:e.id,date:e.date,description:e.reason}))} onClose={win.close} onPick={id=>{if(current&&cihStiRxMayChangeEncounter(patient.chart,current,id,area.session.saved.map(e=>e.id))){const updated={...current,encounter:id};const next=saveCihStiRx(patient.chart,medicationSession,updated);if(next){update(()=>next);setDraft(null);setRecord('source-rx-linked');win.close()}}}}/>}
+      {stiProfile&&rx&&win.is(MED_WINDOWS.drugLookup)&&<CihStiRxDrugWindow onClose={win.close} onPick={d=>{intoDraft({med:d.term,generic:d.term,cdic:d.code,sourceStiCode:d.code,sourceStiProvenance:'Captured MOIS literal 153356708/145883851; canonical drug system unverified',atc:''});if(win.window?.args?.then===MED_WINDOWS.doseWizard)win.open(MED_WINDOWS.doseWizard);else win.close()}}/>}
+      {cdHub&&win.is(MED_WINDOWS.drugLookup)&&<CihTb2017CdHubLookup onClose={win.close} onPick={()=>{intoDraft({med:TB2017_CDHUB_MED,generic:'',cdic:'',atc:'',dose:'',dispense:'',doses:[],orderBy:'',record:{id_chart:patient.chart,str_tb2017_cdhub:'Y',str_product_identity_unverified:'Y',str_product_provenance:TB2017_CDHUB_PROVENANCE}});win.close()}}/>}
+      {!cdHub&&!(stiProfile&&rx)&&win.is(MED_WINDOWS.drugLookup) && (
         <DrugLookupWindow
+          sourceRows={isHfc251Ltm(patient.chart)&&!rx?[HFC251_LTM_DRUG]:rx263?(rxLtm263.get().kind.startsWith('denied-')?drugList.filter(d=>d.cdic==='00705438'&&d.generic==='HYDROMORPHONE HYDROCHLORIDE 1MG TABLET'):[RX_LTM263_DRUG]):isScp2017(patient.chart)?SCP2017_MEDICATIONS.map(row=>({f:row.code,generic:row.name,brand:'',atc:row.atc,atcName:'',cost:'',lca:'',cdic:row.code,manufacturer:''})):phaseIIDrugRows(patient.chart)}
           initial={typeof win.window?.args?.search === 'string' ? win.window.args.search : draft?.med ? draft.med.split(' ')[0] : ''}
           onClose={win.close}
           onPick={(d) => {
-            const cppDrug = rx && controlled && isScheduleOneA(d)
-            /* a historical row takes the drug and becomes CPP HX */
-            const type = draft?.type === 'HX' || draft?.type === 'CPP HX' ? (cppDrug ? 'CPP HX' : 'HX') : draft?.type ?? ''
-            intoDraft({ med: d.generic, generic: d.generic, atc: d.atc, cdic: d.cdic, type })
+            const drugSchedule1A = isScheduleOneA(d)
+            const historical = draft?.type === 'HX' || draft?.type === 'CPP HX'
+            /* Historical classification is independent of CPP prescribing permission.
+               Historical entries retain ordinary dose controls; this grants no CPP access. */
+            const cppDrug = rx && controlled && drugSchedule1A && !historical
+            const type = historical ? (drugSchedule1A ? 'CPP HX' : 'HX') : drugSchedule1A ? 'CPP' : draft?.type==='CPP'?'':draft?.type??''
+            intoDraft({ med: d.generic, generic: d.generic, atc: d.atc, cdic: d.cdic, type,...(isScp2017(patient.chart)?{record:{str_scp_source_page:'24806890',str_scp_source_code:d.cdic,str_scp_source_code_system:'',str_scp_source_provenance:'Captured2017 Code/Name/ATC; current product master unverified'}}:isPhaseIICompositions(patient.chart)?{record:phaseIIDrugProvenance(patient.chart,d)}:{}) })
             const then = win.window?.args?.then
             /* "Once you have selected your Schedule 1A drug and selected 'OK'
                this will open a new prescribing window" */
@@ -438,11 +642,14 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
       )}
       {win.is(MED_WINDOWS.doseWizard) && (
         <DoseWizardWindow
+          sourceProfile={rx263||!!stiProfile&&rx||patient.chart==='900174'||isPhaseIICompositions(patient.chart)||isTb2017MedicationChange(patient.chart)||changedTbRx}
+          sourceLtmDoseOnly={(isPhaseIICompositions(patient.chart)||isTb2017MedicationChange(patient.chart)||changedTbRx)&&!rx}
+          sourceNoteOnly={!!stiProfile&&rx&&rows.some(m=>m.id===(draft??current)?.id)}
           med={draft ?? current}
           multi={win.window?.args?.multi === true}
           onClose={win.close}
           onSave={(built, close) => {
-            intoDraft({ dose: built.dose, amount: built.amount, dispense: built.dispense, doses: built.doses, doseKind: 'S' })
+            intoDraft({ dose: built.dose, amount: built.amount, dispense: built.dispense, doses: built.doses, doseKind: built.doseKind??'S',ordinaryInstructions:built.ordinaryInstructions,ordinaryDoseState:built.ordinaryDoseState,...(built.comment!==undefined?{comment:built.comment,...(stiProfile?{sourceLot:built.comment.match(/LOT(?: NUMBER| #)?:\s*([^;\n]+)/i)?.[1]?.trim()??'',sourceDispensedDate:built.comment.match(/(?:DATE DISPENSED|DATE):\s*(\d{4}\.\d{2}\.\d{2})/i)?.[1]??''}:{})}:{}) })
             if (close) win.close()
           }}
         />
@@ -451,8 +658,8 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
         <FavouriteListWindow
           onClose={win.close}
           onPick={(f) => {
-            intoDraft({ med: f.med, generic: f.generic, cdic: f.cdic, dose: f.dose, amount: f.amount, doseKind: 'F' })
-            win.close()
+            if(cppSource.enabled&&f.cppDetails){const details={...structuredClone(f.cppDetails),start:''};intoDraft({med:f.med,generic:f.generic,cdic:f.cdic,dose:f.dose,amount:f.amount,doseKind:'F',type:'CPP',cppDetails:details});setCpp(details);win.open(CPP_WINDOWS.prescribing)}
+            else{intoDraft({ med: f.med, generic: f.generic, cdic: f.cdic, dose: f.dose, amount: f.amount, doseKind: 'F',...(stiProfile&&f.sourceStiPrescription?structuredClone(f.sourceStiPrescription):{}) });win.close()}
           }}
         />
       )}
@@ -468,7 +675,7 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
           the Sign and … buttons, open Please Sign; Sign and Task ends on
           Create New Task. */}
       {win.is(MED_WINDOWS.allergyWarning) && (
-        <PharmacokineticsAllergiesWindow
+        <RenewalPk
           onClose={() => {
             const include = win.window?.args?.include
             win.open(MED_WINDOWS.selectToPrint, { include: Array.isArray(include) ? include : [] })
@@ -482,29 +689,31 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
           onPrint={(job) => {
             /* nothing ticked, nothing to print */
             if (!job.include.length) { win.close(); return }
-            if (interactionsFor(job).length) win.open(MED_WINDOWS.interaction, { job })
+            if (renewalSource || rx263 || interactionsFor(job).length) win.open(MED_WINDOWS.interaction, { job })
             else printJob(job)
           }}
         />
       )}
       {win.is(MED_WINDOWS.interaction) && isPrintJob(win.window?.args?.job) && (
-        <DrugInteractionWindow
-          found={interactionsFor(win.window!.args!.job as PrintJob)}
+        renewalSource?<CihRenewal2016InteractionWindow onClose={()=>{cancelRenewal2016(patient.chart);win.close()}} onPrint={()=>printJob(win.window!.args!.job as PrintJob)}/>:<DrugInteractionWindow
+          unavailableReason={rx263?RX_LTM263_UNAVAILABLE:undefined} found={rx263?[]:interactionsFor(win.window!.args!.job as PrintJob)}
           onClose={win.close}
           onPrint={() => printJob(win.window!.args!.job as PrintJob)}
         />
       )}
       {win.is(MED_WINDOWS.pleaseSign) && isPrintJob(win.window?.args?.job) && (
         <PleaseSignWindow
+          requireInk={rx263}
           job={win.window!.args!.job as PrintJob}
           onClose={win.close}
           onAccept={() => {
             const job = win.window!.args!.job as PrintJob
-            filePrint(job, true)
+            const actualLocalPrintId=filePrint(job, true)
+            if(rx263&&!actualLocalPrintId){win.close();return}
             win.close()
             setRecord('printed')
             /* SRFax (2616562 `c85ea0f7…`): Sign and Fax queues it — C3 */
-            if (job.mode === 'sign-fax') openFrameWindow('fax-queued')
+            if (job.mode === 'sign-fax') {const draft=cihTransportSource.get().drafts.filter(r=>r.chart===patient.chart).slice(-1)[0];if(patient.chart==='900166'&&draft)openFrameWindow('cih-source-fax',{id:draft.id});else openFrameWindow('fax-queued')}
             /* #47: Create New Task, "PLEASE SEND PRESCRIPTION", linked to the
                prescription log record the signed print made. The stage keeps
                no tdt_prescription_log rows, so the first prescription's id
@@ -514,7 +723,7 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
                 chart: patient.chart,
                 patient: `${patient.last}, ${patient.first}`.toUpperCase(),
                 task: 'PLEASE SEND PRESCRIPTION',
-                linkedTo: `tdt_prescription_log - record id: ${job.include[0]?.replace(/\D/g, '') || '1'}`,
+                linkedTo: `tdt_prescription_log - record id: ${rx263?actualLocalPrintId:job.include[0]?.replace(/\D/g, '') || '1'}`,
               })
             }
           }}
@@ -523,17 +732,22 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
       {win.is(MED_WINDOWS.history) && <PrescriptionHistoryWindow onClose={win.close} onReprint={() => setRecord('reprinted')} />}
       {win.is(MED_WINDOWS.renew) && (
         <RenewLtmWindow
+          sourceProfile={rx263||harbourRenewal}
           preselect={typeof win.window?.args?.preselect === 'string' ? win.window.args.preselect : rows.find((m) => !m.end)?.id}
           onClose={win.close}
           onRenewed={(made, print) => {
+            if(harbourRenewal&&harbourRefill.get().kind!=='authorized-renewal'){win.close();setRecord('source-case-provides-no-renewal-authority');return}
             const scripts = made.map((m) => ({
-              ...m, id: newMedId('rx'), order: MOIS_TODAY, end: '', lastPrinted: '', created: `${MOIS_TODAY}  ${STAGE_USER}`, modified: '', record: undefined,
+              ...m, ...harbourRefillRenewedFields(patient.chart,m), ...(rx263?{record:{str_rx_ltm263_source:'84882366',str_renewed_ltm_id:m.id}}:{}), id: newMedId('rx'), order: MOIS_TODAY, end: '', lastPrinted: '', created: `${MOIS_TODAY}  ${STAGE_USER}`, modified: '', ...(!rx263&&!harbourRenewal?{record:undefined}:{}),
               dispense: m.amount === '0 ENTER ON RENEW' ? '0.0 ENTER ON RENEW' : m.amount,
             }))
             update((s) => ({ ...s, rxAdded: [...scripts, ...s.rxAdded] }))
             setRecord('renewed')
             /* Renew / Print (F2): Pharmacokinetics and Allergies, then the list (303229) */
+            if(renewalSource)beginRenewal2016(patient.chart,print?'alternate':'direct',scripts.map(m=>m.id))
             if (print) win.open(MED_WINDOWS.allergyWarning, { include: scripts.map((m) => m.id) })
+            else if(rx263&&scripts.length)win.open(MED_WINDOWS.interaction,{job:{mode:'print',include:scripts.map(m=>m.id),pharmacy:false,printer:'Default',fax:'DEFAULT'}})
+            else if(renewalSource&&scripts.length)win.open(MED_WINDOWS.interaction,{job:{mode:'print',include:scripts.map(m=>m.id),pharmacy:false,printer:'',fax:''}})
             else win.close()
           }}
         />
@@ -562,8 +776,8 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
       {win.is(CPP_WINDOWS.prescribing) && (draft ?? current) && (
         <CppPrescribingWindow
           med={(draft ?? current)!}
-          initial={cpp ?? undefined}
-          onClose={win.close}
+          initial={(draft?.cppDetails??current?.cppDetails??cpp) ?? undefined}
+          onClose={()=>{if(cppSource.enabled&&draft?.record?.str_cpp_duplicate_original_id){const original=draft.record.str_cpp_duplicate_original_id;setDraft(null);setCpp(null);setCur(Math.max(0,medicationSession.rxAdded.findIndex(row=>row.id===original)));setRecord('cpp-duplicate-cancelled')}win.close()}}
           onSave={(c) => { saveCpp(c); win.close() }}
           onPrint={(c) => { const id = saveCpp(c); win.open(CPP_WINDOWS.print, { id }) }}
         />
@@ -573,9 +787,9 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
           med={rows.find((m) => m.id === win.window?.args?.id) ?? (draft ?? current)!}
           c={cpp}
           onClose={win.close}
-          onPrint={() => {
+          onPrint={(signed) => {
             const id = typeof win.window?.args?.id === 'string' ? win.window.args.id : current?.id
-            if (id) filePrint({ mode: 'sign-print', include: [id], pharmacy: false, printer: 'Default', fax: 'DEFAULT' }, true)
+            if (id) filePrint({ mode: 'sign-print', include: [id], pharmacy: false, printer: cppSource.enabled?cihCppPrinter.get().printer:'Default', fax: 'DEFAULT' }, cppSource.enabled?!!signed:true)
             setRecord('cpp-printed')
             win.close()
           }}
@@ -586,6 +800,7 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
         <VoidReasonWindow
           onClose={win.close}
           onVoid={(reason) => {
+            if((stiProfile||rx263)&&!reason.trim())return
             if (current) update((s) => ({ ...s, voided: { ...s.voided, [current.id]: { by: STAGE_USER, date: MOIS_TODAY, reason } } }))
             win.close()
             setRecord('voided')
@@ -616,7 +831,7 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
   )
 }
 
-function DetailPage({ rx, cpp = false, med, onPrintHistory }: { rx: boolean; cpp?: boolean; med?: Med; onPrintHistory: () => void }) {
+export function DetailPage({ rx, cpp = false, med, onPrintHistory,sourceEditable,onSourcePatch,sourcePrefix,indication,onIndicationLookup,indicationLinked }: { indicationLinked?:boolean;indication?:string;onIndicationLookup?:()=>void;rx: boolean; cpp?: boolean; med?: Med; onPrintHistory: () => void;sourceEditable?:boolean;sourcePrefix?:string;onSourcePatch?:(patch:Partial<Med>)=>void }) {
   const flag = (key: string) => med?.record?.[key] === 'Y'
   /* Long Term's pane is laid out to c19 (2026-09-29 TRAINING capture, halved):
      labels 14.5px in, a 77px label column, 408px fields (ATC 87 · Started By
@@ -643,14 +858,14 @@ function DetailPage({ rx, cpp = false, med, onPrintHistory }: { rx: boolean; cpp
           {rx
             ? <span style={{ width: 84, flex: 'none', paddingLeft: 8 }}>Ordered By:</span>
             : <span style={{ width: 84, flex: 'none', textAlign: 'right', paddingRight: 7 }}>Started By:</span>}
-          <PBLookup w={233.5} defaultValue={med?.orderBy ?? ''} />
+          {onSourcePatch&&rx&&!cpp?<PBLookup w={233.5} value={med?.orderBy??''} readOnly={!sourceEditable} onChange={value=>onSourcePatch({orderBy:value})} fieldId="host.mois.field.cih-sti-rx-ordered-by"/>:<PBLookup w={233.5} defaultValue={med?.orderBy ?? ''} />}
         </div>
 
         <span className="pb-form__label" style={label}>Generic Name:</span>
         <PBTextArea rows={2} w="100%" readOnly defaultValue={med?.generic ?? ''} style={{ background: 'var(--pb-face)', height: 44 }} />
 
         <span className="pb-form__label" style={label}>Indication:</span>
-        <PBLookup w="100%" />
+        {sourcePrefix&&onSourcePatch?<PBLookup w="100%" value={indication??med?.indic??''} readOnly={indicationLinked} onChange={indicationLinked?undefined:value=>onSourcePatch({indic:value})} onDots={onIndicationLookup} fieldId={'host.mois.field.'+sourcePrefix+'-indication'}/>:<PBLookup w="100%" name="medication-condition-indication" value={indication??med?.indic??''} readOnly disabled={!onIndicationLookup&&!med?.conditionLink} onDots={onIndicationLookup} />}
 
         {cpp ? (
           <>
@@ -683,10 +898,10 @@ function DetailPage({ rx, cpp = false, med, onPrintHistory }: { rx: boolean; cpp
             <span className="pb-form__label" style={{ lineHeight: '14px' }}>
               {rx ? <>Comment:<br /><br />Printed on<br />Prescription</> : <>Instructions:<br /><br />(copied to<br />prescriptions)</>}
             </span>
-            <PBTextArea rows={5} w="100%" defaultValue={med?.comment ?? ''} style={{ height: 102 }} />
+            <PBTextArea rows={5} w="100%" {...(onSourcePatch?{value:med?.comment??'',readOnly:!sourceEditable,onChange:(e)=>onSourcePatch({comment:e.target.value})}:{defaultValue:med?.comment??''})} data-tutorial-id={sourcePrefix?'host.mois.field.'+sourcePrefix+'-comment':onSourcePatch?rx?'host.mois.field.cih-sti-rx-comment':'host.mois.field.cih-source-ltm-comment':undefined} style={{ height: 102 }} />
 
             <span className="pb-form__label" style={{ lineHeight: '14px' }}>Office Note<br />(not Printed):</span>
-            <PBTextArea rows={2} w="100%" defaultValue={med?.office ?? ''} data-tutorial-id="host.mois.field.office-note" style={{ height: rx ? 34 : 45 }} />
+            <CihScp2017TextField onTemplate={text=>onSourcePatch?.({office:text})} rows={2} w="100%" {...(onSourcePatch?{value:med?.office??'',readOnly:!sourceEditable,onChange:(e)=>{const value=e.target.value;onSourcePatch({office:value})}}:{defaultValue:med?.office??''})} data-tutorial-id="host.mois.field.office-note" style={{ height: rx ? 34 : 45 }} />
           </>
         )}
 
@@ -712,17 +927,17 @@ function DetailPage({ rx, cpp = false, med, onPrintHistory }: { rx: boolean; cpp
         <div className="pb-form" style={{ padding: 0, gridTemplateColumns: '58px 1fr', gap: '0px 14px' }}>
           <span className="pb-form__label pb-form__label--right">Instructions:</span>
           <div className="pb-row" style={{ gap: 0 }}>
-            <span style={{ width: 118.5, flex: 'none' }}><PBCheckbox label="Do Not Substitute" checked={med?.record?.str_no_substitute === 'Y'} /></span>
-            <PBCheckbox label="Do Not Adapt" checked={med?.record?.str_do_not_adapt === 'Y'} />
+            <span style={{ width: 118.5, flex: 'none' }}><PBCheckbox label="Do Not Substitute" checked={med?.ordinaryInstructions?.noSubstitute??(med?.record?.str_no_substitute === 'Y')} /></span>
+            <PBCheckbox label="Do Not Adapt" checked={med?.ordinaryInstructions?.noAdapt??(med?.record?.str_do_not_adapt === 'Y')} />
           </div>
           <span className="pb-form__label pb-form__label--right">PRN:</span>
-          <PBCheckbox label="(when necessary)" checked={med?.record?.str_prn === 'Y'} />
+          <PBCheckbox label="(when necessary)" checked={med?.ordinaryInstructions?.prn??(med?.record?.str_prn === 'Y')} />
           {rx && (
             <>
               <span className="pb-form__label pb-form__label--right">Repeat:</span>
               <div className="pb-row" style={{ gap: 0 }}>
-                <PBCheckbox checked={med?.record?.str_refill === 'Y'} />
-                <span style={{ marginLeft: 5, display: 'inline-flex' }}><PBInput w={42} defaultValue={med?.record?.str_refill === 'Y' ? med.record.num_repeat ?? '' : ''} /></span>
+                <PBCheckbox checked={med?.ordinaryInstructions?.repeat??(med?.record?.str_refill === 'Y')} />
+                <span style={{ marginLeft: 5, display: 'inline-flex' }}><PBInput w={42} defaultValue={med?.ordinaryInstructions?.repeat?med.ordinaryInstructions.repeatCount:med?.record?.str_refill === 'Y' ? med.record.num_repeat ?? '' : ''} /></span>
                 <span style={{ marginLeft: 4, fontWeight: 700 }}>&#10005;</span>
               </div>
             </>
@@ -754,11 +969,13 @@ function DetailPage({ rx, cpp = false, med, onPrintHistory }: { rx: boolean; cpp
    PrescriptionHistoryWindow.
    ========================================================================= */
 
-type PrintHxRow = { by: string; created: string; signed: string; method: string; mby: string; mwhen: string; version: string; items: Med[] }
+type PrintHxRow = { localId?:string; by: string; created: string; signed: string; method: string; mby: string; mwhen: string; version: string; items: Med[] }
 
 export function PrintHistoryView() {
+ const win=useScreenWindow()
   const patient = usePatient()
   const [session] = useMedSession()
+  useScreenReport(rxLtm263LifeOutcomes(patient.chart,session))
   const records = useNodeRecords('rx')
   const rxRows = useMedRows('rx')
   const [tab, setTab] = useState('Prescription Items')
@@ -766,7 +983,7 @@ export function PrintHistoryView() {
   const rows = useMemo<PrintHxRow[]>(() => {
     const dot = (v?: string) => (v ?? '').replace(/\//g, '.').replace(/:\d\d$/, '').replace(' ', ' @ ')
     const fromStage = session.printLog.map((e) => ({
-      by: e.by, created: e.date.replace('  ', ' @ '), signed: e.signed ? 'Y' : '', method: e.method ?? 'PRINT', mby: e.by, mwhen: e.date.replace('  ', ' @ '), version: e.version, items: e.items,
+      localId:e.id,by: isRxLtm263(patient.chart)?(e.items[0]?.created??'').replace(/^\d{4}\.\d{2}\.\d{2}\s+\d{2}:\d{2}\s+/,''):e.by, created: (isRxLtm263(patient.chart)?e.signedAt??e.items[0]?.created??e.date:e.date).replace('  ', ' @ '), signed: e.signed ? 'Y' : '', method: e.method ?? 'PRINT', mby: isRxLtm263(patient.chart)?e.completedBy??'':e.by, mwhen: (isRxLtm263(patient.chart)?e.completedAt??'':e.date).replace('  ', ' @ '), version: e.version, items: e.items,
     }))
     const fromExport = records.filter((r) => r.dtm_last_printed).map((r) => ({
       by: r.stp_user_create ?? '', created: dot(r.stp_date_create), signed: r.str_signing_method ? 'Y' : '',
@@ -783,6 +1000,7 @@ export function PrintHistoryView() {
   useScreenReport({ record: printed || null })
   return (
     <>
+      {isRxLtm263(patient.chart)&&win.is('rx263-workflow-summary')&&<CihRxLtm263Workflow onClose={win.close}/>}
       <PBViewHeader title="Prescription Print Hx" right={<ChartHeaderIdentity />} />
       <PBCommandRow commands={[{ label: 'Refresh' }, { label: 'Preview', disabled: !row, onClick: () => { setPrinted('reprinted'); if (row?.signed === 'Y') setAsking(true) } }]} />
       {asking && (
@@ -821,10 +1039,10 @@ export function PrintHistoryView() {
           <PBBand>Workflow Summary</PBBand>
           <div className="pb-form" style={{ gridTemplateColumns: '1fr auto', padding: '6px 8px', gap: 4 }}>
             <span>Messages:</span><span>0</span>
-            <span>Tasks:</span><span>0</span>
+            <span>Tasks:</span><span>{isRxLtm263(patient.chart)?workspaceStore.get().tasks.filter(t=>t.chart===patient.chart&&t.linkedTo==='tdt_prescription_log - record id: '+row?.localId).length:0}</span>
             <span>Acknowledgements:</span><span>0</span>
           </div>
-          <button className="pb-link">View Detail...</button>
+          <PBButton bare className="pb-link" command={isRxLtm263(patient.chart)?'rx263-print-workflow':undefined} onClick={()=>{if(isRxLtm263(patient.chart))win.open('rx263-workflow-summary')}}>View Detail...</PBButton>
         </div>
       </div>
     </>

@@ -59,7 +59,7 @@ export type RSDisabledIf = { field: string; is: string | boolean }
    `host.mois.command.<spec.id>-<id>[-<option slug>]`) and the key the
    output reads the value under. `label` is the caption in the left column;
    `hint` the grey text after the control.                                  */
-export type RSField =
+export type RSField = ({ visibleIf?: RSDisabledIf } & (
   /** a navy section heading, ruled below; `right` puts a control on
       the heading line (`CSV Output  ☐ Direct Output to Excel`) */
   | { kind: 'section'; label: string; right?: RSField }
@@ -90,6 +90,8 @@ export type RSField =
   | { kind: 'row'; label?: string; fields: RSField[] }
   /** side-by-side columns of lines (the "Other Options:" block of 304049) */
   | { kind: 'columns'; columns: RSField[][] }
+
+))
 
 /* --- what Ok produces ------------------------------------------------------ */
 

@@ -1,3 +1,5 @@
+import {slide182} from '../../data/cih-scheduler-slide182'
+import {CihSchedulerSlide182} from '../CihSchedulerSlide182'
 import { usePatientRoster } from '../../data/patient-context'
 import type { DayRow } from '../../data/schedulerStore'
 import { schedulerExtras, useSchedulerExtras } from '../../data/schedulerExtras'
@@ -32,7 +34,8 @@ import { useOpenWindow } from '../areaWindowRegistry'
    the row itself.
    ========================================================================= */
 
-export function PatientDetailSlide({ row }: { row: DayRow | undefined }) {
+export function PatientDetailSlide({row}:{row:DayRow|undefined}){const profile=slide182.use();return profile.enabled?<CihSchedulerSlide182 row={row}/>:<DefaultPatientDetailSlide row={row}/>}
+function DefaultPatientDetailSlide({ row }: { row: DayRow | undefined }) {
   const extras = useSchedulerExtras()
   const roster = usePatientRoster()
   const openWindow = useOpenWindow()

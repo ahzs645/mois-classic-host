@@ -258,6 +258,7 @@ export function preferenceRecord(p: SessionPreference): MoisRecord {
 }
 const preferenceFrom = (r: MoisRecord, prev: SessionPreference): SessionPreference => ({
   ...prev,
+  instruction: r.str_instruction_code ?? prev.instruction,
   subjectDetail: r.str_detail ?? '',
   instructionDetail: r.str_instruction ?? '',
   reason: r.str_reason_code ?? '',

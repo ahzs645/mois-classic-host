@@ -70,6 +70,8 @@ export const dispenseUnits = ['DAY', 'WEEK', 'MONTH', 'CAPSULES', 'TABLETS', 'DO
 
 /** A row of the Favourite Medication List. */
 export type FavouriteRow = {
+  sourceStiPrescription?:Pick<import('../screens/medication-model').Med,'sourceStiCode'|'sourceStiProvenance'|'ordinaryInstructions'|'ordinaryDoseState'|'doseKind'|'doses'|'dispense'|'comment'>
+  cppDetails?:import('../screens/ControlledRxWindows').CppDetails
   type: 'USER' | 'CLINIC'
   identifier: string
   med: string

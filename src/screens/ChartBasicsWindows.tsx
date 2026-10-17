@@ -1,4 +1,28 @@
-import { useState, type ReactElement, type ReactNode } from 'react'
+import{FAMILY287_CHILD,FAMILY287_MOTHER}from'../data/cih-historical-family287-contract'
+import{isFamily287,family287Rows}from'../data/cih-historical-family287'
+import{cihFamilyStore}from '../data/cih-family-history'
+import {clericalVisitRecall,clericalVisitFile,loadClericalVisitCsv} from '../data/cih-clerical-visit-recall-source'
+import {clericalPap,clericalPapSnapshot,clericalPapNavigatorFile,loadClericalPapFile,deleteClericalPapCsv} from '../data/cih-clerical-pap-source'
+import {SOURCE_MEASURES_CHART} from '../data/cih-measures-70457124-contract'
+import {sourceMeasureNavigation,sourceMeasureSignerMayUnsign} from '../data/cih-measures-70457124-navigation'
+import {SourceMeasureRoleControl} from './CihSourceMeasureNavigation247'
+import {root40HandoffDirectory} from '../data/cih-root40-handoff-source'
+import {isCollateralSource,COLLATERAL_SOURCE_ROLE} from '../data/cih-collateral-source'
+import {isTopsSource} from '../data/cih-tops-source'
+import {nhvcSopDirectory,isNhvcSopSource} from '../data/cih-nhvc-sop-source'
+import {useMergePracticeTransaction} from './CihMergePracticeBridge'
+import {markMergePracticeLogViewed} from '../data/cih-merge-practice-source'
+import {phaseIIReportState,phaseIIReportOutcomes,phaseIIReportNavigatorFile,loadPhaseIIReportFile,phaseIIReportFileReady,deletePhaseIIReportFile} from '../data/cih-phaseii-reports'
+import {postCovidDirectory} from '../data/cih-postcovid-source'
+import {POSTCOVID_CLINIC} from '../data/cih-postcovid-contract'
+import {covidProcedureProfiles} from '../data/cih-vaccination-procedures'
+import {cihRcdSource} from '../data/cih-rcd-source'
+import {RCD_ROLE,RCD_ASSISTANT_ROLE} from '../data/cih-rcd-workspace'
+import {isWdnyChart,WDNY_ROLE} from '../data/cih-wdny-source'
+import {cihCppConfiguration} from '../data/cih-cpp-source'
+import {useProviderRoster} from '../data/user-account-session'
+import { useSessionState } from '../host/screen-windows'
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { useChartRecords } from '../data/chart-records'
 import {
   SESSION_LOGIN, addPatientText, addSignatureEvent, nowStamp, recordMerge, rollBackMerge,
@@ -17,6 +41,7 @@ import { CmdButton, DemographicModal, DesktopLayer, DialogButtons, MspEligibilit
 import { toggled } from './listKit'
 import { RichtextReportWindow } from './PrintFlow'
 import { useScreenReport } from '../host/screen-state'
+import { cihAdoptionWorksheet,cihAdoptionNavigatorText } from '../data/cihAdoptionWorksheet'
 import { registerAreaWindow, type AreaWindowProps } from './areaWindowRegistry'
 import { lastFieldInfo } from '../host/hotkeys'
 
@@ -46,7 +71,7 @@ const windows: Record<string, (props: AreaWindowProps) => ReactElement | null> =
   about: ({ close }) => <AboutMoisDialog onClose={close} />,
   'default-value': ({ close, args }) => <DefaultValueDialog field={typeof args.field === 'string' ? args.field : undefined} value={typeof args.value === 'string' ? args.value : undefined} onClose={close} />,
   'msp-eligibility': ({ close }) => <MspEligibilityDialog onClose={close} />,
-  'select-file': ({ close, open }) => <SelectFileDialog onClose={close} onOpen={() => { close(); open('chart-navigator') }} />,
+  'select-file': ({ close, open }) => <SelectFileDialog onClose={close} onOpen={(file) => { close(); open('chart-navigator', { navigatorFile: file }) }} />,
   'print-demographics': ({ close }) => <PrintDemographicsWindow onClose={close} />,
   'family-summary': ({ close }) => <FamilySummaryDialog onClose={close} />,
   'account-summary': ({ close }) => <AccountSummaryDialog onClose={close} />,
@@ -127,48 +152,61 @@ function PrintLabelDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
-/* --- Change Desktop Provider -------------------------------------------------
-   art. 304393 ("Desktop Provider"): clicking the Desktop Provider field, or
-   Action ▸ Change Desktop Provider (Alt+D), opens a dialog where you pick the
-   provider, with "Save as my Default" at the bottom right; since 2.20 a
-   provider whose user account is inactive cannot be chosen.
-
-   UNVERIFIED LAYOUT: the manual describes this dialog but never shows it, so
-   the provider list, its columns (the day book's provider roster) and the
-   title are this emulator's reading of that paragraph, not a transcription. */
+/* Desktop For search, CIH 70459285 screenshot 70459288 (02.26.25).
+   The source contains real identities; the directory below is fictional. */
 function DesktopProviderDialog({ onClose }: { onClose: () => void }) {
   const desktop = useDesktopProvider()
-  const [cur, setCur] = useState(() => Math.max(0, daybookProviders.findIndex((p) => p.provider === desktop.provider)))
+  const [savedFilters, setSavedFilters] = useSessionState('cih-desktop-filter-default', { name: '', group: '', types: ['PROVIDER', 'ORG ROLE', 'ORGANIZATION'], active: true, inactive: false })
+  const [name, setName] = useState(savedFilters.name)
+  const [group, setGroup] = useState(savedFilters.group)
+  const [types, setTypes] = useState(savedFilters.types)
+  const [active, setActive] = useState(savedFilters.active)
+  const [inactive, setInactive] = useState(savedFilters.inactive)
+  const [saveFilter, setSaveFilter] = useState(false)
+  const sourceRoster=useProviderRoster()
+  const wdnyPatient=usePatient()
+  const rcdRole=cihRcdSource.get()[wdnyPatient.chart]?.role
+  const directory = [
+    ...(isCollateralSource(wdnyPatient.chart)?[{provider:COLLATERAL_SOURCE_ROLE,type:'Org Role',loc:'TRAINING CLINIC',kind:'ORG ROLE',members:'View Members',active:true}]:[]),
+    ...(isTopsSource(wdnyPatient.chart)?[{provider:'TOPS PRG',type:'Org Role',loc:'TRAINING CLINIC',kind:'ORG ROLE',members:'View Members',active:true}]:[]),
+    ...root40HandoffDirectory(wdnyPatient.chart).map(provider=>({provider,type:'Org Role',loc:'TRAINING CLINIC',kind:'ORG ROLE',members:'View Members',active:true})),...nhvcSopDirectory(wdnyPatient.chart).map(r=>({provider:r.name,type:'Org Role',loc:'URGENT VIRTUAL CLINIC NHA',kind:'ORG ROLE',members:'View Members',active:true})),
+    ...postCovidDirectory(wdnyPatient.chart).map(r=>({provider:r.name,type:r.kind==='role'?'Org Role':r.kind==='organization'?'Organization':'Provider',loc:POSTCOVID_CLINIC,kind:r.kind==='role'?'ORG ROLE':r.kind==='organization'?'ORGANIZATION':'PROVIDER',members:'View Members',active:true})),
+    ...(covidProcedureProfiles.get()[wdnyPatient.chart]?[{provider:'CALL CENTRE AGENTS',type:'Org Role',loc:'TRAINING HEALTH UNIT',kind:'ORG ROLE',members:'View Members',active:true}]:[]),
+    ...(rcdRole?[{provider:rcdRole==='coordinator'?RCD_ROLE:RCD_ASSISTANT_ROLE,type:'Org Role',loc:'TRAINING HEALTH UNIT',kind:'ORG ROLE',members:'View Members',active:true}]:[]),
+    ...(isWdnyChart(wdnyPatient.chart)?[{provider:WDNY_ROLE,type:'Org Role',loc:'TRAINING HAZELTON',kind:'ORG ROLE',members:'View Members',active:true}]:[]),
+    ...(cihCppConfiguration.get()?sourceRoster.filter(p=>p.provider==='CPP, TRAINING'):daybookProviders).map(row => ({ ...row, kind: row.type === 'Desktop' ? 'ORG ROLE' : 'PROVIDER', members: row.type === 'Desktop' ? 'View Members' : row.provider, active: true })),
+    { provider: 'TRAINING COMMUNITY TEAM', type: 'Organization', loc: 'TRAINING CLINIC', kind: 'ORGANIZATION', members: 'View Members', active: true },
+    { provider: 'TRAINING RN ROLE', type: 'Org Role', loc: 'TRAINING CLINIC', kind: 'ORG ROLE', members: 'View Members', active: true },
+  ]
+  const rows = directory.filter(row => row.provider.includes(name.toUpperCase()) && row.loc.includes(group.toUpperCase()) && types.includes(row.kind) && (row.active ? active : inactive))
+  const [selected, setSelected] = useState(desktop.provider)
+  const cur = rows.findIndex(row => row.provider === selected)
+  useScreenReport(cihCppConfiguration.get()?{cihCppCfgCandidate:rows[cur]?.provider==='CPP, TRAINING'}:{})
   const pick = (asDefault: boolean) => {
-    const row = daybookProviders[cur]
-    if (row) setDesktopProvider(row.provider, asDefault)
-    onClose()
+    const row = rows[cur]
+    if (!row || !row.active) return
+    setDesktopProvider(row.provider, asDefault)
+    if (saveFilter) setSavedFilters({ name, group, types, active, inactive })
+    if (!asDefault) onClose()
   }
+  const toggleType = (type: string, on: boolean) => setTypes(values => on ? [...values, type] : values.filter(value => value !== type))
   return (
-    <DemographicModal title="Change Desktop Provider" width={520} height={360} onClose={onClose} dialog="desktop-provider">
-      <div style={{ padding: 10, flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <PBBand>Desktop Provider</PBBand>
+    <DemographicModal title="Search Window" width={1008} height={736} onClose={onClose} dialog="desktop-provider">
+      <div style={{ padding: '10px 12px', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ border: '1px solid #929292', padding: 8, background: 'linear-gradient(#c7e6ef, #f5f5f5)', display: 'grid', gridTemplateColumns: '1fr 280px 180px', gap: 8 }}>
+          <div>Search for:<div className="pb-row" style={{ gap: 10, marginTop: 8 }}><span style={{ width: 48 }}>Name:</span><PBInput w={260} value={name} onChange={event => setName(event.target.value)} data-tutorial-id="host.mois.field.desktop-search-name" /></div><div className="pb-row" style={{ gap: 10, marginTop: 6 }}><span style={{ width: 48 }}>Group:</span><PBInput w={260} value={group} onChange={event => setGroup(event.target.value)} data-tutorial-id="host.mois.field.desktop-search-group" /></div></div>
+          <div>Include Type(s):{[['PROVIDER', 'Providers'], ['ORG ROLE', 'Org. Roles'], ['ORGANIZATION', 'Organizations']].map(([type, label]) => <div key={type} style={{ marginTop: 5 }}><PBCheckbox label={label} checked={types.includes(type)} onChange={on => toggleType(type, on)} /></div>)}</div>
+          <div>Record Status:<div style={{ marginTop: 8 }}><PBCheckbox label="Active" checked={active} onChange={setActive} /></div><div style={{ marginTop: 5 }}><PBCheckbox label="Inactive" checked={inactive} onChange={setInactive} /></div></div>
+        </div>
         <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
-          <PBDataWindow
-            rows={daybookProviders}
-            current={cur}
-            onCurrentChange={setCur}
-            onActivate={() => pick(false)}
-            rowTutorialId={(r) => `host.mois.row.provider-${r.provider.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
-            columns={[
-              { key: 'provider', header: 'Provider', width: 220 },
-              { key: 'type', header: 'Type', width: 130 },
-              { key: 'loc', header: 'Location' },
-            ]}
-          />
+          <PBDataWindow rows={rows} current={cur} onCurrentChange={index => { const row = rows[index]; if (row) setSelected(row.provider) }} onActivate={() => pick(false)}
+            rowTutorialId={row => `host.mois.row.provider-${row.provider.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
+            columns={[{ key: 'provider', header: 'Name', width: 220 }, { key: 'members', header: 'Associated User / Members', width: 225 }, { key: 'loc', header: 'Group', width: 105 }, { key: 'kind', header: 'Type', width: 85 }, { key: 'active', header: 'Active', width: 45, render: row => row.active ? 'Y' : 'N' }, { key: 'practitioner', header: 'Practition No.', width: 90 }, { key: 'payee', header: 'Payee No.', width: 85 }, { key: 'payment', header: 'Payment Type', width: 90 }]} />
         </div>
       </div>
-      <div className="pb-row" style={{ padding: '0 10px 10px', gap: 10 }}>
-        <span className="pb-row__spacer" />
-        <CmdButton command="desktop-provider-ok" wide onClick={() => pick(false)}>Ok</CmdButton>
-        <CmdButton command="desktop-provider-cancel" wide onClick={onClose}>Cancel</CmdButton>
-        <span className="pb-row__spacer" />
-        <CmdButton command="save-as-my-default" onClick={() => pick(true)}>Save as my Default</CmdButton>
+      <div className="pb-row" style={{ padding: '0 12px 10px', gap: 10 }}>
+        <PBCheckbox label="Save Filter as My Default" checked={saveFilter} onChange={setSaveFilter} />
+        <span className="pb-row__spacer" /><CmdButton command="desktop-provider-ok" wide onClick={() => pick(false)}>Ok</CmdButton><CmdButton command="desktop-provider-cancel" wide onClick={onClose}>Cancel</CmdButton><span className="pb-row__spacer" /><CmdButton command="save-as-my-default" onClick={() => pick(true)}>Save as my Default</CmdButton>
       </div>
     </DemographicModal>
   )
@@ -177,7 +215,8 @@ function DesktopProviderDialog({ onClose }: { onClose: () => void }) {
 /** The frame's "Desktop For:" strip: the Desktop Provider, and the way to
     change it by clicking in the field (art. 304393). */
 export function DesktopProviderField({ onOpen }: { onOpen: () => void }) {
-  const desktop = useDesktopProvider()
+  const desktop = useDesktopProvider();const sourcePatient=usePatient()
+  useScreenReport({...(isNhvcSopSource(sourcePatient.chart)?{cihNhvcSopCoordinatorDesktop:desktop.provider==='NHVC 1 COORD 1 NHA',cihNhvcSopDesktopRestored:desktop.provider==='TECHNICAL SUPPORT'}:{}),desktopSelectionChanged:desktop.provider !== 'TECHNICAL SUPPORT', desktopDefaultSaved:desktop.provider === desktop.saved && desktop.saved !== 'TECHNICAL SUPPORT' })
   return (
     <button
       type="button"
@@ -256,40 +295,64 @@ function DefaultValueDialog({ field: asked, value, onClose }: { field?: string; 
    that a .txt is not listed until Files of type is set to All Files (*.*),
    so the default filter here lists CSV files only. The desktop's contents are
    this stage's sample files, not a transcription. */
+export type ChartNavigatorFile = { kind: 'CHART' | 'PHN'; identifiers: string[] }
+/** Single-column source format only. Report title rows and multi-column reports are rejected. */
+export function parseChartNavigatorText(text: string): ChartNavigatorFile | null {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+  const value = (line: string) => line.replace(/^"(.*)"$/, '$1')
+  const kind = value(lines[0] ?? '')
+  if (kind !== 'CHART' && kind !== 'PHN') return null
+  const identifiers = lines.slice(1).map(value)
+  if (!identifiers.length || identifiers.some(id => !/^\d+$/.test(id))) return null
+  return { kind, identifiers }
+}
 const SAMPLE_FILES = [
-  { name: 'CHART', kind: 'Microsoft Excel Comma Separated Values File', size: '1 KB', csv: true },
-  { name: 'PHN', kind: 'Text Document', size: '76 bytes', csv: false },
+  { name: 'CHART', kind: 'Microsoft Excel Comma Separated Values File', size: '1 KB', csv: true, text: 'CHART\n2429\n3598\n3424\n3924\n746' },
+  { name: 'PHN', kind: 'Text Document', size: '76 bytes', csv: false, text: '' },
+  { name: 'MAIL-MERGE', kind: 'Microsoft Excel Comma Separated Values File', size: '20 bytes', csv: true, text: 'CHART\n900135\n900136' },
+  { name: 'TRAINING', kind: 'Microsoft Excel Comma Separated Values File', size: '20 bytes', csv: true, text: 'CHART\n87288\n3424' },
+  { name: 'REPORT-TITLE', kind: 'Microsoft Excel Comma Separated Values File', size: '48 bytes', csv: true, text: 'Unresulted Orders Report\nCHART\n87288' },
 ]
-function SelectFileDialog({ onClose, onOpen }: { onClose: () => void; onOpen: () => void }) {
+function SelectFileDialog({ onClose, onOpen }: { onClose: () => void; onOpen: (file: ChartNavigatorFile) => void }) {
   const [all, setAll] = useState(false)
-  const files = SAMPLE_FILES.filter((f) => all || f.csv)
+  const roster = usePatientRoster()
+  phaseIIReportState.use()
+  clericalPap.use()
+  clericalVisitRecall.use()
+  const visitFile=clericalVisitFile()
+  const papFile=clericalPapNavigatorFile()
+  const phasePatient=usePatient()
+  const phaseFile=phasePatient.chart==='900218'?phaseIIReportNavigatorFile():null
+  const adoption=cihAdoptionWorksheet.use()
+  const generated=adoption.csv?[{name:'SERVICES-CORRECTION.csv',kind:'Microsoft Excel Comma Separated Values File',size:`${adoption.csv.length} bytes`,csv:true,text:cihAdoptionNavigatorText()}]:[]
+  const files = [...SAMPLE_FILES,...generated,...(phaseFile?[phaseFile]:[]),...(papFile?[papFile]:[]),...(visitFile?[visitFile]:[])].filter((f) => all || f.csv)
   const [name, setName] = useState('CHART')
+  const [error, setError] = useState(false)
+  const openFile = (chosen = name) => {
+    const file = files.find(f => f.name === chosen)
+    const text = file?.name === 'PHN' ? 'PHN\n' + roster.filter(p => p.chart === '87288' || p.chart === '3424').map(p => (p.insurance ?? '').replace(/\D/g,'')).filter(Boolean).join('\n') : file?.text ?? ''
+    const parsed = file?.name==='LA-REVIEW.csv'?loadClericalVisitCsv(text):file?.name==='PAP-REVIEW.csv'?loadClericalPapFile(text):file?.name==='PhaseII.csv'?loadPhaseIIReportFile(text):parseChartNavigatorText(text)
+    if (!parsed) { setError(true); return }
+    onOpen(parsed)
+  }
+  useScreenReport({...clericalPapSnapshot(),...phaseIIReportOutcomes(phasePatient.chart), cihNavigatorInvalidFile: error, cihNavigatorFileReady: name==='LA-REVIEW.csv'?!!visitFile:name==='PAP-REVIEW.csv'?!!papFile:name==='PhaseII.csv'?phaseIIReportFileReady(files.find(f=>f.name===name)?.text??''):!!parseChartNavigatorText(files.find(f => f.name === name)?.text ?? '') })
   return (
     <DemographicModal title="Select File" width={640} height={330} onClose={onClose} dialog="select-file">
       <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 auto', minHeight: 0 }}>
-        <div className="pb-row"><span>Look in:</span><PBSelect aria-label="Look in" options={['Desktop']} w={220} /></div>
+        <div className="pb-row"><span>Look in:</span><PBSelect aria-label="Look in" options={['Desktop', 'U:\\Training (local fixture)']} w={220} /></div>
         <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
-          <PBDataWindow
-            gutter={false}
-            rows={files}
-            current={Math.max(0, files.findIndex((f) => f.name === name))}
-            onCurrentChange={(i) => files[i] && setName(files[i].name)}
-            onActivate={onOpen}
+          <PBDataWindow gutter={false} rows={files} current={Math.max(0, files.findIndex((f) => f.name === name))}
+            onCurrentChange={(i) => { if (files[i]) { setName(files[i].name); setError(false) } }} onActivate={f => openFile(f.name)}
             rowTutorialId={(r) => `host.mois.row.file-${r.name.toLowerCase()}`}
-            columns={[
-              { key: 'name', header: 'Name', width: 180 },
-              { key: 'kind', header: 'Type' },
-              { key: 'size', header: 'Size', width: 80, align: 'right' },
-            ]}
-            empty=" "
-          />
+            columns={[{ key: 'name', header: 'Name', width: 180 }, { key: 'kind', header: 'Type' }, { key: 'size', header: 'Size', width: 80, align: 'right' }]} empty=" " />
         </div>
+        {papFile&&<CmdButton command="clerical-pap-file-delete" disabled={name!=='PAP-REVIEW.csv'||!clericalPap.get().loaded.length} onClick={()=>{if(deleteClericalPapCsv())setName('')}}>Delete local CSV</CmdButton>}
+        {phaseFile&&<CmdButton command="phaseii-file-delete" disabled={name!=='PhaseII.csv'||!phaseIIReportState.get().loaded} onClick={()=>{if(deletePhaseIIReportFile())setName('')}}>Delete</CmdButton>}
+        {error && <div role="alert" style={{ color: '#a00000' }}>Local file validation: use one CHART or PHN column only, without report title rows.</div>}
         <div className="pb-form" style={{ padding: 0, gridTemplateColumns: '80px 1fr 90px', alignItems: 'center' }}>
-          <span>File name:</span>
-          <PBInput aria-label="File name" value={name} onChange={(e) => setName(e.target.value)} />
-          <CmdButton command="select-file-open" disabled={!name} onClick={onOpen}>Open</CmdButton>
-          <span>Files of type:</span>
-          <PBSelect aria-label="Files of type" options={['CSV Files (*.csv)', 'All Files (*.*)']} value={all ? 'All Files (*.*)' : 'CSV Files (*.csv)'} onChange={(e) => setAll(e.target.value.startsWith('All'))} />
+          <span>File name:</span><PBInput data-tutorial-id="host.mois.field.navigator-file-name" aria-label="File name" value={name} onChange={(e) => { setName(e.target.value); setError(false) }} />
+          <CmdButton command="select-file-open" disabled={!name} onClick={() => openFile()}>Open</CmdButton>
+          <span>Files of type:</span><PBSelect data-tutorial-id="host.mois.field.navigator-file-type" aria-label="Files of type" options={['CSV Files (*.csv)', 'All Files (*.*)']} value={all ? 'All Files (*.*)' : 'CSV Files (*.csv)'} onChange={(e) => setAll(e.target.value.startsWith('All'))} />
           <CmdButton command="select-file-cancel" onClick={onClose}>Cancel</CmdButton>
         </div>
       </div>
@@ -369,7 +432,9 @@ function PrintDemographicsWindow({ onClose }: { onClose: () => void }) {
    — 87288's one relative has none — does not appear. */
 function FamilySummaryDialog({ onClose }: { onClose: () => void }) {
   const roster = usePatientRoster()
-  const family = useChartRecords('family_hx')
+  const contextChart=usePatient().chart;cihFamilyStore.use();
+  const exportedFamily=useChartRecords('family_hx')
+  const family=isFamily287(contextChart)?family287Rows(contextChart).map(r=>({id_chart_relative:r.linkedChart,str_relationship:r.relationship})):exportedFamily
   const rows = family
     /* a Family Hx row names a relative; only one linked to a chart of this
        clinic (`id_chart_relative`) is a family member the summary can list */
@@ -379,6 +444,7 @@ function FamilySummaryDialog({ onClose }: { onClose: () => void }) {
       chart: chart!.chart, name: `${chart!.last}, ${chart!.first}`, relationship: f.str_relationship ?? '',
       dob: chart!.dob, home: chart!.home ?? '', work: chart!.work ?? '',
     }))
+  useScreenReport(isFamily287(contextChart)?{historical287FamilySummaryExact:rows.length===1&&rows[0]?.chart===(contextChart===FAMILY287_CHILD?FAMILY287_MOTHER:FAMILY287_CHILD)}:{})
   return (
     <DemographicModal title="Family Summary" width={700} height={470} onClose={onClose} dialog="family-summary">
       <div style={{ padding: 10, flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
@@ -482,6 +548,7 @@ function CmdMessageBox({ title, icon, buttons, prefix, onClose, children }: {
 type MergeItem = { item: string; main: string; archive: string }
 
 function MergeChartDialog({ onClose }: { onClose: () => void }) {
+  const practice=useMergePracticeTransaction()
   const p = usePatient()
   const roster = usePatientRoster()
   const [reason, setReason] = useState('')
@@ -502,7 +569,7 @@ function MergeChartDialog({ onClose }: { onClose: () => void }) {
   ]
   const differing = a ? items.filter((i) => i.main.trim() !== i.archive.trim()) : []
   const toReview = differing.filter((i) => !okay.has(i.item)).length
-  const complete = !!a && toReview === 0
+  const complete = !!a && toReview === 0 && (!practice.enabled||practice.canMerge(p.chart,a.chart,reason))
   useScreenReport(step === 'confirm' ? { prompt: 'confirm-chart-merge' } : step === 'done' ? { prompt: 'merge-complete' }
     : lookup ? { prompt: 'chart-lookup' } : a ? { prompt: complete ? 'merge-ready' : 'merge-investigate' } : {})
   const merge = () => { if (complete) setStep('confirm') }
@@ -596,6 +663,7 @@ function MergeChartDialog({ onClose }: { onClose: () => void }) {
           buttons={[{ label: 'Yes', value: 'yes', default: true }, { label: 'No', value: 'no' }]}
           onClose={(v) => {
             if (v !== 'yes') { setStep(null); return }
+            if(!practice.merge(p.chart,a.chart,reason)){setStep(null);return}
             recordMerge(p.chart, {
               mergeDate: stamp.date, user: SESSION_LOGIN, reason, status: 'ACTIVE', chart: a.chart,
               patient: `${a.first}  ${a.last}`, dob: a.dob, sex: a.gender, insBy: a.insuranceBy ?? '',
@@ -655,6 +723,7 @@ function CurrentChartBand({ bchn = true }: { bchn?: boolean }) {
 }
 
 function UnmergeChartDialog({ onClose }: { onClose: () => void }) {
+  const practice=useMergePracticeTransaction()
   const p = usePatient()
   const log = useMergeLog(p.chart).filter((r) => r.status === 'ACTIVE')
   const [cur, setCur] = useState(0)
@@ -690,6 +759,7 @@ function UnmergeChartDialog({ onClose }: { onClose: () => void }) {
           buttons={[{ label: 'Yes', value: 'yes', default: true }, { label: 'No', value: 'no' }]}
           onClose={(v) => {
             if (v !== 'yes') { setStep(null); return }
+            if(!practice.unmerge(p.chart,row.chart)){setStep(null);return}
             rollBackMerge(p.chart, row.chart, nowStamp().date, SESSION_LOGIN)
             setStep('done')
           }}
@@ -714,6 +784,7 @@ function UnmergeChartDialog({ onClose }: { onClose: () => void }) {
    grid (Rollback Date / Rollback By / Reason / Status / Chart / Patient Name
    / DOB / Sex / Ins By / Insurance Number / Dep). Read-only; Esc closes. */
 function MergeLogDialog({ onClose }: { onClose: () => void }) {
+  useEffect(()=>{markMergePracticeLogViewed()},[])
   const p = usePatient()
   const log = useMergeLog(p.chart)
   const rolled = log.filter((r) => r.status === 'ROLLED BACK')
@@ -834,6 +905,7 @@ export function RecordHistoryDialog({ recordKey, signed, onClose }: {
   onClose: () => void
 }) {
   const history = useSignatureHistory(recordKey)
+  const sourceActor=sourceMeasureNavigation.use(),sourceRecord=recordKey.startsWith(SOURCE_MEASURES_CHART+':measures:'),actor=sourceRecord?sourceActor.actor:SESSION_LOGIN,mayUnsign=!signed||sourceMeasureSignerMayUnsign(recordKey,actor)
   const [asking, setAsking] = useState(false)
   const [reason, setReason] = useState('')
   const verb = signed ? 'Unsign' : 'Sign'
@@ -841,6 +913,7 @@ export function RecordHistoryDialog({ recordKey, signed, onClose }: {
   useScreenReport(asking ? { dialog: signed ? 'unsign-record' : 'sign-record' } : {})
   return (
     <DemographicModal title="Record History" width={640} height={380} onClose={onClose} dialog="record-history">
+      {sourceRecord&&<SourceMeasureRoleControl/>}{sourceRecord&&!mayUnsign&&<p role='alert' style={{padding:8}}>Only the user who signed this actual Measure may unsign it. The retained record and history are unchanged.</p>}
       <div style={{ padding: 6, flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
         <PBDataWindow
           gutter={false}
@@ -856,22 +929,23 @@ export function RecordHistoryDialog({ recordKey, signed, onClose }: {
         />
       </div>
       <div className="pb-row" style={{ padding: '0 6px 8px' }}>
-        <CmdButton command={`${verb.toLowerCase()}-record`} wide onClick={() => { setReason(''); setAsking(true) }}>{verb} Record</CmdButton>
+        <CmdButton command={`${verb.toLowerCase()}-record`} wide disabled={!mayUnsign} onClick={() => { setReason(''); setAsking(true) }}>{verb} Record</CmdButton>
         <span className="pb-row__spacer" />
         <CmdButton command="record-history-close" wide onClick={onClose}>Close</CmdButton>
       </div>
       {asking && (
         <DemographicModal title={`${verb} Current Record`} width={360} onClose={() => setAsking(false)}>
           <div className="pb-form" style={{ padding: '14px 18px', gridTemplateColumns: '80px 1fr', alignItems: 'start' }}>
-            <span>User Name:</span><b>{SESSION_LOGIN}</b>
+            <span>User Name:</span><b>{actor}</b>
             <span>Date:</span><span>{stamp.date}</span>
             <span>Time:</span><span>{stamp.time}</span>
             <span>Reason:</span>
             <PBTextArea aria-label={`${verb} reason`} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} data-tutorial-id="host.mois.field.signature-reason" />
           </div>
           <DialogButtons>
-            <CmdButton command={`confirm-${verb.toLowerCase()}`} wide disabled={!reason.trim()} onClick={() => {
-              addSignatureEvent(recordKey, { ...stamp, action: signed ? 'UNSIGNED' : 'SIGNED', user: SESSION_LOGIN, reason: reason.trim() })
+            <CmdButton command={`confirm-${verb.toLowerCase()}`} wide disabled={!reason.trim()||!mayUnsign} onClick={() => {
+              if(!reason.trim()||!mayUnsign)return
+              addSignatureEvent(recordKey, { ...stamp, action: signed ? 'UNSIGNED' : 'SIGNED', user: actor, reason: reason.trim() })
               setAsking(false)
             }}>{verb}</CmdButton>
             <CmdButton command="signature-cancel" wide onClick={() => setAsking(false)}>Cancel</CmdButton>

@@ -1,3 +1,4 @@
+import {path251QuickEntryTemplates} from '../data/cih-programme251-path-paper-source'
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   QUICK_ENTRY_CHART_TITLE, QUICK_ENTRY_EDITOR_TITLE, QUICK_ENTRY_GROUPS, TRAINING_QUICK_ENTRY_HEADER, exportedQuickEntries,
@@ -12,7 +13,7 @@ import { SESSION_USER } from '../data/chartSession'
 import { usePatient } from '../data/patient-context'
 import { MOIS_TODAY } from '../data/patients'
 import { DESKTOP_PROVIDER } from '../data/letterFlow'
-import { PBCheckbox, PBDataWindow, PBInput, PBPatientBand, PBSelect, PBTextArea, pbSlug } from '../pb'
+import { PBCheckbox, PBDataWindow, PBInput, PBPatientBand, PBSelect, PBTextArea, pbSlug, usePBInstrumentation } from '../pb'
 import { registerAreaWindow, type AreaWindowProps } from './areaWindowRegistry'
 import { RaisedMessageBox } from './RaisedMessageBox'
 import { Win32FileDialog } from './fileDialog'
@@ -534,9 +535,10 @@ function ChartFields({ group, t, v, set }: {
 }
 
 function ChartQuickEntryWindow({ args, close }: AreaWindowProps) {
+  const instrumentation=usePBInstrumentation()
   const patient = usePatient()
   const group: ChartGroup = CHART_GROUPS.includes(args.group as ChartGroup) ? args.group as ChartGroup : 'Chart Preference'
-  const all = useQuickEntryTemplates()
+  const all = path251QuickEntryTemplates(patient.chart,useQuickEntryTemplates())
   const [find, setFind] = useState('')
   const templates = all.filter((t) => t.group === group && t.name.toLowerCase().includes(find.trim().toLowerCase()))
   const [cur, setCur] = useState(0)
@@ -574,7 +576,7 @@ function ChartQuickEntryWindow({ args, close }: AreaWindowProps) {
             {templates.map((x, i) => (
               <div key={x.id} role="option" aria-selected={i === cur}
                 data-tutorial-id={`host.mois.row.quick-entry-${pbSlug(x.name)}`}
-                onClick={() => pick(i)} onDoubleClick={() => { pick(i) }}
+                onMouseDown={event=>{pick(i);if(event.nativeEvent.isTrusted)instrumentation?.report('selectRow',{row:`quick-entry-${pbSlug(x.name)}`})}} onClick={() => pick(i)} onDoubleClick={() => { pick(i) }}
                 style={{ padding: '4px 6px', cursor: 'default', background: i === cur ? '#0078d7' : undefined, color: i === cur ? '#fff' : undefined }}>
                 {x.name}
               </div>

@@ -1,0 +1,11 @@
+export const CHEAT265_PGSCAN_FIXTURE='cih-cheatsites265-pg-otpt-scanned-referral'
+export const CHEAT265_PGSCAN_ORDER='cheatsites265-pg-otpt-referral'
+export const CHEAT265_PGSCAN_FILE='TRAINING-PG-OTPT-REFERRAL-265.pdf'
+export const CHEAT265_PGSCAN_TEAMS=['PCIPT 1 PRG','PCIPT 2 PRG','PCIPT 3 PRG','PCIPT 4 PRG','PCIPT 5 PRG','PCIPT 6 PRG','PCIPT 7 PRG'] as const
+export const CHEAT265_PGSCAN_TEAM='PCIPT 2 PRG'
+export const CHEAT265_PGSCAN_DISTRIBUTE='PCIPT OT/PT PRG'
+export const CHEAT265_PGSCAN_BY='TRAINING REFERRING CLINICIAN'
+export const CHEAT265_PGSCAN_REPORTS=['Rehab Palliative','Rehab Wound','Rehab Orthopedic','Rehab Home Safety/Equipment','Rehab Manual Wheelchair','Rehab Power Wheelchair','Rehab Exercises','Rehab Chest Physio','Rehab Dysphagia','Rehab Mob/Balance'] as const
+export const CHEAT265_PGSCAN_REPORT='Rehab Mob/Balance'
+export const CHEAT265_PGSCAN_PAPER='NEUTRAL PG OT/PT SCANNED REFERRAL - TRAINING ONLY\nChart900265 / Source186024165\nNOT AN APPROVED OR COMPLETED CLINICAL REFERRAL\nThe responsible fictional team expressly supplies PCIPT2PRG as the already physician-paired team, HCC66 Community Rehabilitation, Distribute PCIPT OT/PT PRG and Report Rehab Mob/Balance. No clinical findings, eligibility or referral recommendation is inferred. No physical scanner, outside receipt, external distribution or clinical assessment is performed.'
+export const CHEAT265_PGSCAN_PATHS=['cheatsites265PgScanFiled','cheatsites265PgScanOrderSamePaper','cheatsites265PgScanTeamConnectionSaved','cheatsites265PgScanNoTasksOrServices'] as const

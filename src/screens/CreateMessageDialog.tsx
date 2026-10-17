@@ -1,3 +1,15 @@
+import {currentPreviousAefiMessageMetadata} from '../data/cih-current-aefi-previous-documentary'
+import {useScreenReport} from '../host/screen-state'
+import {phaseI175MessageReplySource} from '../data/cih-phasei175-message'
+import {PHASEI175_MESSAGE_REPLY} from '../data/cih-phasei175-message-contract'
+import {programme251Directory} from '../data/cih-programme251-source'
+import {root40HandoffDirectory} from '../data/cih-root40-handoff-source'
+import {nhvcSopDirectory,isNhvcSopSource} from '../data/cih-nhvc-sop-source'
+import {aefiManagerEnabled,AEFI_MANAGER_ROLE,AEFI_MANAGER_COPY} from '../data/cih-aefi-manager-outgoing'
+import {aefiAnalystEnabled,AEFI_ANALYST_ROLE} from '../data/cih-aefi-analyst-handoff'
+import {TB_RECEIVING_ROLES,tbRecommendationEnabled,cihTbRecommendations} from '../data/cih-tb-recommendation-followups'
+import {cihProgrammeDirectory} from '../data/cih-programme-source'
+import {cihRcdSource} from '../data/cih-rcd-source'
 import { useState } from 'react'
 import { MOIS_TODAY } from '../data/patients'
 import { argStr } from '../data/text'
@@ -43,8 +55,8 @@ const SELECT_USER = '< select user >'
 
 /** One of the two recipient grids: a blue caption, the picked users, and the
     `< select user >` row that picks the next one. */
-function RecipientGrid({ caption, users, onChange, id }: {
-  caption: string; users: string[]; onChange: (next: string[]) => void; id: string
+function RecipientGrid({ caption, users, onChange, id,choices=WORKSPACE_USERS }: {
+  caption: string; users: string[]; onChange: (next: string[]) => void; id: string;choices?:string[]
 }) {
   const [cur, setCur] = useState(users.length)
   return (
@@ -68,7 +80,7 @@ function RecipientGrid({ caption, users, onChange, id }: {
               className="pb-select--cell"
               style={{ flex: '1 1 auto', color: '#8a8a8a' }}
               value=""
-              options={[{ value: '', label: SELECT_USER }, ...WORKSPACE_USERS.filter((w) => !users.includes(w))]}
+              options={[{ value: '', label: SELECT_USER }, ...choices.filter((w) => !users.includes(w))]}
               data-tutorial-id={`host.mois.field.${id}-select-user`}
               onChange={(e) => { if (e.target.value) { onChange([...users, e.target.value]); setCur(users.length + 1) } }}
             />
@@ -81,6 +93,11 @@ function RecipientGrid({ caption, users, onChange, id }: {
 
 export function CreateMessageDialog({ args, close }: AreaWindowProps) {
   const linked = Boolean(argStr(args.recordId) || argStr(args.linkedTo))
+  const tbSource=argStr(args.sourceProfile)==='tb-recommendation'&&tbRecommendationEnabled(argStr(args.chart))
+  const managerOptions=aefiManagerEnabled(argStr(args.chart))?[AEFI_MANAGER_ROLE,AEFI_MANAGER_COPY]:[]
+  const analystOptions=aefiAnalystEnabled(argStr(args.chart))?[AEFI_ANALYST_ROLE]:[]
+  const tbOptions=tbSource&&Array.isArray(args.recipientOptions)?args.recipientOptions.filter((name):name is typeof TB_RECEIVING_ROLES[number]=>typeof name==='string'&&TB_RECEIVING_ROLES.some(role=>role===name)):[]
+  const tbSender=tbSource&&TB_RECEIVING_ROLES.some(role=>role===args.sourceSender)&&args.sourceSender===cihTbRecommendations.get().actor?String(args.sourceSender):null
   const [sendTo, setSendTo] = useState<string[]>(argStr(args.sendTo) ? [argStr(args.sendTo)] : [])
   const [copies, setCopies] = useState<string[]>(argStr(args.copiesTo) ? argStr(args.copiesTo).split(';').map((c) => c.trim()).filter(Boolean) : [])
   const [priority, setPriority] = useState('M')
@@ -93,17 +110,23 @@ export function CreateMessageDialog({ args, close }: AreaWindowProps) {
   const [pickedNotes, setPickedNotes] = useState<string[]>([])
   const notes = argStr(args.notes) ? argStr(args.notes).split(';').map((n) => n.trim()).filter(Boolean) : []
 
+  const sourcePhaseI=phaseI175MessageReplySource(chart,args)
+  useScreenReport(sourcePhaseI?{phaseI175ReplySelfRecipientReady:sendTo.length===1&&sendTo[0]===CURRENT_USER.name&&copies.length===0}:{})
   const save = () => {
+    const previousMetadata=currentPreviousAefiMessageMetadata(chart,args)
+    if(args.sourceProfile==='current-previous-aefi'&&!previousMetadata)return
+    if(args.sourceProfile==='phasei175-message'&&!sourcePhaseI)return
     workspaceStore.addMessage({
       p: priority,
       sent: MOIS_TODAY,
       patient: argStr(args.patient),
       subject: subject || '(no subject)',
-      sentBy: CURRENT_USER.login,
+      sentBy: tbSender?'':CURRENT_USER.login, from: tbSender??CURRENT_USER.name, linkedTo: argStr(args.linkedTo), recordId: argStr(args.recordId),
       sentTo: sendTo.join('; '),
       copiedTo: copies.join('; '),
       detail,
-      chart,
+      chart, cihKey:sourcePhaseI?PHASEI175_MESSAGE_REPLY:`message-session-${workspaceStore.get().messages.length+1}`,
+      ...(sourcePhaseI?{sourceMessageId:argStr(args.sourceMessageId)}:{}),...previousMetadata,
     })
     close()
   }
@@ -115,9 +138,9 @@ export function CreateMessageDialog({ args, close }: AreaWindowProps) {
         <div style={{ display: 'flex', flex: '1 1 auto', minHeight: 0 }}>
           {/* the two recipient grids */}
           <div style={{ width: 234, flex: 'none', display: 'flex', flexDirection: 'column', borderRight: '1px solid #a0a0a0' }}>
-            <RecipientGrid caption="Send To" users={sendTo} onChange={setSendTo} id="message-send-to" />
+            <RecipientGrid caption="Send To" choices={[...new Set([...WORKSPACE_USERS,...programme251Directory(chart),...root40HandoffDirectory(chart),...nhvcSopDirectory(chart).map(r=>r.name),...cihProgrammeDirectory(chart).map(r=>r.name),...tbOptions,...analystOptions,...managerOptions])]} users={sendTo} onChange={setSendTo} id="message-send-to" />
             <div style={{ height: 1, background: '#a0a0a0', flex: 'none' }} />
-            <RecipientGrid caption="Copies To" users={copies} onChange={setCopies} id="message-copies-to" />
+            <RecipientGrid caption="Copies To" choices={[...new Set([...WORKSPACE_USERS,...programme251Directory(chart),...nhvcSopDirectory(chart).map(r=>r.name),...cihProgrammeDirectory(chart).map(r=>r.name),...tbOptions,...analystOptions,...managerOptions])]} users={copies} onChange={setCopies} id="message-copies-to" />
             <MhkSendToPatient chart={chart} send={toPatient} onChange={setToPatient} />
           </div>
 
@@ -126,7 +149,7 @@ export function CreateMessageDialog({ args, close }: AreaWindowProps) {
               <FormLabel w={76}>Priority:</FormLabel>
               <span className="pb-row" style={{ gap: 0, flex: '1 1 auto', justifyContent: 'space-between', paddingRight: 30 }}>
                 {TASK_PRIORITIES.map((p) => (
-                  <PBRadio key={p.code} name="message-priority" label={p.label} checked={priority === p.code} onChange={() => setPriority(p.code)} />
+                  <PBRadio key={p.code} tutorialId={sourcePhaseI?`host.mois.field.phasei175-message-priority-${p.code.toLowerCase()}`:isNhvcSopSource(chart)?`host.mois.field.nhvc-sop-message-priority-${p.code.toLowerCase()}`:argStr(args.sourceProfile)==='aefi'?`host.mois.field.aefi-message-priority-${p.code.toLowerCase()}`:cihRcdSource.get()[chart]?.role==='coordinator'?`host.mois.field.rcd-message-priority-${p.code.toLowerCase()}`:undefined} name="message-priority" label={p.label} checked={priority === p.code} onChange={() => setPriority(p.code)} />
                 ))}
               </span>
             </div>

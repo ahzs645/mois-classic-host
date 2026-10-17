@@ -1,0 +1,11 @@
+import {usePatient} from '../data/patient-context'
+import {useEncounterSession} from '../host/encounterArea'
+import {useCihEncounterMetadata} from '../data/cihEncounterMetadata'
+import {useCihOrderSession} from '../data/cih-order-records'
+import {useWorkspaceStore} from '../data/workspaceStore'
+import {useCarePlanRecords} from '../data/carePlanRecords'
+import {useGoalRecords} from '../data/goalRecords'
+import {useCihRows} from './cih-demographics-session'
+import {mhsu266,mhsu266Outcomes} from '../data/cih-mhsu266-source'
+import {useScreenReport} from '../host/screen-state'
+export function CihMhsu266Reporter(){const {chart}=usePatient();mhsu266.use();const area=useEncounterSession();useCihEncounterMetadata();useCihOrderSession();useWorkspaceStore();useCarePlanRecords(chart);useGoalRecords(chart);useCihRows(chart,'connection',[]);useScreenReport(mhsu266Outcomes(chart,area.session));return null}

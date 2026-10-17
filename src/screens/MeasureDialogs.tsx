@@ -1,3 +1,20 @@
+import {covid2020CapturedPanelChoices,covid2020CapturedPanelCanOpen} from '../data/cih-covid2020-captured-panel-catalog'
+import {isCovid2020SourceProfile} from '../data/cih-sti-covid-source'
+import {isCovid704,covid704Grid} from '../data/cih-covid704-template'
+import {COVID704_TEMPLATE} from '../data/cih-covid704-template-contract'
+import {isProgramme251Hfc} from '../data/cih-programme251-source'
+import {HFC251_VALUE_OPTIONS,HFC251_OTHER_TEMPLATES} from '../data/cih-programme251-contract'
+import {root40CcmKind} from '../data/cih-root40-handoff-source'
+import {isMeasures70457124} from '../data/cih-measures-70457124-source'
+import {SOURCE_INTERRAI} from '../data/cih-measures-70457124-contract'
+import {isScp2017,SCP2017_MEASURE_TEMPLATE} from '../data/cih-scp2017-contract'
+import {isPhaseIICompositions} from '../data/cih-phaseii-compositions'
+import {CihCompleteCowsValue} from './CihCompleteCowsValue'
+import {providedCowsTotal} from '../data/cih-oat-cows'
+import {isCihCcmSource,CIH_CCM_VARIANTS} from '../data/cih-ccm-source'
+import {CihCcmVariantLookup} from './CihCcmVariantLookup'
+import {isCihCoreDataset,CIH_CORE_MEASURE_CODES} from '../data/cih-core-datasets'
+import {CihCoreVeteranValueLookup} from './CihCoreVeteranValueLookup'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   bmiClassification, calculatorMeasureCode, encounterWindowMeasures, measureCalculators,
@@ -12,6 +29,9 @@ import { FACE, ModalWindow } from './dialogKit'
 import { PatientFieldRow } from './patientKit'
 import { MEASURE_FORMS, type Phq9Answers } from '../data/measureEntry'
 import { usePatient } from '../data/patient-context'
+import {CihCowsCapturedWindow} from './CihCowsCapturedWindow'
+import {useRecordSignature} from './ChartBasicsWindows'
+import {CihMeasureCodeLookup,cihMeasureCodesFor} from './CihMeasureCodeLookup'
 import {
   PBBand, PBButton, PBDataWindow, PBInput, PBLookup, PBSelect, PBTextArea, pbSlug,
 } from '../pb'
@@ -55,6 +75,9 @@ export type MeasurementRow = {
   id?: string
   /** the unnamed column right of Value: `.*.` once a form was saved on it */
   marker?: string
+  collectorNote?: string
+  providedCowsRatings?: string
+  source?:string
 }
 
 /* ---------------------------------------------------------------------------
@@ -72,19 +95,28 @@ export function MeasurementDetailDialog({ row, encounter, onOk, onClose }: {
   onClose: () => void
 }) {
   const patient = usePatient()
+  const signed=useRecordSignature(`${patient.chart}:measures:${row.id??'new'}`,row.source)
   const [draft, setDraft] = useState(row)
-  const set = (patch: Partial<MeasurementRow>) => setDraft((d) => ({ ...d, ...patch }))
+  const set = (patch: Partial<MeasurementRow>) => {if(!signed)setDraft((d) => ({ ...d, ...patch }))}
   /* a blood pressure has a form behind its value (BLOOD PRESSURE
      MEASUREMENT), and so does a PHQ-9 TOTAL SCORE (PATIENT HEALTH
      QUESTIONNAIRE, 303102) */
   const formKind = MEASURE_FORMS[draft.code]
-  const hasForm = !!formKind
+  const hfcOptions=isProgramme251Hfc(patient.chart)?HFC251_VALUE_OPTIONS[draft.code]:undefined
+  const coreVeteran=isCihCoreDataset(patient.chart)&&draft.code==='84705'
+  const ccmVariant=isCihCcmSource(patient.chart)&&draft.code==='84762'
+  const hasForm = !!formKind||draft.code==='84710'||coreVeteran||ccmVariant
   const [openForm, setOpenForm] = useState(false)
+  const [codeLookup,setCodeLookup]=useState(false)
   const bpForm = openForm && formKind === 'bp'
   const phq9Form = openForm && formKind === 'phq9'
+  const cowsForm=openForm&&draft.code==='84710'
+  const completeCows=patient.chart==='900174'&&draft.code==='84710'
+  const validCows=(()=>{try{return providedCowsTotal(JSON.parse(draft.providedCowsRatings??'{}'))}catch{return null}})()
   const setBpForm = setOpenForm
   const [phq9, setPhq9] = useState<{ answers: Phq9Answers; modified: string } | null>(null)
-  useScreenReport(bpForm ? { dialog: 'blood-pressure-form' } : phq9Form ? { dialog: 'phq9-form' } : {})
+  useScreenReport({cihMeasureDetailSigned:signed,cihMeasureCollectorPresent:!!draft.collectorNote?.trim()})
+  useScreenReport(cowsForm?{dialog:completeCows?'cih-complete-cows-value':'cih-cows-captured'}:codeLookup ? {dialog:'cih-measure-code-lookup'} : bpForm ? { dialog: 'blood-pressure-form' } : phq9Form ? { dialog: 'phq9-form' } : {})
 
   return (
     <ModalWindow
@@ -94,6 +126,10 @@ export function MeasurementDetailDialog({ row, encounter, onOk, onClose }: {
       zIndex={96}
       windowStyle={{ width: 'min(620px, 100%)', height: 'min(438px, 100%)' }}
       after={<>
+        {openForm&&ccmVariant&&<CihCcmVariantLookup onSelect={value=>set({value})} onClose={()=>setOpenForm(false)}/>}
+        {openForm&&coreVeteran&&<CihCoreVeteranValueLookup onPick={value=>set({value})} onClose={()=>setOpenForm(false)}/>}
+        {cowsForm&&(completeCows?<CihCompleteCowsValue initial={draft.providedCowsRatings} onSave={(total,answers)=>set({value:String(total),providedCowsRatings:answers,marker:".*."})} onClose={()=>setOpenForm(false)}/>:<CihCowsCapturedWindow onClose={()=>setOpenForm(false)}/>) } 
+        {codeLookup&&<CihMeasureCodeLookup onClose={()=>setCodeLookup(false)} onPick={code=>{set({code:code.code,name:code.name,units:isProgramme251Hfc(patient.chart)?code.units??'':isPhaseIICompositions(patient.chart)?code.units??'':CIH_CORE_MEASURE_CODES.find(r=>isCihCoreDataset(patient.chart)&&r.code===code.code)?.units??'',lower:code.lower,upper:code.upper});setCodeLookup(false)}}/>}
         {bpForm && (
           <BloodPressureFormWindow
             initial={draft.value.includes('/') ? { systolic: draft.value.split('/')[0], diastolic: draft.value.split('/')[1] } : undefined}
@@ -132,7 +168,7 @@ export function MeasurementDetailDialog({ row, encounter, onOk, onClose }: {
           <span className="pb-form__label">Collected:</span>
           <div className="pb-row">
             <PBInput w={158} value={row.by ?? ''} readOnly />
-            <PBInput w={82} align="center" defaultValue={row.collected?.replace(/\//g, '.') ?? ''} />
+            {isCihCcmSource(patient.chart)?<PBInput w={82} align="center" value={draft.collected??''} onChange={e=>set({collected:e.target.value})} data-tutorial-id="host.mois.field.ccm-measure-collected"/>:<PBInput w={82} align="center" defaultValue={row.collected?.replace(/\//g, '.') ?? ''} />}
             <PBInput w={46} align="center" defaultValue="" />
           </div>
 
@@ -140,9 +176,11 @@ export function MeasurementDetailDialog({ row, encounter, onOk, onClose }: {
           <div className="pb-row">
             <PBLookup
               w={96}
+              disabled={signed}
               value={draft.code}
               /* the quick code BP is Blood Pressure, 1950 (303104) */
-              onChange={(v) => set(QUICK_CODES[v.toUpperCase()] ? { code: v, ...QUICK_CODES[v.toUpperCase()] } : { code: v })}
+              onChange={(v) => {const source=cihMeasureCodesFor(patient.chart).find(code=>code.code===v||code.quick===v.toUpperCase());set(source?{code:source.code,name:source.name,units:isProgramme251Hfc(patient.chart)?source.units??'':isPhaseIICompositions(patient.chart)?source.units??'':CIH_CORE_MEASURE_CODES.find(r=>isCihCoreDataset(patient.chart)&&r.code===source.code)?.units??'',lower:source.lower,upper:source.upper}:QUICK_CODES[v.toUpperCase()] ? { code: v, ...QUICK_CODES[v.toUpperCase()] } : { code: v })}}
+              onDots={()=>setCodeLookup(true)}
               name="measurement-code"
               fieldId="host.mois.field.measurement-code"
             />
@@ -168,15 +206,16 @@ export function MeasurementDetailDialog({ row, encounter, onOk, onClose }: {
           />
           <span className="pb-form__label">Value:</span>
           <div className="pb-row">
-            <PBInput
+            {hfcOptions?<PBSelect w={132} options={['',...hfcOptions]} value={draft.value} disabled={signed} onChange={e=>set({value:e.target.value})} data-tutorial-id="host.mois.field.measurement-value"/>:<PBInput
               w={132}
               value={draft.value}
-              onChange={(e) => set({ value: e.target.value })}
+              readOnly={signed}
+              onChange={(e) => set({ value: ccmVariant?CIH_CCM_VARIANTS.find(v=>v.quick===e.target.value.toUpperCase())?.value??e.target.value:e.target.value })}
               /* F4 in Value opens the measure's form instead of taking a
                  typed reading (303104) */
               onKeyDown={(e) => { if (e.key === 'F4' && hasForm) { e.preventDefault(); setBpForm(true) } }}
               data-tutorial-id="host.mois.field.measurement-value"
-            />
+            />}
             {/* the "…" right of Value (302837 `17afb92b…`, v02.30.22) */}
             <PBButton
               bare
@@ -201,7 +240,7 @@ export function MeasurementDetailDialog({ row, encounter, onOk, onClose }: {
 
         <div className="pb-form" style={{ gridTemplateColumns: 'auto 1fr', padding: '5px 8px' }}>
           <span className="pb-form__label">Collector Note:</span>
-          <PBInput w="100%" />
+          <PBTextArea rows={3} w="100%" value={draft.collectorNote??''} readOnly={signed} onChange={event=>set({collectorNote:event.target.value})} style={{background:'#ffcfb4'}} data-tutorial-id="host.mois.field.measurement-collector-note"/>
           <span className="pb-form__label">Report:</span>
           <PBTextArea rows={5} w="100%" value={draft.report ?? ''} readOnly />
         </div>
@@ -220,6 +259,7 @@ export function MeasurementDetailDialog({ row, encounter, onOk, onClose }: {
             style={{ width: 118, flex: 'none' }}
             className="pb-btn--default"
             command="measurement-ok"
+            disabled={signed||!!hfcOptions&&!hfcOptions.some(option=>option.value===draft.value)||completeCows&&(validCows===null||draft.value!==String(validCows))}
             onClick={() => onOk(draft)}
           >
             Ok
@@ -285,6 +325,10 @@ function RefRanges({ row }: { row: MeasurementRow }) {
    ------------------------------------------------------------------------ */
 const MEASURE_DIALOG_CSS = `
 .mea-vbar .pb-dw__scroll { overflow-y: scroll; }
+.mea-covid2020 .pb-dw__scroll { overflow-y: scroll; scrollbar-gutter: stable; scrollbar-width: auto; }
+.mea-covid2020 .pb-dw__scroll::-webkit-scrollbar { width: 16px; height: 16px; }
+.mea-covid2020 .pb-dw__scroll::-webkit-scrollbar-track { background: #f0f0f0; }
+.mea-covid2020 .pb-dw__scroll::-webkit-scrollbar-thumb { background: #cdcdcd; border: 0; }
 .mea-clip .pb-dw__table > tbody > tr > td { text-overflow: clip; }
 .mea-grid .pb-dw__table > thead > tr > th { height: 19.3px; }
 .mea-calc .pb-field::placeholder { color: var(--pb-text); opacity: 1; }
@@ -350,6 +394,9 @@ export function MeasureTemplateGridDialog({ title, slots, initial, onSave, onClo
   onClose: () => void
 }) {
   const [values, setValues] = useState<Record<string, { value: string; flag: string }>>(() => initial ?? {})
+  const chart=usePatient().chart
+  const covid2020=isCovid2020SourceProfile(chart)&&title==='PH COVID DAILY MONITORING'
+  useScreenReport(covid704Grid(chart,title,values))
   const cell = (code: string) => values[code] ?? { value: '', flag: '' }
   const set = (code: string, patch: Partial<{ value: string; flag: string }>) => (
     setValues((v) => ({ ...v, [code]: { ...cell(code), ...patch } }))
@@ -367,11 +414,11 @@ export function MeasureTemplateGridDialog({ title, slots, initial, onSave, onClo
       title={title}
       onClose={onClose}
       zIndex={96}
-      windowStyle={{ width: 'min(648px, 100%)', height: 'min(627px, 100%)' }}
+      windowStyle={covid2020?{width:666,maxWidth:'100%',height:'642px',maxHeight:'100%'}:{width:'min(648px, 100%)',height:'min(627px, 100%)'}}
     >
       <style>{MEASURE_DIALOG_CSS}</style>
       <div style={FACE_ABS}>
-        <div className="mea-vbar mea-grid" style={{ ...at(8.9, 7.3, 627, 538.4), display: 'flex' }}>
+        <div className={covid2020?'mea-vbar mea-grid mea-covid2020':'mea-vbar mea-grid'} style={{ ...at(covid2020?9:8.9, covid2020?6:7.3, covid2020?646:627, covid2020?554:538.4), display: 'flex' }}>
           <PBDataWindow
             /* a data-entry form, not a list: no current row, no zebra, no
                hairlines, and the header is the plain ruled one */
@@ -382,21 +429,21 @@ export function MeasureTemplateGridDialog({ title, slots, initial, onSave, onClo
             current={-1}
             style={{
               flex: '1 1 auto', minHeight: 0,
-              ['--pb-dw-row-h' as string]: '18.36px',
+              ['--pb-dw-row-h' as string]: covid2020?'19px':'18.36px',
               ['--pb-dw-row' as string]: '#f0f0f0',
               ['--pb-dw-pad-x' as string]: '0px',
               ['--pb-row-h' as string]: '16px',
             }}
             columns={[
               { key: 'code', header: pad(7, 'Code'), width: 52.6, render: (s) => pad(5, s.code) },
-              { key: 'name', header: pad(7.5, 'Test Name'), width: 263, render: (s) => pad(5.5, s.name) },
+              { key: 'name', header: pad(7.5, 'Test Name'), width: covid2020?272:263, render: (s) => pad(5.5, s.name) },
               {
                 key: 'value',
                 header: pad(2.5, 'Value'),
-                width: 122,
+                width: covid2020?127:122,
                 render: (s) => (
                   <PBInput
-                    w={120}
+                    w={covid2020?125:120}
                     value={cell(s.code).value}
                     onChange={(e) => set(s.code, { value: e.target.value })}
                     /* the box hangs 2.2 px under the row's top, not centred */
@@ -414,6 +461,7 @@ export function MeasureTemplateGridDialog({ title, slots, initial, onSave, onClo
                   <PBSelect
                     w={70}
                     options={measureFlags}
+                    data-tutorial-id={`host.mois.field.measure-flag-${s.code}`}
                     value={cell(s.code).flag}
                     onChange={(e) => set(s.code, { flag: e.target.value })}
                     style={{ display: 'inline-flex', verticalAlign: 'top', margin: '2.2px 0 0 1px' }}
@@ -425,10 +473,10 @@ export function MeasureTemplateGridDialog({ title, slots, initial, onSave, onClo
             rows={slots}
           />
         </div>
-        <PBButton style={{ ...at(195.7, 559.8, 118, 20.1), minWidth: 0 }} command="save-changes" onClick={save}>
+        <PBButton style={{ ...at(covid2020?201:195.7, covid2020?575:559.8, covid2020?122:118, covid2020?22:20.1), minWidth: 0 }} command="save-changes" onClick={save}>
           Save Changes (F2)
         </PBButton>
-        <PBButton style={{ ...at(323, 559.8, 118, 20.1), minWidth: 0 }} onClick={onClose}>Close w/o Save</PBButton>
+        <PBButton style={{ ...at(covid2020?332:323, covid2020?575:559.8, covid2020?122:118, covid2020?22:20.1), minWidth: 0 }} command='measure-template-close' onClick={onClose}>Close w/o Save</PBButton>
       </div>
     </ModalWindow>
   )
@@ -454,41 +502,49 @@ export function MeasureTemplateSelectionDialog({ onOpen, onClose }: {
   onClose: () => void
 }) {
   const [cur, setCur] = useState(0)
-  const row = measureTemplates[cur]
+  const templateChart=usePatient().chart
+  const covid2020=isCovid2020SourceProfile(templateChart)
+  const sourceTemplates=isScp2017(usePatient().chart)?[...measureTemplates,SCP2017_MEASURE_TEMPLATE]:usePatient().chart==='900174'?[...measureTemplates,{name:'URINE DRUG SCREEN',description:'URINE DRUG SCREEN',type:'TEMPLATE' as const}]:measureTemplates
+  const actualTemplates=covid2020?covid2020CapturedPanelChoices():isCovid704(templateChart)?[...sourceTemplates,COVID704_TEMPLATE]:isProgramme251Hfc(usePatient().chart)?[...sourceTemplates,...HFC251_OTHER_TEMPLATES]:root40CcmKind(usePatient().chart)?[...sourceTemplates,{name:'PH COVID Daily Monitoring Form',description:'Archived2020/2021 source literal template; vendor Test IDs unprovided',type:'TEMPLATE' as const}]:isMeasures70457124(usePatient().chart)?[...sourceTemplates,SOURCE_INTERRAI]:sourceTemplates
+  const row = actualTemplates[cur]
+  const unavailableHfc=(selected:MeasureTemplate|undefined)=>isProgramme251Hfc(templateChart)&&HFC251_OTHER_TEMPLATES.some(item=>item.name===selected?.name)
+  const unavailable=(selected:MeasureTemplate|undefined)=>unavailableHfc(selected)||(covid2020&&!covid2020CapturedPanelCanOpen(selected?.name??''))
   return (
     <ModalWindow
       tutorialId="host.mois.dialog.measure-template-selection"
-      title="Measure Template / Panel Selection"
+      title={covid2020?"Measure Template / Panel Entry Selection":"Measure Template / Panel Selection"}
       onClose={onClose}
       zIndex={96}
-      windowStyle={{ width: 'min(873px, 100%)', height: 'min(642px, 100%)' }}
+      windowStyle={{ width: covid2020?'min(622px, 100%)':'min(873px, 100%)', height: covid2020?'min(484px, 100%)':'min(642px, 100%)' }}
     >
       <style>{MEASURE_DIALOG_CSS}</style>
       <div style={FACE_ABS}>
-        <BandBox title="Template List" band={21} style={at(11, 12.4, 849.5, 543)}>
-          <div className="mea-vbar mea-clip" style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
+        <BandBox title="Template List" band={21} style={at(11, 12.4, covid2020?594:849.5, covid2020?390:543)}>
+          <div className={covid2020?"mea-vbar mea-clip mea-covid2020":"mea-vbar mea-clip"} style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
             <PBDataWindow
               flush
               style={{
                 flex: '1 1 auto', minHeight: 0,
-                ['--pb-dw-row-h' as string]: LIST_ROW_H, ['--pb-dw-gutter-width' as string]: '16px',
+                ['--pb-dw-row-h' as string]: covid2020?'18px':LIST_ROW_H, ['--pb-dw-gutter-width' as string]: '16px',
               }}
               columns={[
-                { key: 'name', header: 'Name', width: 285, headAlign: 'center' },
-                { key: 'description', header: 'Description', width: 426, headAlign: 'center' },
-                { key: 'type', header: 'Type', headAlign: 'center' },
+                { key: 'name', header: 'Name', width: covid2020?186:285, headAlign: 'center' },
+                { key: 'description', header: 'Description', width: covid2020?374:426, headAlign: 'center' },
+                ...(!covid2020?[{ key: 'type', header: 'Type', headAlign: 'center' as const }]:[]),
               ]}
-              rows={measureTemplates}
+              rows={actualTemplates}
+              rowTutorialId={row=>'host.mois.row.measure-template-'+row.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}
               current={cur}
               onCurrentChange={setCur}
-              onActivate={(r) => onOpen(r)}
+              onActivate={(r) => {if(!unavailable(r))onOpen(r)}}
             />
           </div>
         </BandBox>
-        <PBButton style={{ ...at(365.5, 574.1, 70.2, 19.5), minWidth: 0 }} command="open-template" onClick={() => row && onOpen(row)}>
-          Open
+        {unavailableHfc(row)&&<div style={at(20,552,820,18)}>Exact source template metadata only; its items/questions and approved clinical body are unprovided.</div>}
+        <PBButton style={{ ...at(covid2020?207:365.5, covid2020?416:574.1, covid2020?98:70.2, covid2020?22:19.5), minWidth: 0 }} command="open-template" disabled={unavailable(row)} onClick={() => row && !unavailable(row)&&onOpen(row)}>
+          {covid2020?'Open Template':'Open'}
         </PBButton>
-        <PBButton style={{ ...at(452.7, 574.1, 70.2, 19.5), minWidth: 0 }} onClick={onClose}>Cancel</PBButton>
+        <PBButton style={{ ...at(covid2020?309:452.7, covid2020?416:574.1, covid2020?98:70.2, covid2020?22:19.5), minWidth: 0 }} onClick={onClose}>Cancel</PBButton>
       </div>
     </ModalWindow>
   )
@@ -560,7 +616,9 @@ export function MeasureCalculatorsDialog({ onOpen, onClose }: {
    four buttons are 92.7 x 20.6, 395 down, Save (F2) enabled with nothing in
    it. The `< OVERWEIGHT >` badge and the yellow band come from the older
    help-site image (302837 `ff51e56c…`), not this capture. */
-export function MeasureCalculatorDialog({ calculator, onSave, onClose }: {
+export function MeasureCalculatorDialog({ calculator, onSave, onClose, sourceMeasurements }: {
+  /** Explicit source fixture supplies only its actual same-Encounter saved rows. */
+  sourceMeasurements?: MeasurementRow[]
   calculator: string
   onSave: (row: MeasurementRow) => void
   onClose: () => void
@@ -572,7 +630,7 @@ export function MeasureCalculatorDialog({ calculator, onSave, onClose }: {
      the patient's last weight and height measured"): the latest HEIGHT
      (1948) and WEIGHT (22732) on the chart. */
   const measures = useChartRecords('measure', 'dtm_collect_date')
-  const latest = (code: string) => measures.find((r) => r.str_code === code && Number(r.str_value) > 0)?.str_value ?? ''
+  const latest = (code: string) => sourceMeasurements ? sourceMeasurements.find(r=>r.code===code&&Number(r.value)>0)?.value??'' : measures.find((r) => r.str_code === code && Number(r.str_value) > 0)?.str_value ?? ''
   const populate = () => { setCms(latest('1948')); setKgs(latest('22732')) }
 
   const { bmi, ideal } = useMemo(() => {

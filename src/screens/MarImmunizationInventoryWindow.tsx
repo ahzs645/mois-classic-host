@@ -1,4 +1,9 @@
-import { useMemo, useState } from 'react'
+import {isPhaseI175Admin,phaseI175AdminLots} from '../data/cih-phasei175-admin'
+import {useOpenWindow} from './areaWindowRegistry'
+import {projectCurrentMarInventorySearch,currentMarCreationCase} from '../data/cih-current-mar-creation'
+import {usePatient} from '../data/patient-context'
+import {currentMarCreationLots} from '../data/cih-current-mar-creation'
+import { useEffect, useMemo, useState } from 'react'
 import { IMMUNIZATION_LOTS, type ImmunizationLot } from '../data/marImmunizationLots'
 import { MOIS_TODAY } from '../data/patients'
 import { registerScreenWindows } from '../host/screen-windows'
@@ -64,6 +69,8 @@ export function MarImmunizationInventoryWindow({ onPick, onClose }: {
   onPick: (lot: ImmunizationLot) => void
   onClose: () => void
 }) {
+  const {chart}=usePatient(),openSourceWindow=useOpenWindow()
+  const sourceLots=phaseI175AdminLots(chart)??currentMarCreationLots(chart)
   const [brand, setBrand] = useState('')
   const [lotNo, setLotNo] = useState('')
   const [expired, setExpired] = useState(false)
@@ -71,11 +78,12 @@ export function MarImmunizationInventoryWindow({ onPick, onClose }: {
   const rows = useMemo(() => {
     const b = brand.trim().toLowerCase()
     const l = lotNo.trim().toLowerCase()
-    return IMMUNIZATION_LOTS.filter((r) => (!b || r.medication.toLowerCase().includes(b) || r.generic.toLowerCase().includes(b))
+    return (sourceLots??IMMUNIZATION_LOTS).filter((r) => (!b || r.medication.toLowerCase().includes(b) || r.generic.toLowerCase().includes(b))
       && (!l || r.lot.toLowerCase().startsWith(l))
       && (expired || !r.expiry || r.expiry >= MOIS_TODAY)
       && (recalled || !r.recall))
-  }, [brand, lotNo, expired, recalled])
+  }, [brand, lotNo, expired, recalled, chart,!!sourceLots])
+  useEffect(()=>{projectCurrentMarInventorySearch(chart,brand,rows.map(row=>row.lot))},[chart,brand,rows])
   const [cur, setCur] = useState(0)
   const row = rows[Math.min(cur, rows.length - 1)]
   useScreenReport({ marLot: row?.lot ?? null })
@@ -85,11 +93,13 @@ export function MarImmunizationInventoryWindow({ onPick, onClose }: {
       style={{ width: 'min(998px, calc(100% - 8px))' }}
       bodyStyle={{ padding: '1px 2px 0' }}
       footer={<>
+        {currentMarCreationCase(chart)?.missingProduct&&<FooterButton tutorialId="host.mois.command.current-mar-missing-product" onClick={()=>openSourceWindow('cih-current-mar-missing-product')}>Missing Product — Local ITS Draft</FooterButton>}
         <FooterButton primary wide={false} disabled={!row} onClick={() => row && onPick(row)} tutorialId="host.mois.command.mar-lot-select">Select</FooterButton>
         <FooterButton wide={false} onClick={onClose}>Cancel</FooterButton>
       </>}>
       <div className="pb-mar-lots__box" style={{ flex: 'none' }}>
         <PBBand>Enter Search Parametes</PBBand>
+        {isPhaseI175Admin(chart)&&<p style={{margin:'4px 8px'}}>Local source-literal training lot only. Product identity, manufacturer, expiry, recall and current stock availability are unprovided. No production inventory authorization.</p>}
         <div className="pb-mar-lots__search">
           <span>Brand or Agent:</span>
           <PBInput w={349} value={brand} onChange={(e) => { setBrand(e.target.value); setCur(0) }} data-tutorial-id="host.mois.field.mar-lot-brand" />

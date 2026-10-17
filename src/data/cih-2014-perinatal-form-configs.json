@@ -1,0 +1,2155 @@
+[
+  {
+    "formType": "2014-postpartum",
+    "title": "Postpartum Assessment",
+    "provenance": "Dynamic Forms Standard · MOIS2.14.14 · January2014 · Table 4; draft approved21Feb2014; final approval blank. Exact source fields; expanded form geometry approximate.",
+    "sectionTitle": "Table 4 Postpartum Assessment",
+    "fields": [
+      [
+        "a001",
+        "Time of Assessment",
+        ""
+      ],
+      [
+        "a002",
+        "Postpartum Days",
+        ""
+      ],
+      [
+        "a003",
+        "Prenatal education",
+        "Prenatal classes|Self-education|Other|None"
+      ],
+      [
+        "a004",
+        "Prenatal education – Comments",
+        ""
+      ],
+      [
+        "a005",
+        "Is this a breastfeeding consultation?",
+        "Yes|No"
+      ],
+      [
+        "a006",
+        "Reason(s) for consultation",
+        "General info/Support|Nipple Pain|Breast Pain|Milk Supply|Infection|Engorgement|Other"
+      ],
+      [
+        "a007",
+        "Breastfeeding",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a008",
+        "Medical Conditions",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a009",
+        "Labour Medications",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a010",
+        "Taking any prescription or non-prescription drugs",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a011",
+        "Doctor/Midwife",
+        ""
+      ],
+      [
+        "a012",
+        "Previous breastfeeding experience",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a013",
+        "Previous breast surgery/trauma",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a014",
+        "Breast changes during pregnancy / post delivery",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a015",
+        "Awareness of let-down reflex",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a016",
+        "Breast condition",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a017",
+        "Breast Pain",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a018",
+        "Milk Expression",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a019",
+        "Nipple condition",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a020",
+        "Positioning",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a021",
+        "CS incision status",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a022",
+        "Fundus",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a023",
+        "Lochia",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a024",
+        "Perineum",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a025",
+        "Vital signs",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a026",
+        "Elimination",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a027",
+        "Communicable Disease infection",
+        "Yes|No|Unknown"
+      ],
+      [
+        "a028",
+        "Communicable Disease risk factors present – comments",
+        ""
+      ],
+      [
+        "a029",
+        "Following recommended daily intake",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a030",
+        "Following recommended daily intake – comments",
+        ""
+      ],
+      [
+        "a031",
+        "Nutritional Status",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a032",
+        "Previous postpartum depression",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a033",
+        "Previous postpartum depression – comments",
+        ""
+      ],
+      [
+        "a034",
+        "Previous mental health issues",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a035",
+        "Previous mental health issues – comments",
+        ""
+      ],
+      [
+        "a036",
+        "Edinburgh Score",
+        ""
+      ],
+      [
+        "a037",
+        "Client’s response to EPDS question #10 regarding thoughts of self harm",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a038",
+        "Mother's response to infant cues and behaviour",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a039",
+        "Family Function",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a040",
+        "Emotional Adjustment",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a041",
+        "Adequate physical activity",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a042",
+        "Adequate Rest",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a043",
+        "Tobacco use in the last six months",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a044",
+        "Tobacco Use in the last seven days",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a045",
+        "Interested in stopping",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a046",
+        "Referrals to smoking cessation program given",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a047",
+        "Tobacco use – comments",
+        ""
+      ],
+      [
+        "a048",
+        "Alcohol use",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a049",
+        "Substance Use",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a050",
+        "Personal Support System",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a051",
+        "Aware/using community support resources",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a052",
+        "Follow-Up appointment with health professional",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a053",
+        "Support/Resources",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a054",
+        "Family Planning Sexuality",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a055",
+        "Shaken baby syndrome prevention",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a056",
+        "Safety/Injury Prevention – comments",
+        ""
+      ],
+      [
+        "a057",
+        "Relationship Safety",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a058",
+        "Parkyn Score",
+        ""
+      ],
+      [
+        "a059",
+        "Eligible pathway",
+        "A|B|C|D|E|F or G"
+      ],
+      [
+        "a060",
+        "General Postpartum – comments",
+        ""
+      ]
+    ],
+    "mandatory": [],
+    "fieldInstructions": {
+      "a001": "The hour (24 hour clock) closest to the time of assessment is entered Source Values: Manual entry of time",
+      "a002": "Number of days since delivery date Source Values: System derived",
+      "a003": "The type of prenatal education the mother attended",
+      "a004": "Comments about prenatal education Source Values: Text",
+      "a005": "Indicates whether this encounter is specific to concerns regarding breastfeeding",
+      "a006": "Indicates reasons for breastfeeding consultation",
+      "a007": "Assess knowledge, concerns and support for breastfeeding",
+      "a008": "Assesses whether or not the client has any medical conditions",
+      "a009": "Assesses whether or not the client received any medications during labour",
+      "a010": "Assesses whether or not the client is currently taking any prescription or non-prescription medications",
+      "a011": "Indicates doctor or midwife currently following client Source Values: Text",
+      "a012": "Assess client’s previous breastfeeding experience",
+      "a013": "Assesses whether or not the client experienced any previous breast surgery or trauma",
+      "a014": "Assesses whether or not the client experienced any breast changes during pregnancy or after delivery",
+      "a015": "Assesses whether or not the client is aware of the let-down reflex",
+      "a016": "Assess breast comfort and function, eg, physiology, lactation, nipple care and comfort",
+      "a017": "Assess for any breast pain experienced by client",
+      "a018": "Assess client’s ability to express breast milk",
+      "a019": "Assess for client’s nipple condition (eg, cracks, blisters, etc)",
+      "a020": "Assess for client’s handling and positioning of infant during breastfeed",
+      "a021": "Assess abdominal incision, if applicable",
+      "a022": "Assess for normal involution and firmness",
+      "a023": "Assess lochia for amount, clots, colour and odour",
+      "a024": "Assess integrity and progress of healing, effectiveness of comfort measures",
+      "a025": "Assess vital signs, if indicated",
+      "a026": "Assess return to normal voiding pattern and normal bowel movement pattern without interference of haemorrhoids",
+      "a027": "Does the client have any Communicable Diseases and/or risk factors?",
+      "a028": "Comments regarding CD risk factors present Source Values: Text",
+      "a029": "Is mother eating and drinking the recommended age appropriate food guide servings from Canada's Food Guide",
+      "a030": "Comments about recommended daily intake Source Values: Text",
+      "a031": "Assess availability and ability to prepare and consume nutritious food Assess adequate fluid and nutrient intake",
+      "a032": "History of postpartum depression with any previous pregnancy",
+      "a033": "Comments regarding previous postpartum depression Source Values: Text",
+      "a034": "Indication that the mother has suffered from or still suffers from mental health issues",
+      "a035": "Comments about previous mental health issues Source Values: Text",
+      "a036": "Complete the Edinburgh Postnatal Depression Scale (EPDS) form calculator Source Values: Numeric value",
+      "a037": "Client’s response to EPDS question #10 regarding thoughts of self-harm",
+      "a038": "Assess if mother responds appropriately to infant's cues and behaviour",
+      "a039": "Assess interactions between family members Assess sibling/father/family adjustment to new baby",
+      "a040": "Assess emotional response to delivery and postnatal period Assess adjustment to parenthood and emotional status",
+      "a041": "Is the mother getting sufficient physical activity?",
+      "a042": "Assess ability to manage activities for daily living, assess mother’s ability to get sufficient sleep/rest",
+      "a043": "Any tobacco use in the last 6 months?",
+      "a044": "Any tobacco use in the last 7 days?",
+      "a045": "Any tobacco use in the last 7 days?",
+      "a046": "Has a referral been made?",
+      "a047": "Comments regarding tobacco use Source Values: Text",
+      "a048": "Assess knowledge and behaviour related to alcohol use",
+      "a049": "Assess knowledge and behaviour related to prescription and non-prescription substance use",
+      "a050": "Feels supported by family, friends, community",
+      "a051": "Aware of and/or using community supports and resources",
+      "a052": "Aware of appropriate health care follow up",
+      "a053": "Overall assessment of mother’s social support systems: family, friends and community Assess mother’s awareness of community resources",
+      "a054": "Assess mother’s knowledge of family planning methods and safe resumption of intercourse",
+      "a055": "Was shaken baby syndrome prevention information provided, as per current standard (Period of PURPLE Crying reviewed)?",
+      "a056": "Record any comments related to mother’s knowledge, motivation, and ability to provide a safe environment for baby Source Values: Text",
+      "a057": "Assess whether the mother is currently experiencing physical, sexual and/or emotional violence or abuse",
+      "a058": "Complete the Parkyn Score (Nurse Priority Screening) form calculator, completed once, usually during the first visit with the infant’s mother/family Source Values: Numeric value, if unable to complete (eg, Midwife client, declined visit), enter 99 in the very bottom right box",
+      "a059": "Eligible pathway",
+      "a060": "Any additional comments Source Values: Text"
+    },
+    "fieldSections": {
+      "a001": "Postpartum Assessment",
+      "a002": "Postpartum Assessment",
+      "a003": "Care Category: General Health",
+      "a004": "Care Category: General Health",
+      "a005": "Care Category: Breastfeeding",
+      "a006": "Care Category: Breastfeeding",
+      "a007": "Care Category: Breastfeeding",
+      "a008": "Care Category: Breastfeeding",
+      "a009": "Care Category: Breastfeeding",
+      "a010": "Care Category: Breastfeeding",
+      "a011": "Care Category: Breastfeeding",
+      "a012": "Care Category: Breastfeeding",
+      "a013": "Care Category: Breastfeeding",
+      "a014": "Care Category: Breastfeeding",
+      "a015": "Care Category: Breastfeeding",
+      "a016": "Care Category: Breastfeeding",
+      "a017": "Care Category: Breastfeeding",
+      "a018": "Care Category: Breastfeeding",
+      "a019": "Care Category: Breastfeeding",
+      "a020": "Care Category: Breastfeeding",
+      "a021": "Care Category: Physiological",
+      "a022": "Care Category: Physiological",
+      "a023": "Care Category: Physiological",
+      "a024": "Care Category: Physiological",
+      "a025": "Care Category: Physiological",
+      "a026": "Care Category: Physiological",
+      "a027": "Care Category: Physiological",
+      "a028": "Care Category: Physiological",
+      "a029": "Care Category: Nutrition",
+      "a030": "Care Category: Nutrition",
+      "a031": "Care Category: Nutrition",
+      "a032": "Care Category: Psycho-social",
+      "a033": "Care Category: Psycho-social",
+      "a034": "Care Category: Psycho-social",
+      "a035": "Care Category: Psycho-social",
+      "a036": "Care Category: Psycho-social",
+      "a037": "Care Category: Psycho-social",
+      "a038": "Care Category: Psycho-social",
+      "a039": "Care Category: Psycho-social",
+      "a040": "Care Category: Psycho-social",
+      "a041": "Care Category: Lifestyle",
+      "a042": "Care Category: Lifestyle",
+      "a043": "Care Category: Lifestyle",
+      "a044": "Care Category: Lifestyle",
+      "a045": "Care Category: Lifestyle",
+      "a046": "Care Category: Lifestyle",
+      "a047": "Care Category: Lifestyle",
+      "a048": "Care Category: Lifestyle",
+      "a049": "Care Category: Lifestyle",
+      "a050": "Care Category: Support",
+      "a051": "Care Category: Support",
+      "a052": "Care Category: Support",
+      "a053": "Care Category: Support",
+      "a054": "Care Category: Support",
+      "a055": "Care Category: Safety/Injury Prevention",
+      "a056": "Care Category: Safety/Injury Prevention",
+      "a057": "Care Category: Safety/Injury Prevention",
+      "a058": "Disposition and General Comments",
+      "a059": "Disposition and General Comments",
+      "a060": "Disposition and General Comments"
+    },
+    "readonlyFields": [
+      "a002",
+      "a036"
+    ],
+    "sourceTable": "4",
+    "catalogWindowId": "cih-2014-postpartum",
+    "fixture": "cih-clinical-maternal",
+    "showPrevious": true,
+    "allowSectionDefaults": true,
+    "compactDefinitions": true,
+    "simpleFields": [
+      "a002",
+      "a036",
+      "a058"
+    ],
+    "unknownDropListFields": [],
+    "epdsBindings": [
+      {
+        "score": "a036",
+        "response10": "ui:epds105:a036:response10"
+      }
+    ],
+    "creatorOnly": true
+  },
+  {
+    "formType": "2014-newborn",
+    "title": "Newborn Assessment",
+    "provenance": "Dynamic Forms Standard · MOIS2.14.14 · January2014 · Table 5; draft approved21Feb2014; final approval blank. Exact source fields; expanded form geometry approximate.",
+    "sectionTitle": "Table 5 Newborn Assessment",
+    "fields": [
+      [
+        "a001",
+        "Time of Assessment",
+        ""
+      ],
+      [
+        "a002",
+        "Time from birth (days)",
+        ""
+      ],
+      [
+        "a003",
+        "Gestation Period/Weeks",
+        ""
+      ],
+      [
+        "a004",
+        "Formula given in hospital",
+        ""
+      ],
+      [
+        "a005",
+        "Adjusted age (days)",
+        ""
+      ],
+      [
+        "a006",
+        "Weight (kg)",
+        ""
+      ],
+      [
+        "a007",
+        "Weight gain/loss since birth",
+        ""
+      ],
+      [
+        "a008",
+        "Percentage of weight loss since birth",
+        ""
+      ],
+      [
+        "a009",
+        "Weight gain/loss since discharge",
+        ""
+      ],
+      [
+        "a010",
+        "Length/Height",
+        ""
+      ],
+      [
+        "a011",
+        "Head Circumference",
+        ""
+      ],
+      [
+        "a012",
+        "Growth",
+        ""
+      ],
+      [
+        "a013",
+        "Breastfeeding details",
+        "Exclusive breastfeeding|Non-exclusive breastfeeding|No breastfeeding|Not assessed"
+      ],
+      [
+        "a014",
+        "Breastfeeding details – comments",
+        ""
+      ],
+      [
+        "a015",
+        "Breast milk Substitute",
+        "Iron fortified formula|Non-iron fortified formula|Hypo-allergenic based formula|Other"
+      ],
+      [
+        "a016",
+        "Breast milk Substitute – comments",
+        ""
+      ],
+      [
+        "a017",
+        "Is this a breastfeeding consultation?",
+        "Baby behavior|Latch|Weight|Feeding Frequency|Elimination|Jaundice|Other"
+      ],
+      [
+        "a018",
+        "Receiving Medications/ vitamins",
+        "Yes|No|Unknown"
+      ],
+      [
+        "a019",
+        "Receiving Medications/ vitamins – comments",
+        ""
+      ],
+      [
+        "a020",
+        "How soon after delivery did baby attempt to nurse?",
+        "Less than an hour|1-3 hours|More than 3 hours|Not Applicable"
+      ],
+      [
+        "a021",
+        "Number of feeds in last 24 hours",
+        ""
+      ],
+      [
+        "a022",
+        "Length of feedings",
+        ""
+      ],
+      [
+        "a023",
+        "Contentment with feeding",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a024",
+        "Contentment with feeding – comments",
+        ""
+      ],
+      [
+        "a025",
+        "Latch",
+        "Adequate|Poor|Absent|Not Assessed"
+      ],
+      [
+        "a026",
+        "Coordinated Suck",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a027",
+        "Audible Swallow",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a028",
+        "Use of artificial nipples",
+        "Yes|No|Not Assessed|Unknown"
+      ],
+      [
+        "a029",
+        "Use of lactation aids",
+        "Yes|No|Not Assessed|Unknown"
+      ],
+      [
+        "a030",
+        "Infant feeding",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a031",
+        "Head",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a032",
+        "Eyes/Vision",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a033",
+        "Ears/Hearing",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a034",
+        "Mouth",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a035",
+        "Chest",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a036",
+        "Abdomen",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a037",
+        "Umbilicus",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a038",
+        "Genitalia",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a039",
+        "Skeletal/Extremities",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a040",
+        "Neuromuscular",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a041",
+        "Skin",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a042",
+        "Jaundice",
+        "Absent (no sign of jaundice)|Nose and face|Chest|Abdomen|Legs|Sclera|Palms"
+      ],
+      [
+        "a043",
+        "Jaundice – comments",
+        ""
+      ],
+      [
+        "a044",
+        "Vital Signs",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a045",
+        "Infant Voids",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a046",
+        "Infant Stools",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a047",
+        "Immunizations planned",
+        "Yes|No|Unknown"
+      ],
+      [
+        "a048",
+        "Immunizations planned – comments",
+        ""
+      ],
+      [
+        "a049",
+        "CD risk factors present",
+        "Yes|No|Unknown"
+      ],
+      [
+        "a050",
+        "Attachment",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a051",
+        "Behaviour assessment",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a052",
+        "Follow-up planned with doctor or midwife",
+        "Yes|No|Unknown"
+      ],
+      [
+        "a053",
+        "Follow-up planned with doctor or midwife – comments",
+        ""
+      ],
+      [
+        "a054",
+        "Any member of the household use tobacco",
+        "Yes|No|Unknown"
+      ],
+      [
+        "a055",
+        "Smoker's plans (If yes to the above)",
+        "Not applicable|Interested in quitting and referred to smoking cessation|Not interested in quitting but agreement to make child's environment smoke-free|Smoker not willing to make changes at present|Other"
+      ],
+      [
+        "a056",
+        "Smoker's plans – comments",
+        ""
+      ],
+      [
+        "a057",
+        "Car seat/booster",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a058",
+        "Age related hazards",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a059",
+        "Personal Safety",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a060",
+        "General comments on newborn assessment",
+        ""
+      ]
+    ],
+    "mandatory": [],
+    "fieldInstructions": {
+      "a001": "The hour (24 hour clock) closest whole number to the time of assessment is entered Source Values: Manual entry of time",
+      "a002": "Number of days since birth calculated from date and time of assessment, and date and time of birth Source Values: System derived",
+      "a003": "Weeks gestation Source Values: System derived",
+      "a004": "Did the infant receive any formula while in the hospital? Source Values: System derived",
+      "a005": "Age adjusted for prematurity Source Values: System derived",
+      "a006": "Weight of infant at time of assessment - in kg (unclothed) Source Values: Numeric",
+      "a007": "Weight gain or loss is calculated from birth weight Source Values: System derived",
+      "a008": "Weight loss is calculated from birth weight to current weight as a percentage Source Values: System derived",
+      "a009": "Weight gain or loss is calculated from discharge weight Source Values: System derived",
+      "a010": "Length of infant - in cm Source Values: Numeric",
+      "a011": "Measured circumference of the head at time of assessment - in cm Source Values: Numeric",
+      "a012": "Overall assessment of infant's growth and development Source Values: Numeric",
+      "a013": "Indicates the extent of breast milk",
+      "a014": "Provide comments - if anything other than exclusive breastfeeding Source Values: Text",
+      "a015": "Indicates any infant feeding practice other than exclusive breast milk",
+      "a016": "Optional comments regarding formula feeding or concerns around formula feeding practices Source Values: Text",
+      "a017": "Indicates whether this encounter is specific to concerns regarding infant’s breastfeeding",
+      "a018": "Indicates infant is receiving any medications or vitamins",
+      "a019": "Provide comments regarding the medications or vitamins the infant is receiving Source Values: Text",
+      "a020": "Indicates length of time between infant’s birth and first breastfeeding attempt",
+      "a021": "Indicates number of breast feedings babe had in last 24 hours Source Values: Numeric",
+      "a022": "Indicates length of infant breast feedings Source Values: Numeric",
+      "a023": "Indicates whether or not infant is content after breast feedings",
+      "a024": "Provide comments regarding infant’s contentment after breast feedings Source Values: Text",
+      "a025": "Assessment of infant’s latch",
+      "a026": "Assessment of whether or not infant’s sucking reflex is coordinated",
+      "a027": "Assessment of whether swallowing is audible during breast feedings",
+      "a028": "Indicates infant’s use of artificial nipples",
+      "a029": "Indicates use of lactation aids during breastfeeding",
+      "a030": "Overall assessment of infant feeding (eg, positioning, hydration, frequency, duration, sucking and latch etc)",
+      "a031": "Assessment of head, as per provincial standard (Newborn Care Pathway)",
+      "a032": "Assessment of eyes, as per provincial standard (Newborn Care Pathway)",
+      "a033": "Assessment of ears/hearing, as per provincial standard (Newborn Care Pathway)",
+      "a034": "Assessment of mouth, as per provincial standard (Newborn Care Pathway)",
+      "a035": "Assessment of chest, as per provincial standard (Newborn Care Pathway)",
+      "a036": "Assessment of abdomen, as per provincial standard (Newborn Care Pathway)",
+      "a037": "Assessment of umbilicus, as per provincial standard (Newborn Care Pathway)",
+      "a038": "Assessment of genitalia, as per provincial standard (Newborn Care Pathway)",
+      "a039": "Assessment of skeletal/extremities, as per provincial standard (Newborn Care Pathway)",
+      "a040": "Assessment of neuromuscular status, as per provincial standard (Newborn Care Pathway)",
+      "a041": "Assessment of skin, as per provincial standard (Newborn Care Pathway)",
+      "a042": "Determines the extent of jaundice; the values are in order of severity with palms being the highest",
+      "a043": "Jaundice comments Source Values: Text",
+      "a044": "Assess vital signs, if indicated",
+      "a045": "Assess number of voids in the past 24 hours, void colour, presence of uric acid crystals",
+      "a046": "Assess number of stools in the past 24 hours, and stool colour and consistency",
+      "a047": "Are the parents planning to have the infant immunized?",
+      "a048": "Comments related to immunization plan Source Values: Text",
+      "a049": "Does the client have any CDs and/or CD risk factors?",
+      "a050": "Assessment of behaviour patterns between infant and parent",
+      "a051": "Assessment of sleeping, crying and quiet patterns",
+      "a052": "Is there a follow-up appointment with a health care provider?",
+      "a053": "Comments to support action to be taken - at a minimum set follow-up appointment with mother and baby Source Values: Text",
+      "a054": "Infant/child is exposed to a tobacco smoker?",
+      "a055": "Strategies to reduce or eliminate infant/child's exposure to tobacco smoke",
+      "a056": "Comments regarding smoker's plans Source Values: Text",
+      "a057": "Age appropriate use of child restraint system?",
+      "a058": "Assessment of age-related hazards such as safe sleeping practices, bath water temperature, cribs etc",
+      "a059": "Any issues relating to infant abuse or neglect?",
+      "a060": "General or summary comments for the newborn assessment Source Values: Text"
+    },
+    "fieldSections": {
+      "a001": "Newborn Assessment",
+      "a002": "Newborn Assessment",
+      "a003": "Newborn Assessment",
+      "a004": "Newborn Assessment",
+      "a005": "Newborn Assessment",
+      "a006": "Care Category: Growth",
+      "a007": "Care Category: Growth",
+      "a008": "Care Category: Growth",
+      "a009": "Care Category: Growth",
+      "a010": "Care Category: Growth",
+      "a011": "Care Category: Growth",
+      "a012": "Care Category: Growth",
+      "a013": "Care Category: Nutrition",
+      "a014": "Care Category: Nutrition",
+      "a015": "Care Category: Nutrition",
+      "a016": "Care Category: Nutrition",
+      "a017": "Care Category: Nutrition",
+      "a018": "Care Category: Nutrition",
+      "a019": "Care Category: Nutrition",
+      "a020": "Care Category: Nutrition",
+      "a021": "Care Category: Nutrition",
+      "a022": "Care Category: Nutrition",
+      "a023": "Care Category: Nutrition",
+      "a024": "Care Category: Nutrition",
+      "a025": "Care Category: Nutrition",
+      "a026": "Care Category: Nutrition",
+      "a027": "Care Category: Nutrition",
+      "a028": "Care Category: Nutrition",
+      "a029": "Care Category: Nutrition",
+      "a030": "Care Category: Nutrition",
+      "a031": "Care Category: Physiological",
+      "a032": "Care Category: Physiological",
+      "a033": "Care Category: Physiological",
+      "a034": "Care Category: Physiological",
+      "a035": "Care Category: Physiological",
+      "a036": "Care Category: Physiological",
+      "a037": "Care Category: Physiological",
+      "a038": "Care Category: Physiological",
+      "a039": "Care Category: Physiological",
+      "a040": "Care Category: Physiological",
+      "a041": "Care Category: Physiological",
+      "a042": "Care Category: Physiological",
+      "a043": "Care Category: Physiological",
+      "a044": "Care Category: Physiological",
+      "a045": "Care Category: Physiological",
+      "a046": "Care Category: Physiological",
+      "a047": "Care Categories: General Health",
+      "a048": "Care Categories: General Health",
+      "a049": "Care Categories: General Health",
+      "a050": "Care Category: Behaviour",
+      "a051": "Care Category: Behaviour",
+      "a052": "Care Category: Support",
+      "a053": "Care Category: Support",
+      "a054": "Care Category: Lifestyle",
+      "a055": "Care Category: Lifestyle",
+      "a056": "Care Category: Lifestyle",
+      "a057": "Care Category: Safety/Injury Prevention",
+      "a058": "Care Category: Safety/Injury Prevention",
+      "a059": "Care Category: Safety/Injury Prevention",
+      "a060": "Care Category: Safety/Injury Prevention"
+    },
+    "readonlyFields": [
+      "a002",
+      "a003",
+      "a004",
+      "a005",
+      "a007",
+      "a008",
+      "a009"
+    ],
+    "sourceTable": "5",
+    "catalogWindowId": "cih-2014-newborn",
+    "fixture": "cih-clinical-infant",
+    "showPrevious": true,
+    "allowSectionDefaults": true,
+    "compactDefinitions": true,
+    "simpleFields": [
+      "a002",
+      "a003",
+      "a004",
+      "a005",
+      "a006",
+      "a007",
+      "a008",
+      "a009",
+      "a010",
+      "a011",
+      "a012",
+      "a021",
+      "a022"
+    ],
+    "unknownDropListFields": []
+  },
+  {
+    "formType": "2014-early-childhood",
+    "title": "Early Childhood Assessment",
+    "provenance": "Dynamic Forms Standard · MOIS2.14.14 · January2014 · Table 6; draft approved21Feb2014; final approval blank. Exact source fields; expanded form geometry approximate.",
+    "sectionTitle": "Table 6 Early Childhood Assessment",
+    "fields": [
+      [
+        "a001",
+        "Time of assessment",
+        ""
+      ],
+      [
+        "a002",
+        "Weight",
+        ""
+      ],
+      [
+        "a003",
+        "Weight Percentile",
+        ""
+      ],
+      [
+        "a004",
+        "Length/Height",
+        ""
+      ],
+      [
+        "a005",
+        "Length/Height percentile (0-999)",
+        ""
+      ],
+      [
+        "a006",
+        "Weight for length Percentile",
+        ""
+      ],
+      [
+        "a007",
+        "Head circumference",
+        ""
+      ],
+      [
+        "a008",
+        "Head circumference percentile (0-999)",
+        ""
+      ],
+      [
+        "a009",
+        "Growth",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a010",
+        "Development screening completed",
+        "Yes|No|Unknown"
+      ],
+      [
+        "a011",
+        "Developmental Screening tool",
+        "ASQ|PEDS|Nipissing"
+      ],
+      [
+        "a012",
+        "ASQ completed *",
+        "Not Applicable"
+      ],
+      [
+        "a013",
+        "ASQ SE Completed *",
+        "Not Applicable"
+      ],
+      [
+        "a014",
+        "Was age adjusted for prematurity",
+        "Yes|No|Unknown"
+      ],
+      [
+        "a015",
+        "Developmental Status",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a016",
+        "Developmental Status – comments",
+        ""
+      ],
+      [
+        "a017",
+        "Action taken",
+        "Learning Activities Provided|Rescreen (specify in comments)|Refer to Primary Health Care Provider|Refer for further assessment (specify in comments)|No further action taken|Other (specify in comments)"
+      ],
+      [
+        "a018",
+        "Comment",
+        ""
+      ],
+      [
+        "a019",
+        "Breastfeeding details",
+        "Exclusive breastfeeding|Non-exclusive breastfeeding|No breastfeeding|Not Assessed"
+      ],
+      [
+        "a020",
+        "Breastfeeding details – comments",
+        ""
+      ],
+      [
+        "a021",
+        "Breast milk Substitute",
+        "Iron fortified formula|Non-iron fortified formula|Hypo-allergenic based formula|Other"
+      ],
+      [
+        "a022",
+        "Breast milk Substitute – comments",
+        ""
+      ],
+      [
+        "a023",
+        "Vitamin D planned",
+        "Yes|No|Unknown"
+      ],
+      [
+        "a024",
+        "Vitamin D planned – comments",
+        ""
+      ],
+      [
+        "a025",
+        "Iron rich foods",
+        "Yes|No|Unknown"
+      ],
+      [
+        "a026",
+        "Iron rich foods – comments",
+        ""
+      ],
+      [
+        "a027",
+        "Complementary foods",
+        "Yes|No|Unknown"
+      ],
+      [
+        "a028",
+        "Complementary foods – comments",
+        ""
+      ],
+      [
+        "a029",
+        "Healthy feeding relationship",
+        "Yes|No|Unknown"
+      ],
+      [
+        "a030",
+        "Healthy feeding relationship – comments",
+        ""
+      ],
+      [
+        "a031",
+        "Nutritional status",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a032",
+        "Nutritional status – comments",
+        ""
+      ],
+      [
+        "a033",
+        "Head",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a034",
+        "Eyes/Vision",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a035",
+        "Ears/Hearing",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a036",
+        "Oral health status",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a037",
+        "Skin",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a038",
+        "Elimination",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a039",
+        "General health status",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a040",
+        "Attachment",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a041",
+        "Sleep/wake patterns",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a042",
+        "Physical play/activity",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a043",
+        "Behaviour assessment",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a044",
+        "Any member of the household use tobacco",
+        "Yes|No|Unknown|Not Assessed"
+      ],
+      [
+        "a045",
+        "Smokers plans (if yes to the above)",
+        "Not Applicable|Interested in quitting and referred to smoking cessation|Not interested in quitting but agreement to make child's environment smoke free|Smoker not willing to make changes at present|Other"
+      ],
+      [
+        "a046",
+        "Smokers plans – comments",
+        ""
+      ],
+      [
+        "a047",
+        "Car seat/booster",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a048",
+        "Age related hazards",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a049",
+        "Personal Safety",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a050",
+        "General Comments",
+        ""
+      ]
+    ],
+    "mandatory": [
+      "a012",
+      "a013"
+    ],
+    "fieldInstructions": {
+      "a001": "The hour (24 hour clock) closest whole number to the time of assessment is entered Source Values: Manual entry of time",
+      "a002": "Weight of the child at time of assessment - in kg Source Values: Numeric",
+      "a003": "Record client’s weight percentile according to the WHO standard growth chart Source Values: Numeric",
+      "a004": "Measured length/height of the child at time of assessment - in cm Source Values: Numeric",
+      "a005": "Record client’s length/height percentile according to the WHO standard growth chart Source Values: Numeric",
+      "a006": "Record client’s weight for length percentile according to the WHO standard growth chart Source Values: Numeric",
+      "a007": "Measured circumference of the head at time of assessment - in cm Source Values: Numeric",
+      "a008": "Record client’s head circumference percentile according to the WHO standard growth chart Source Values: Numeric",
+      "a009": "Assessment of patterns of growth and weight gain",
+      "a010": "Was a developmental screening test conducted?",
+      "a011": "Indicate the developmental screening tool used",
+      "a012": "Mandatory field: Indicate whether or not the ASQ screening tool was completed Source Values: Not Applicable; otherwise select the actual completed ASQ edition from ASQ-2 to ASQ-60. The specific edition list is not expanded in this source.",
+      "a013": "Mandatory field : Indicate whether or not the ASQ SE screening tool was completed Source Values: Not Applicable; otherwise select the actual completed ASQ edition from ASQ-2 to ASQ-60. The specific edition list is not expanded in this source.",
+      "a014": "Indicates if the child's age was adjusted due to prematurity",
+      "a015": "Assess overall factors that contribute to child’s developmental status",
+      "a016": "Optional comments regarding child’s developmental status and any concerns around development Source Values: Text",
+      "a017": "Indicates actions taken by the user regarding child’s developmental status",
+      "a018": "Specify actions taken regarding child’s developmental status Source Values: Text",
+      "a019": "Indicates the extent of breast milk",
+      "a020": "Optional comments regarding breastfeeding or concerns around breastfeeding practices Source Values: Text",
+      "a021": "Indicates any infant feeding practice other than exclusive breast milk",
+      "a022": "Optional comments regarding formula feeding or concerns around formula feeding practices Source Values: Text",
+      "a023": "Plans and resources to provide adequate Vitamin D from supplements and/or diet are in place",
+      "a024": "If no vitamin D supplementation, provide comments Source Values: Text",
+      "a025": "Is the child eating age appropriate iron-rich foods?",
+      "a026": "Optional comments regarding iron-rich foods Source Values: Text",
+      "a027": "Is the child receiving age-appropriate complementary foods as per BC Health File Baby's First Foods (eg, iron rich, texture)?",
+      "a028": "Comments regarding complementary foods Source Values: Text",
+      "a029": "Is there the development of healthy feeding relationships (the family meals and sharing responsibility about food)?",
+      "a030": "Comments about the feeding relationship Source Values: Text",
+      "a031": "Assess overall factors that contribute to child's nutritional status",
+      "a032": "Comments regarding child’s overall nutritional status Source Values: Text",
+      "a033": "Assessment of head, as per provincial standard",
+      "a034": "Assessment of the health of the eyes and vision, and presence of any potential risks",
+      "a035": "Assessment of the health of the ears and hearing, and presence of any potential risks",
+      "a036": "Assessment of the mouth, teeth, and gums and mouth care practices, and presence of any potential risks",
+      "a037": "Assessment of skin integrity, turgor and colour",
+      "a038": "Assessment of urinary output and stool amounts, and elimination behaviours",
+      "a039": "Overall assessment of general health of the child",
+      "a040": "Assessment of the attachment behaviour patterns between child and parent",
+      "a041": "Assessment of sleep and wake patterns",
+      "a042": "Assessment of play/activity patterns Includes assessment of screen time",
+      "a043": "Assessment of patterns of behaviour relevant to age",
+      "a044": "Infant/child exposed to tobacco smoker",
+      "a045": "Strategies to reduce or eliminate infant/child's exposure to tobacco smoke",
+      "a046": "Comments regarding exposure to tobacco smoke Source Values: Text",
+      "a047": "Age appropriate use of child restraint system",
+      "a048": "Assessment of child proofing, and potential age related hazards such as falls, poisoning, suffocation / choking, and sleep position",
+      "a049": "Overall assessment of personal safety issues (eg, physical, emotional, safety)",
+      "a050": "General or summary comments for early childhood assessment Source Values: Text"
+    },
+    "fieldSections": {
+      "a001": "Early Childhood Assessment",
+      "a002": "Care Category: Growth",
+      "a003": "Care Category: Growth",
+      "a004": "Care Category: Growth",
+      "a005": "Care Category: Growth",
+      "a006": "Care Category: Growth",
+      "a007": "Care Category: Growth",
+      "a008": "Care Category: Growth",
+      "a009": "Care Category: Growth",
+      "a010": "Care Category: Development",
+      "a011": "Care Category: Development",
+      "a012": "Care Category: Development",
+      "a013": "Care Category: Development",
+      "a014": "Care Category: Development",
+      "a015": "Care Category: Development",
+      "a016": "Care Category: Development",
+      "a017": "Care Category: Development",
+      "a018": "Care Category: Development",
+      "a019": "Care Category: Nutrition",
+      "a020": "Care Category: Nutrition",
+      "a021": "Care Category: Nutrition",
+      "a022": "Care Category: Nutrition",
+      "a023": "Care Category: Nutrition",
+      "a024": "Care Category: Nutrition",
+      "a025": "Care Category: Nutrition",
+      "a026": "Care Category: Nutrition",
+      "a027": "Care Category: Nutrition",
+      "a028": "Care Category: Nutrition",
+      "a029": "Care Category: Nutrition",
+      "a030": "Care Category: Nutrition",
+      "a031": "Care Category: Nutrition",
+      "a032": "Care Category: Nutrition",
+      "a033": "Care Category: Physiological",
+      "a034": "Care Category: Physiological",
+      "a035": "Care Category: Physiological",
+      "a036": "Care Category: Physiological",
+      "a037": "Care Category: Physiological",
+      "a038": "Care Category: Physiological",
+      "a039": "Care Category: General Health",
+      "a040": "Care Category: Behaviour",
+      "a041": "Care Category: Behaviour",
+      "a042": "Care Category: Behaviour",
+      "a043": "Care Category: Behaviour",
+      "a044": "Care Category: Lifestyle",
+      "a045": "Care Category: Lifestyle",
+      "a046": "Care Category: Lifestyle",
+      "a047": "Care Category: Safety / Injury Prevention",
+      "a048": "Care Category: Safety / Injury Prevention",
+      "a049": "Care Category: Safety / Injury Prevention",
+      "a050": "Care Category: Safety / Injury Prevention"
+    },
+    "readonlyFields": [],
+    "sourceTable": "6",
+    "catalogWindowId": "cih-2014-early-childhood",
+    "fixture": "cih-clinical-child",
+    "showPrevious": true,
+    "allowSectionDefaults": true,
+    "compactDefinitions": true,
+    "simpleFields": [
+      "a002",
+      "a003",
+      "a004",
+      "a005",
+      "a006",
+      "a007",
+      "a008"
+    ],
+    "unknownDropListFields": []
+  },
+  {
+    "formType": "2014-prenatal",
+    "title": "Prenatal Registry and Follow-up Assessment",
+    "provenance": "Dynamic Forms Standard · MOIS2.14.14 · January2014 · Table 9; draft approved21Feb2014; final approval blank. Exact source fields; expanded form geometry approximate.",
+    "sectionTitle": "Table 9 Prenatal Registry and Follow-up Assessment",
+    "fields": [
+      [
+        "a001",
+        "Time of Assessment",
+        ""
+      ],
+      [
+        "a002",
+        "Referral Received Date",
+        "Calendar in year|month day"
+      ],
+      [
+        "a003",
+        "Referral Source",
+        "Pregnancy Outreach Program|Community /Sexual Health Clinic|Healthcare Provider /Clinic|School|NFP Client (Current or Past)|Other Home Visiting Program|Income Assistance|Self|Other (Includes other human service agency)"
+      ],
+      [
+        "a004",
+        "Other Referral Source",
+        ""
+      ],
+      [
+        "a005",
+        "Referral Source Name",
+        ""
+      ],
+      [
+        "a006",
+        "Referral Source Address",
+        ""
+      ],
+      [
+        "a007",
+        "Referral Source Phone",
+        ""
+      ],
+      [
+        "a008",
+        "Expected Delivery Date",
+        "Calendar in year|month day"
+      ],
+      [
+        "a009",
+        "Reason for Referral",
+        "Age (< 18 years)|Alcohol|substance and/or tobacco use|Lack of Support and/or isolation|Housing|Delayed prenatal care|ESL/Recent Immigrant or Refugee|Single Parent|Peri-natal Depression|Smoking|Alcohol/Drug Misuse|Mental Health|Anxiety|Multiple pregnancy|Nutrition/weight gain|Finances|Safety|Violence/Abuse|Prenatal Education|Parenting|Other (client benefiting from public health support)"
+      ],
+      [
+        "a010",
+        "Reason for Referral – comments",
+        ""
+      ],
+      [
+        "a011",
+        "Disposition of Referral",
+        "Referred for prenatal follow up through enhanced public health services|Referred to NFP program|Referred to supportive services through community agencies in addition to public health|Referred to primary health care provider|No additional public health follow up required"
+      ],
+      [
+        "a012",
+        "Date of disposition of referral",
+        "Calendar in year|month day"
+      ],
+      [
+        "a013",
+        "Eligible Pathway",
+        "A|B|C|D|E|F or G"
+      ],
+      [
+        "a014",
+        "Disposition of referral- comments",
+        ""
+      ],
+      [
+        "a015",
+        "Permission to leave message",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a016",
+        "Method of contact",
+        ""
+      ],
+      [
+        "a017",
+        "Any language barriers",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a018",
+        "Any language barriers – comments",
+        ""
+      ],
+      [
+        "a019",
+        "Unable to contact client",
+        "Yes|No"
+      ],
+      [
+        "a020",
+        "Number of attempts",
+        "1|2|3|4 or 5"
+      ],
+      [
+        "a021",
+        "Mail out only",
+        "Yes|No|Mail out Returned address not correct"
+      ],
+      [
+        "a022",
+        "Adequate housing/financing",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a023",
+        "Number of Places lived in during the past two years",
+        "1|2|3|4|5 or More than five"
+      ],
+      [
+        "a024",
+        "Number of weeks pregnant",
+        ""
+      ],
+      [
+        "a025",
+        "Expected Delivery Date",
+        "Calendar in year|month day"
+      ],
+      [
+        "a026",
+        "Trimester",
+        "0-13 weeks|14-27 weeks|28-40+ weeks"
+      ],
+      [
+        "a027",
+        "First Pregnancy",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a028",
+        "Number of live births to date",
+        ""
+      ],
+      [
+        "a029",
+        "Birth Interval less than 2 years",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a030",
+        "Planned Pregnancy",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a031",
+        "History of the following",
+        "Previous Complicated pregnancy|Multiple birth pregnancy|Caesarian section|CD/CD risk factors|Gestational diabetes|VBAC|Chronic Health Conditions|Preterm Pregnancy"
+      ],
+      [
+        "a032",
+        "History – comments",
+        ""
+      ],
+      [
+        "a033",
+        "Highest level of education",
+        "Grade 1-4|Grade 5-8|Grade 9-10|Grade 11-12|College – no degree|College – no trade|College – trade certificate|College – diploma|University – no degree|University – bachelor degree|University – certificate above bachelor|University – bachelor degree (professional)|University – master degree|University – doctorate|Never Attended"
+      ],
+      [
+        "a034",
+        "Social Services Currently Involved",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a035",
+        "Plans for newborn",
+        "Parenting|Adoption|Undecided"
+      ],
+      [
+        "a036",
+        "Planned location of birth",
+        "Hospital|Home|Other"
+      ],
+      [
+        "a037",
+        "Planned Location of Birth – comments",
+        ""
+      ],
+      [
+        "a038",
+        "Primary Care Provider",
+        "Physician|Midwife|Unknown"
+      ],
+      [
+        "a039",
+        "Primary Care Provider – comments",
+        ""
+      ],
+      [
+        "a040",
+        "Taking any prescription or non-prescription drugs",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a041",
+        "Taking any prescription or non-prescription drugs – comments",
+        ""
+      ],
+      [
+        "a042",
+        "Prenatal education",
+        "Prenatal Classes|Self-Education|Other|None"
+      ],
+      [
+        "a043",
+        "Prenatal education – comments",
+        ""
+      ],
+      [
+        "a044",
+        "Aware of physical changes occurring/coming",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a045",
+        "Aware of comfort measures",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a046",
+        "Aware of signs of labor",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a047",
+        "Aware of warning signs/medical attention",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a048",
+        "Change in health conditions that would impact on pregnancy",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a049",
+        "Pregnancy changes",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a050",
+        "Pregnancy changes – comments",
+        ""
+      ],
+      [
+        "a051",
+        "Has a Birth Plan",
+        "Yes|No|Unknown|Not assessed"
+      ],
+      [
+        "a052",
+        "Intention to Breastfeed",
+        "Yes|No|Undecided|Not assessed"
+      ],
+      [
+        "a053",
+        "Potential barriers to breastfeeding",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a054",
+        "Potential barriers to breastfeeding – comments",
+        ""
+      ],
+      [
+        "a055",
+        "Prenatal Care",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a056",
+        "Prenatal Care – comments",
+        ""
+      ],
+      [
+        "a057",
+        "Pre-Registered",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a058",
+        "Pre-pregnant weight (kg)",
+        ""
+      ],
+      [
+        "a059",
+        "Height (cm)",
+        ""
+      ],
+      [
+        "a060",
+        "BMI",
+        ""
+      ],
+      [
+        "a061",
+        "Weight Gain or loss since last assessment",
+        ""
+      ],
+      [
+        "a062",
+        "History of oral health issues",
+        "Yes|No|Not assessed"
+      ],
+      [
+        "a063",
+        "Oral Health Status",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a064",
+        "Oral Health Status – comments",
+        ""
+      ],
+      [
+        "a065",
+        "Elimination",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a066",
+        "Elimination – comments",
+        ""
+      ],
+      [
+        "a067",
+        "On a Vegetarian or Special Diet",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a068",
+        "Following recommended daily intake",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a069",
+        "Use of prenatal vitamin with folic acid",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a070",
+        "Barriers to food security",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a071",
+        "Food Safety",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a072",
+        "Nutritional Status",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a073",
+        "Nutritional Status – comments",
+        ""
+      ],
+      [
+        "a074",
+        "Edinburgh score",
+        ""
+      ],
+      [
+        "a075",
+        "Clients response to EPDS question #10 regarding thoughts of self harm",
+        ""
+      ],
+      [
+        "a076",
+        "Response to EPDS question #10 – comments",
+        ""
+      ],
+      [
+        "a077",
+        "Any existing psychosocial conditions diagnosed by a physician",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a078",
+        "Any existing psychosocial conditions diagnosed by a physician – comments",
+        ""
+      ],
+      [
+        "a079",
+        "Psychosocial Status",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a080",
+        "Psychosocial Status – comments",
+        ""
+      ],
+      [
+        "a081",
+        "Concerns about pregnancy, labor and delivery",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a082",
+        "Has realistic Expectations",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a083",
+        "Evidence of coping skills",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a084",
+        "Adequate Physical Activity",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a085",
+        "Adequate Physical Activity – comments",
+        ""
+      ],
+      [
+        "a086",
+        "Adequate rest",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a087",
+        "Adequate rest – comments",
+        ""
+      ],
+      [
+        "a088",
+        "Tobacco use in the last six months",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a089",
+        "Tobacco Use in the last seven days",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a090",
+        "Interested in stopping",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a091",
+        "Referral to smoking - cessation program given",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a092",
+        "Tobacco use – comments",
+        ""
+      ],
+      [
+        "a093",
+        "Any member of the household using tobacco",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a094",
+        "Smokers Plans (if yes to the above)",
+        "Not Applicable|Interested in quitting and referred to smoking cessation|Not interested in quitting but agreement to make child's environment smoke-free|Smoker not willing to make changes at present|Other"
+      ],
+      [
+        "a095",
+        "Smokers Plans – comments",
+        ""
+      ],
+      [
+        "a096",
+        "History of Alcohol / Substance use",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a097",
+        "Substance Use",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a098",
+        "Substance Use – comments",
+        ""
+      ],
+      [
+        "a099",
+        "Alcohol use",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a100",
+        "Alcohol use – comments",
+        ""
+      ],
+      [
+        "a101",
+        "Spouse or partner involved in parenting/support of child",
+        "Single Parent|Spouse/Partner involved|Not Assessed"
+      ],
+      [
+        "a102",
+        "Parenting Concerns",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a103",
+        "Parenting Concerns – comments",
+        ""
+      ],
+      [
+        "a104",
+        "Personal support system",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a105",
+        "Labor, delivery and postpartum support",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a106",
+        "Support/Resources",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a107",
+        "Support/Resources – comments",
+        ""
+      ],
+      [
+        "a108",
+        "Exposure to other hazards",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a109",
+        "Exposure to other hazards – comments",
+        ""
+      ],
+      [
+        "a110",
+        "Ever exposed to Physical/other abuse",
+        "Yes|No|Not Assessed"
+      ],
+      [
+        "a111",
+        "Ever experienced physical/other abuse – comments",
+        ""
+      ],
+      [
+        "a112",
+        "Relationship Safety",
+        "Not assessed|No apparent problem|Observe|Refer|Under Continuing Care"
+      ],
+      [
+        "a113",
+        "Relationship Safety – comments",
+        ""
+      ],
+      [
+        "a114",
+        "Community Referrals",
+        "Community Referrals|Aboriginal Family Support|Educational Program|Employment Canada|Financial Aid|Food Bank|Pregnancy Support Program (POP|CPNP)|Lactation Consultant|MCFD|Mental health Addictions|Midwife|Native Friendship Center|Nicotine Intervention|Nutritionist Dietician|Parenting Resource|PHCP/Physician|Prenatal Depression Support|Prenatal Education|Referrals Declined|No Referrals Needed|Other Referral"
+      ],
+      [
+        "a115",
+        "Other Referral – comments",
+        ""
+      ],
+      [
+        "a116",
+        "General Comments",
+        ""
+      ]
+    ],
+    "mandatory": [],
+    "fieldInstructions": {
+      "a001": "The hour (24 hour clock) closest whole number to the time of assessment is entered Source Values: Manual entry of time",
+      "a002": "Referral received date (yyyymmdd)",
+      "a003": "Referral source",
+      "a004": "Other referral source Source Values: Text",
+      "a005": "The name of the individual referring this client Source Values: Text",
+      "a006": "Referral source address Source Values: Text",
+      "a007": "Referral source phone Source Values: Text",
+      "a008": "Expected delivery date for this pregnancy (yyyymmdd)",
+      "a009": "Indicate the reason for referral",
+      "a010": "Reason for referral comment Source Values: Text",
+      "a011": "Disposition of referral",
+      "a012": "Date of disposition of referral (yyyymmdd)",
+      "a013": "Eligible pathway",
+      "a014": "Determination of Eligible Pathway according to assessment of clients Prenatal Registration form Source Values: Text",
+      "a015": "Does the client give permission to leave a message?",
+      "a016": "Phone number and/or e-mail address that client prefers to be contacted, and/or any contact code phrases to be used Source Values: Text",
+      "a017": "Does the client have any language barriers?",
+      "a018": "Comments regarding any language barriers Source Values: Text",
+      "a019": "Was contact made with the client?",
+      "a020": "Number of attempts made to contact client",
+      "a021": "Was contact with the client made only via mail out?",
+      "a022": "Assess housing situation and finances/ budgeting, eg, household income",
+      "a023": "Number of places the client has lived in during the past 2 years",
+      "a024": "Estimated number of weeks gestation at time of assessment Source Values: Numerical value",
+      "a025": "Expected delivery date for this pregnancy (yyyymmdd)",
+      "a026": "Indicates the trimester period applicable to this assessment",
+      "a027": "Is this the first pregnancy for the client?",
+      "a028": "If this is not the first pregnancy, how many previous live births? Source Values: Manual entry",
+      "a029": "If this is not the first pregnancy, has it been less than 2 years since the previous birth?",
+      "a030": "Was this pregnancy planned?",
+      "a031": "Does the client report any history of the following?",
+      "a032": "Comments regarding history",
+      "a033": "What is the client's highest level of education?",
+      "a034": "Is the client or her immediate family, currently receiving Social Services support?",
+      "a035": "What are the client's thoughts and plans for the guardianship of the newborn?",
+      "a036": "Where does the client plan to have her baby?",
+      "a037": "Comments regarding where client plans to have her baby Source Values: Text",
+      "a038": "Specifies which service provider will be providing prenatal care The Provider can be added to Client Demographics if not already there",
+      "a039": "Name of Physician or Midwife Source Values: Text",
+      "a040": "Is client taking any medications including prescription drugs or herbal remedies?",
+      "a041": "Provides further details on current medications Source Values: Text",
+      "a042": "Describes the type of prenatal education the client is taking or planning to take",
+      "a043": "Comments regarding prenatal education Source Values: Text",
+      "a044": "Is the client aware of the physical changes that are occurring now and will be occurring during her pregnancy?",
+      "a045": "Is the client aware of the measures she can take to make herself more comfortable?",
+      "a046": "Is the client aware of the signs of labour?",
+      "a047": "Is the client aware of the warning signs that require medical attention?",
+      "a048": "Are there any health conditions that could impact the pregnancy?",
+      "a049": "Overall assessment of client's knowledge of pregnancy",
+      "a050": "Comments regarding client’s knowledge Source Values: Text",
+      "a051": "Does the client have a birth plan?",
+      "a052": "Is client intending to breastfeed her baby?",
+      "a053": "Are there any identified barriers to breastfeeding?",
+      "a054": "Comments regarding barriers to breastfeeding Source Values: Text",
+      "a055": "Overall assessment of prenatal care",
+      "a056": "Comments regarding client’s overall prenatal care Source Values: Text",
+      "a057": "Has the client pre-registered at a hospital/health unit, as per local practice?",
+      "a058": "Weight of client before conception - in kg Source Values: Manual entry",
+      "a059": "Height of client - in cm Source Values: Manual entry",
+      "a060": "BMI calculated based on pre-pregnant weight and height Source Values: System derived",
+      "a061": "Weight gain/loss since last assessment - in kg Source Values: Manual entry",
+      "a062": "Does the client have a history of oral health issues?",
+      "a063": "Assessment of the mouth, teeth and gums, and mouth care practices",
+      "a064": "Comments regarding client’s oral health status Source Values: Text",
+      "a065": "Assess bowel and bladder function",
+      "a066": "Comments regarding client’s bowel and bladder function Source Values: Text",
+      "a067": "Is the client following a vegetarian or special diet?",
+      "a068": "Is the client eating and drinking the recommended appropriate food servings for pregnancy, as per Canada's Food Guide?",
+      "a069": "Is the client taking a prenatal supplement, which includes the recommended amount of iron and folic acid?",
+      "a070": "Does the client report any barriers to sufficient, safe and quality food (eg, money, mobility)?",
+      "a071": "Is the client aware of, and following safe food practices?",
+      "a072": "Overall assessment of nutritional status",
+      "a073": "Comments regarding client’s nutritional status Source Values: Text",
+      "a074": "Complete the Edinburgh Postnatal Depression Scale (EPDS) form calculator, if applicable Source Values: Numeric value",
+      "a075": "Client’s response to EPDS question #10 regarding thoughts of self-harm Source Values: System derived from the completion of the EPDS form calculator",
+      "a076": "Comments regarding client’s response to question #10, and referrals/support offered to client Source Values: Text",
+      "a077": "Does the client report a diagnosis of any of the following: Depression/PPD, Body image issues or disordered eating, Panic or anxiety attacks, Attempted suicide and/or suicidal thoughts, or Mental health issues in the family?",
+      "a078": "Comments regarding diagnosed psychosocial conditions Source Values: Text",
+      "a079": "Overall assessment of client's emotional and mental health, and/or risk of psychosocial concerns, and client's capacity to access support or further assessment",
+      "a080": "Comments regarding client’s psychosocial status Source Values: Text",
+      "a081": "Does the client have feelings of anxiety about the pregnancy, labour or delivery?",
+      "a082": "Does the client have realistic expectations about labour and delivery?",
+      "a083": "Is the client coping with emotional and lifestyle changes experienced during pregnancy?",
+      "a084": "Assessment of daily physical activity",
+      "a085": "Comments regarding client’s physical activity Source Values: Text",
+      "a086": "Assess ability to manage activities for daily living, assess ability to get sufficient sleep/rest",
+      "a087": "Comments regarding client’s ability to obtain adequate rest Source Values: Text",
+      "a088": "Any tobacco use in the last 6 months?",
+      "a089": "Any tobacco use in the last 7 days?",
+      "a090": "Indicate interest in tobacco cessation",
+      "a091": "Has a referral been made?",
+      "a092": "Comments regarding tobacco use Source Values: Text",
+      "a093": "Is the client exposed to tobacco smoke?",
+      "a094": "Strategies to reduce or eliminate client exposure to tobacco smoke",
+      "a095": "Comments regarding smoker's plans Source Values: Text",
+      "a096": "Does the client have a history of alcohol or substance use or misuse?",
+      "a097": "Assess client's knowledge and behaviour related to prescription and non-prescription substance use in pregnancy",
+      "a098": "Comments regarding substance use Source Values: Text",
+      "a099": "Assess client's knowledge and behaviour related to alcohol use in pregnancy",
+      "a100": "Comments regarding alcohol use Source Values: Text",
+      "a101": "Is the client's partner involved in the pregnancy and birth plan?",
+      "a102": "Does the client have any concerns regarding parenting?",
+      "a103": "Comments regarding parenting Source Values: Text",
+      "a104": "Does the client have a personal support system?",
+      "a105": "Will there be someone to support mother during labour, delivery and postpartum?",
+      "a106": "Overall assessment of support/resources",
+      "a107": "Comments regarding support system and resources Source Values: Text",
+      "a108": "Is the client exposed to pregnancy-related hazards?",
+      "a109": "Comments regarding exposure to other hazards Source Values: Text",
+      "a110": "Has the client ever experienced emotional, physical, sexual abuse or threats?",
+      "a111": "Comments regarding violence and/or abuse Source Values: Text",
+      "a112": "Assess whether the client is currently experiencing physical, sexual and/or emotional violence or abuse",
+      "a113": "Comments regarding relationship safety Source Values: Text",
+      "a114": "Indicates community referrals completed for client, or community resources client is already involved with",
+      "a115": "Comments regarding other referrals completed Source Values: Text",
+      "a116": "General or overall comments of the assessment Source Values: Text"
+    },
+    "fieldSections": {
+      "a001": "Prenatal Registry and Follow-up Assessment",
+      "a002": "Prenatal Registry and Follow-up Assessment",
+      "a003": "Prenatal Registry and Follow-up Assessment",
+      "a004": "Prenatal Registry and Follow-up Assessment",
+      "a005": "Prenatal Registry and Follow-up Assessment",
+      "a006": "Prenatal Registry and Follow-up Assessment",
+      "a007": "Prenatal Registry and Follow-up Assessment",
+      "a008": "Prenatal Registry and Follow-up Assessment",
+      "a009": "Prenatal Registry and Follow-up Assessment",
+      "a010": "Prenatal Registry and Follow-up Assessment",
+      "a011": "Prenatal Registry and Follow-up Assessment",
+      "a012": "Prenatal Registry and Follow-up Assessment",
+      "a013": "Prenatal Registry and Follow-up Assessment",
+      "a014": "Prenatal Registry and Follow-up Assessment",
+      "a015": "Care Category: General",
+      "a016": "Care Category: General",
+      "a017": "Care Category: General",
+      "a018": "Care Category: General",
+      "a019": "Care Category: General",
+      "a020": "Care Category: General",
+      "a021": "Care Category: General",
+      "a022": "Care Category: Housing",
+      "a023": "Care Category: Housing",
+      "a024": "Care Category: General Health",
+      "a025": "Care Category: General Health",
+      "a026": "Care Category: General Health",
+      "a027": "Care Category: General Health",
+      "a028": "Care Category: General Health",
+      "a029": "Care Category: General Health",
+      "a030": "Care Category: General Health",
+      "a031": "Care Category: General Health",
+      "a032": "Care Category: General Health",
+      "a033": "Care Category: General Health",
+      "a034": "Care Category: General Health",
+      "a035": "Care Category: General Health",
+      "a036": "Care Category: General Health",
+      "a037": "Care Category: General Health",
+      "a038": "Care Category: General Health",
+      "a039": "Care Category: General Health",
+      "a040": "Care Category: General Health",
+      "a041": "Care Category: General Health",
+      "a042": "Care Category: General Health",
+      "a043": "Care Category: General Health",
+      "a044": "Care Category: General Health",
+      "a045": "Care Category: General Health",
+      "a046": "Care Category: General Health",
+      "a047": "Care Category: General Health",
+      "a048": "Care Category: General Health",
+      "a049": "Care Category: General Health",
+      "a050": "Care Category: General Health",
+      "a051": "Care Category: General Health",
+      "a052": "Care Category: General Health",
+      "a053": "Care Category: General Health",
+      "a054": "Care Category: General Health",
+      "a055": "Care Category: General Health",
+      "a056": "Care Category: General Health",
+      "a057": "Care Category: General Health",
+      "a058": "Care Category: Physiological",
+      "a059": "Care Category: Physiological",
+      "a060": "Care Category: Physiological",
+      "a061": "Care Category: Physiological",
+      "a062": "Care Category: Physiological",
+      "a063": "Care Category: Physiological",
+      "a064": "Care Category: Physiological",
+      "a065": "Care Category: Physiological",
+      "a066": "Care Category: Physiological",
+      "a067": "Care Category: Nutrition",
+      "a068": "Care Category: Nutrition",
+      "a069": "Care Category: Nutrition",
+      "a070": "Care Category: Nutrition",
+      "a071": "Care Category: Nutrition",
+      "a072": "Care Category: Nutrition",
+      "a073": "Care Category: Nutrition",
+      "a074": "Care Category: Psychosocial",
+      "a075": "Care Category: Psychosocial",
+      "a076": "Care Category: Psychosocial",
+      "a077": "Care Category: Psychosocial",
+      "a078": "Care Category: Psychosocial",
+      "a079": "Care Category: Psychosocial",
+      "a080": "Care Category: Psychosocial",
+      "a081": "Care Category: Psychosocial",
+      "a082": "Care Category: Psychosocial",
+      "a083": "Care Category: Psychosocial",
+      "a084": "Care Category: Lifestyle",
+      "a085": "Care Category: Lifestyle",
+      "a086": "Care Category: Lifestyle",
+      "a087": "Care Category: Lifestyle",
+      "a088": "Care Category: Lifestyle",
+      "a089": "Care Category: Lifestyle",
+      "a090": "Care Category: Lifestyle",
+      "a091": "Care Category: Lifestyle",
+      "a092": "Care Category: Lifestyle",
+      "a093": "Care Category: Lifestyle",
+      "a094": "Care Category: Lifestyle",
+      "a095": "Care Category: Lifestyle",
+      "a096": "Care Category: Lifestyle",
+      "a097": "Care Category: Lifestyle",
+      "a098": "Care Category: Lifestyle",
+      "a099": "Care Category: Lifestyle",
+      "a100": "Care Category: Lifestyle",
+      "a101": "Care Category: Support",
+      "a102": "Care Category: Support",
+      "a103": "Care Category: Support",
+      "a104": "Care Category: Support",
+      "a105": "Care Category: Support",
+      "a106": "Care Category: Support",
+      "a107": "Care Category: Support",
+      "a108": "Care Category: Safety and Injury Prevention",
+      "a109": "Care Category: Safety and Injury Prevention",
+      "a110": "Care Category: Safety and Injury Prevention",
+      "a111": "Care Category: Safety and Injury Prevention",
+      "a112": "Care Category: Safety and Injury Prevention",
+      "a113": "Care Category: Safety and Injury Prevention",
+      "a114": "Care Category: Safety and Injury Prevention",
+      "a115": "Care Category: Safety and Injury Prevention",
+      "a116": "Care Category: Safety and Injury Prevention"
+    },
+    "readonlyFields": [
+      "a060",
+      "a075",
+      "a074"
+    ],
+    "sourceTable": "9",
+    "catalogWindowId": "cih-2014-prenatal",
+    "fixture": "cih-clinical-maternal",
+    "showPrevious": true,
+    "allowSectionDefaults": true,
+    "compactDefinitions": true,
+    "simpleFields": [
+      "a024",
+      "a060",
+      "a074",
+      "a075"
+    ],
+    "unknownDropListFields": [],
+    "epdsBindings": [
+      {
+        "score": "a074",
+        "response10": "ui:epds105:a074:response10"
+      }
+    ],
+    "creatorOnly": true
+  }
+]

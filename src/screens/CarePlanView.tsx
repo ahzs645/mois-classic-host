@@ -1,4 +1,16 @@
-import { useCallback, useMemo, useState } from 'react'
+import {care52,care52NavigationOutcomes,confirmCare52Selection} from '../data/cih-careplan52-source'
+import {source755,source755RiskOutcomes,isSource755,validSource755Risk,rememberSource755Risk} from '../data/cih-source755'
+import {SOURCE755_RISK} from '../data/cih-source755-contract'
+import './cih-source755.css'
+import {consistent269,consistent269Enabled,consistent269AttachmentCount} from '../data/cih-consistent269-source'
+import {AddAttachmentDialog} from './AddAttachmentDialog'
+import {isProgramme251,programme251} from '../data/cih-programme251-source'
+import {Programme251WordBinding} from './CihProgramme251Source'
+import {useOpenWindow} from './areaWindowRegistry'
+import {mhaLeaveSourceOutcomes} from '../data/cih-mha-leave-source'
+import {phaseIICleanupFollowups,phaseIICleanupFollowupOutcomes,recordPhaseIIRiskCleanup} from '../data/cih-phaseii-cleanup-followups'
+import {phaseIIOutcomes} from '../data/cih-phaseii-source'
+import { useCallback, useMemo, useState,useEffect } from 'react'
 import { useChartExport, useNodeRecords } from '../data/chart-records'
 import type { MoisRecord } from '../data/charts'
 import { stamp } from '../data/charts/detail'
@@ -10,13 +22,14 @@ import { MOIS_TODAY } from '../data/patients'
 import { useScreenReport } from '../host/screen-state'
 import {
   PBBand, PBCheckbox, PBCommandRow, PBDataWindow, PBDropField, PBInput, PBLookup,
-  PBSlider, PBTextArea, PBViewHeader, pbSlug, usePBInstrumentation, type PBColumn, type PBCommand,
+  PBSlider, PBSelect, PBTextArea, PBViewHeader, pbSlug, usePBInstrumentation, type PBColumn, type PBCommand,
 } from '../pb'
 import { useChartGoals } from './CarePlanRecordWindows'
 import { dot, editableColumns, searchView, slash, useCarePlanFolder, type CellEdit } from './carePlanFolder'
 import { SearchForBand, useFolderSearch, type SearchField } from './SearchForBand'
 import { ChartIdentityStrip } from './patientKit'
 import { UniversalSearchDialog } from './CodeLookupDialogs'
+import { CihRiskFactorLookup } from './CihRiskFactorLookup'
 import { DesktopLayer } from './StageWindow'
 
 /* Needs for Care, Planned Actions, Barriers to Care, Risks for Conditions and
@@ -151,8 +164,13 @@ const NO_FIELDS: SearchField[] = [{ key: 'desc', label: 'Description', isDefault
 
 type Edit = (field: string, value: string, more?: MoisRecord) => void
 
-export function CarePlanView({ screen }: { screen: CarePlanKey; onNew?: () => void }) {
+export function CarePlanView({ screen,sourceEdition,initialRecordId }: { screen: CarePlanKey; onNew?: () => void;sourceEdition?:'immunization-2013'|'phaseii';initialRecordId?:string }) {
   const patient = usePatient()
+  care52.use();useScreenReport(care52NavigationOutcomes(patient.chart))
+  const programmeOpen=useOpenWindow()
+  const programmeState=programme251.use()
+  useScreenReport(mhaLeaveSourceOutcomes(patient.chart))
+  const consistentState=consistent269.use(),[consistentAttachment,setConsistentAttachment]=useState<string|null>(null)
   const cfg = carePlanScreens[screen]
   const [tab, setTab] = useState<string>(cfg.tabs[0])
   const data = useChartExport()
@@ -164,7 +182,9 @@ export function CarePlanView({ screen }: { screen: CarePlanKey; onNew?: () => vo
      has to be a folder the store knows */
   const folder = useCarePlanFolder(screen === 'conditions' ? 'risks' : screen, exported, { blank })
   const { list, cur, setCur, record, edit } = folder
-  const rows = useMemo(() => rowsFromExport(screen, list).map((r, i) => ({ ...r, code: list[i]?.str_code ?? '' })), [screen, list])
+  useEffect(()=>{if(!initialRecordId||screen!=='actions')return;const index=list.findIndex(row=>row.id_action===initialRecordId);if(index>=0)setCur(index)},[initialRecordId,screen,list,setCur])
+  useEffect(()=>{if(screen==='actions'&&!folder.dirty)confirmCare52Selection(patient.chart,'actions',record?.id_action)},[patient.chart,screen,record?.id_action,folder.dirty])
+  const rows = useMemo(() => rowsFromExport(screen, list.map(record=>isProgramme251(patient.chart)&&screen==='actions'&&record.id_action&&programmeState.wordBindings[patient.chart+':action:'+record.id_action]?{...record,num_attachments:'1'}:record)).map((r, i) => ({ ...r, code: list[i]?.str_code ?? '',...(screen==='actions'&&consistent269Enabled(patient.chart)?{clip:String(consistent269AttachmentCount('action:'+list[i]?.id_action)||'-')}:{}) })), [screen, list,patient.chart,programmeState,consistentState])
   const search = useFolderSearch(cfg.title, SEARCH[screen] ?? NO_FIELDS)
   const view = searchView(rows, search.test, cur, setCur)
   const object = LINK_OBJECT[screen]
@@ -177,10 +197,14 @@ export function CarePlanView({ screen }: { screen: CarePlanKey; onNew?: () => vo
   })
   const [lookup, setLookup] = useState(false)
   useScreenReport(lookup ? { dialog: 'universal-search' } : {})
+  useScreenReport(screen==='risks'?source755RiskOutcomes(patient.chart):{})
+  useScreenReport(screen==='risks'?{cihImmunizationRiskSaved:!folder.dirty&&list.some(r=>r.str_code?.startsWith('RF')&&!!r.str_description&&!!r.str_comment&&!!r.num_risk),cihImmunizationRiskVisible:!folder.dirty&&list.some(r=>r.str_code?.startsWith('RF')&&r.str_sensitive!=='Y'&&r.str_negation!=='Y')}: {})
+  useScreenReport(sourceEdition==='phaseii'?phaseIIOutcomes(patient.chart):{})
   const host = usePBInstrumentation()
 
   /* each screen carries its own DataWindow, not a shared one */
-  const base: PBColumn<Row>[] = cfg.columns.map((c) => ({
+  const sourceColumns=screen==='risks'&&sourceEdition==='immunization-2013'?cfg.columns.flatMap(c=>c.key==='desc'?[{...c,key:'code',header:'Code',width:76},{...c,key:'d',header:'',width:19,dots:true},{...c,header:'Risk Description',width:311}]:c.key==='d'?[]:[c]):cfg.columns
+  const base: PBColumn<Row>[] = sourceColumns.map((c) => ({
     key: c.key,
     header: c.header,
     width: WIDTHS[screen]?.[c.key]?.width ?? c.width,
@@ -191,7 +215,7 @@ export function CarePlanView({ screen }: { screen: CarePlanKey; onNew?: () => vo
   const columns = editableColumns(screen, base, CELLS[screen] ?? {}, { cur: view.editRow, record, edit }).map((c) => (
     /* Risk Code/Description's "…": the Universal Search Window, as on
        Conditions' Problem Name */
-    c.dots && screen === 'risks'
+    c.key==='source' && screen==='risks'?{...c,render:(_r:Row,i:number)=>i===view.editRow&&record?<PBSelect w={100} options={['','PATIENT','PROVIDER','CARE GIVER','FAMILY','OTHER']} value={record.str_source??''} data-tutorial-id="host.mois.field.risks-source" onChange={e=>edit('str_source',e.target.value)}/>: _r.source}:c.dots && screen === 'risks'
       ? {
         ...c,
         render: (_r: Row, i: number) => (i === view.editRow && record
@@ -207,16 +231,22 @@ export function CarePlanView({ screen }: { screen: CarePlanKey; onNew?: () => vo
       : c
   ))
 
+  phaseIICleanupFollowups.use()
+  useScreenReport(phaseIICleanupFollowupOutcomes(patient))
   const commands: PBCommand[] = folder.commands([
     { label: 'New Record' }, { label: 'Delete Record' }, { label: 'Save' },
     { label: 'Undo' }, { label: 'Refresh' }, { label: 'Attachment' },
     ...(screen === 'conditions' ? [{ label: 'Review' }, { label: 'No Known', width: 80 }] : []),
-  ])
+  ]).map(command=>command&&patient.chart==='900218'&&screen==='risks'&&command.label==='Delete Record'?{...command,onClick:()=>{if(!folder.dirty&&record)recordPhaseIIRiskCleanup(patient.chart,record);command.onClick?.()}}:command).map(command=>command&&isProgramme251(patient.chart)&&programme251.get().kind==='ystar'&&screen==='actions'&&command.label==='Attachment'?{...command,disabled:folder.dirty||!record?.id_action,onClick:()=>{if(!folder.dirty&&record?.id_action)programmeOpen('programme251-action-attachment',{actionId:record.id_action})}}:command).map(command=>command&&consistent269Enabled(patient.chart)&&screen==='actions'&&command.label==='Attachment'?{...command,disabled:folder.dirty||!record?.id_action,onClick:()=>{if(!folder.dirty&&record?.id_action)setConsistentAttachment('action:'+record.id_action)}}:command)
 
+  const source755Commands=commands.map(command=>command&&isSource755(patient.chart)&&source755.get().kind==='risk-end'&&screen==='risks'&&command.label==='Save'?{...command,onClick:()=>{if(!validSource755Risk(patient.chart,record))return;command.onClick?.();rememberSource755Risk(patient.chart)}}:command)
   return (
     <>
       <PBViewHeader title={cfg.title} right={<ChartHeaderIdentity />} />
-      <PBCommandRow commands={commands} />
+      <PBCommandRow commands={source755Commands} />
+      {consistentAttachment&&consistent269Enabled(patient.chart)&&<AddAttachmentDialog target={consistentAttachment} fileLocation='OneDrive' onOk={()=>setConsistentAttachment(null)} onClose={()=>setConsistentAttachment(null)}/>} 
+      {isProgramme251(patient.chart)&&screen==='actions'&&<Programme251WordBinding record={record}/>}
+
 
       <ChartIdentityStrip />
 
@@ -226,6 +256,7 @@ export function CarePlanView({ screen }: { screen: CarePlanKey; onNew?: () => vo
 
       <div style={{ height: 218, flex: 'none', display: 'flex', padding: '0 3px' }}>
         <PBDataWindow
+          rowClassName={(row:{code:string;end?:string})=>isSource755(patient.chart)&&source755.get().kind==='risk-end'&&row.code===SOURCE755_RISK.code&&row.end?'source755-ended':undefined}
           columns={columns} rows={view.rows} current={view.current} onCurrentChange={view.onCurrentChange} empty=" "
           rowTutorialId={(_r, i) => (i === view.editRow ? `host.mois.row.${screen}-current` : undefined)}
         />
@@ -250,7 +281,7 @@ export function CarePlanView({ screen }: { screen: CarePlanKey; onNew?: () => vo
 
         <div className="pb-tabs__page" style={{ background: 'var(--pb-face)', overflow: 'auto' }}>
           {tab === 'Detail'
-            ? rows.length > 0 && <DetailPage key={record?.[idKey || 'id_chart_barrier'] ?? cur} screen={screen} record={record} edit={edit} />
+            ? rows.length > 0 && <DetailPage key={record?.[idKey || 'id_chart_barrier'] ?? cur} screen={screen} record={record} edit={edit} historicalRisk={sourceEdition==='immunization-2013'} />
             : (
               <LinkedPage
                 band={tab === 'Linked Goals' ? cfg.linkedBand : tab}
@@ -277,10 +308,10 @@ export function CarePlanView({ screen }: { screen: CarePlanKey; onNew?: () => vo
 
       {lookup && (
         <DesktopLayer>
-          <UniversalSearchDialog
+          {screen==='risks'?<CihRiskFactorLookup {...(isSource755(patient.chart)&&source755.get().kind==='risk-end'?{terms:[{code:SOURCE755_RISK.code,term:SOURCE755_RISK.term,category:'LOCAL TRAINING KEY'}],codeSystem:'',heading:'Historical documentary risk — unverified local training identity'}:{})} onClose={()=>setLookup(false)} onPick={r=>edit('str_description',r.term,{str_code:r.code,str_code_system:r.system})}/>:<UniversalSearchDialog
             onClose={() => setLookup(false)}
             onPick={(r) => { edit('str_description', r.term.toUpperCase(), { str_code: r.code, str_code_system: r.system }); setLookup(false) }}
-          />
+          />}
         </DesktopLayer>
       )}
     </>
@@ -292,12 +323,12 @@ export function CarePlanView({ screen }: { screen: CarePlanKey; onNew?: () => vo
    label column and the field widths are the ones MOIS paints.             */
 
 function DetailPage({
-  screen, record, edit,
-}: { screen: CarePlanKey; record?: MoisRecord; edit: Edit }) {
+  screen, record, edit,historicalRisk,
+}: { screen: CarePlanKey; record?: MoisRecord; edit: Edit;historicalRisk?:boolean }) {
   if (screen === 'actions') return <ActionDetail record={record} edit={edit} />
   if (screen === 'barriers') return <NoteDetail record={record} edit={edit} />
   if (screen === 'conditions') return <ConditionDetail record={record} />
-  if (screen === 'risks') return <RiskDetail record={record} edit={edit} />
+  if (screen === 'risks') return <RiskDetail record={record} edit={edit} historical={historicalRisk} />
   return <NeedDetail record={record} edit={edit} />
 }
 
@@ -367,12 +398,12 @@ function NeedDetail({ record, edit }: { record?: MoisRecord; edit: Edit }) {
 /* Risk for Condition — the description is painted, not editable (it is
    typed or looked up in the grid), and the scale is captioned "Risk
    Severity". No Participants box. */
-function RiskDetail({ record, edit }: { record?: MoisRecord; edit: Edit }) {
+function RiskDetail({ record, edit,historical }: { record?: MoisRecord; edit: Edit;historical?:boolean }) {
   return (
     /* evidence/MATRIX-R0854-risk-description: captions at x 11, values at
        x 101; Comment 688 × 153 */
     <div style={{ ...PAGE, gridTemplateColumns: '82px minmax(0, 1fr)', padding: '8px 11px' }}>
-      <span className="pb-form__label" style={{ lineHeight: '19px' }}>Risk Description:</span>
+      <span className="pb-form__label" style={{ lineHeight: '19px' }}>{historical?'Risk Descr.:':'Risk Description:'}</span>
       <div className="pb-row" style={{ gap: 0 }} data-tutorial-id="host.mois.field.risk-description">
         <span>{record?.str_description ?? ''}</span>
         <span className="pb-row__spacer" />

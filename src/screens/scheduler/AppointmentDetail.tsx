@@ -1,3 +1,5 @@
+import {isCihFallsSource} from '../../data/cih-source-measure-panels'
+import {useScreenReport} from '../../host/screen-state'
 import { useState } from 'react'
 import { PBButton, PBDropDownDataWindow, PBInput, PBLookup, PBSelect, type PBMenuItem } from '../../pb'
 import { APPOINTMENT_STATUSES, VISIT_CODE_FILL } from '../../data/daybook'
@@ -66,12 +68,16 @@ function AppointmentDetail({ close }: AreaWindowProps) {
   const [row] = useState(() => currentRow(s))
   const where = s.current
   const [status, setStatus] = useState(row?.as ?? '')
+  const [room,setRoom]=useState(row?.room??'')
+  const falls=!!row&&isCihFallsSource(row.chart)
+  useScreenReport({cihFallsAppointmentRoomSaved:falls&&currentRow(s)?.room==='TC'})
   const [times, setTimes] = useState<Record<string, string>>({})
   const stamp = (label: string) => {
     setTimes((t) => ({ ...t, [label]: now() }))
     setStatus(STAMP_STATUS[label] ?? status)
   }
   const save = () => {
+    if(falls&&row)schedulerStore.updateAppointment(row.key,{row:{room}})
     if (row && where && status) schedulerStore.setStatusByKey(row.key, status)
     schedulerStore.done('timestamps-saved')
     close()
@@ -121,7 +127,7 @@ function AppointmentDetail({ close }: AreaWindowProps) {
                     onSelect={(r) => setStatus(String(r.code))}
                   />
                 </div>
-                <div className="pb-row" style={{ gap: 6, marginTop: 4 }}><span style={{ width: 70 }}>Room:</span><PBInput w={150} defaultValue={row?.room ?? ''} /></div>
+                <div className="pb-row" style={{ gap: 6, marginTop: 4 }}><span style={{ width: 70 }}>Room:</span><PBInput w={150} value={room} data-tutorial-id={falls?'host.mois.field.cih-falls-appointment-room':undefined} onChange={e=>setRoom(e.target.value)} /></div>
               </div>
               <div style={{ display: 'grid', gap: 4, alignContent: 'start', paddingTop: 18 }} data-tutorial-id="host.mois.field.appt-timestamps">
                 {STAMPS.map((label) => (

@@ -73,7 +73,12 @@ export function useCarePlanFolder(folder: CarePlanFolder, exported: MoisRecord[]
       for (const id of removed) deleteFolderRecord(chart, folder, id)
     },
   })
-  useScreenReport({ draft: d.dirty, record: d.status, rows: d.list.length })
+  useScreenReport({ draft: d.dirty, record: d.status, rows: d.list.length,
+    carePlanEntrySensitive: !d.dirty && d.record?.str_sensitive === 'Y',
+    carePlanEntrySaved: !d.dirty && d.list.some(record =>
+      String(record[idKey] ?? '').startsWith('session-')
+      && !!(record.str_barrier || record.str_resource || record.str_action)?.trim()),
+  })
 
   /** change one field of the current record */
   const edit = (field: string, value: string, more: MoisRecord = {}) => d.edit({ [field]: value, ...more })
@@ -131,7 +136,8 @@ export function editableColumns<T extends Record<string, unknown>>(
                (need-for-care-new-record.png, risk-linked-goals-populated.png,
                action-linked-goals-populated.png, DEV v02.31.23) */
             style={{ border: 0, background: 'transparent', color: 'inherit', padding: '0 1px' }}
-            data-tutorial-id={anchor}
+            data-tutorial-id={`host.mois.field.${folder}-${c.key}`}
+            data-tutorial-aliases={anchor}
             aria-label={typeof c.header === 'string' ? c.header : c.key}
             value={value}
             onChange={(e) => edit(cell.field, cell.kind === 'date' ? slash(e.target.value) : e.target.value.toUpperCase())}

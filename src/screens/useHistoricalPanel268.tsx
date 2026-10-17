@@ -1,0 +1,13 @@
+import {useEffect} from 'react'
+import {PBMessageBox,type PBCommand} from '../pb'
+import {usePatient} from '../data/patient-context'
+import {useEncounterSession} from '../host/encounterArea'
+import {useScreenReport} from '../host/screen-state'
+import {cihReportMove} from '../data/cih-report-move'
+import {isPanel268,panel268,panel268SetView,panel268Warn,panel268CloseWarning,panel268RequestDelete,panel268CancelDelete,panel268Delete,panel268Snapshot} from '../data/cih-historical-panel268'
+export function useHistoricalPanel268(node:string,rows:Record<string,string>[],cur:number,setCur:(n:number)=>void){const chart=usePatient().chart,s=panel268.use(),{session,update}=useEncounterSession();cihReportMove.use();const active=node==='measures'&&isPanel268(chart);useScreenReport(active?panel268Snapshot(session.measureRows):{});const last=session.measureRows.find(r=>r.chart===chart)?.id;
+ useEffect(()=>{if(!active||!last||s.selectedSaved===last)return;const at=rows.findIndex(row=>row.id===last);if(at>=0){setCur(at);panel268.set(state=>({...state,selectedSaved:last}))}},[active,last,rows,s.selectedSaved,setCur])
+ const commands=(base:PBCommand[])=>!active?base:base.map(command=>{if(!command||!['New Record','Delete Record'].includes(command.label))return command;const name=command.label as 'New Record'|'Delete Record';return{...command,onClick:()=>{if(panel268Warn(name))return;if(name==='New Record'){command.onClick?.();return}panel268RequestDelete(rows[cur]?.id??'')}}})
+ const window=active&&s.warning?<PBMessageBox plain title="Error: Feature Not Available" icon="error" buttons={[{label:'OK',value:'ok',default:true,command:'historical-panel268-warning-ok'}]} onClose={panel268CloseWarning}>The {s.warning} feature is currently not available<br/>for the Panel View. This will be supported in a future release.</PBMessageBox>:active&&s.confirm?<PBMessageBox plain title="Confirmation - Delete Record" icon="question" buttons={[{label:'Yes',value:'yes',default:true,command:'historical-panel268-delete-yes'},{label:'No',value:'no',command:'historical-panel268-delete-no'}]} onClose={answer=>{if(answer==='yes'){const row=rows.find(r=>r.id===s.confirm);if(panel268Delete(row,session.measureRows)){update(state=>({...state,measureRows:state.measureRows.filter(r=>r.id!==s.confirm)}));setCur(0)}}else panel268CancelDelete()}}>Would you like to delete the current Measure record?</PBMessageBox>:null
+ return{active,commands,window,viewProps:{value:s.view,'data-tutorial-id':'host.mois.field.historical-panel268-view',onChange:(event:import('react').ChangeEvent<HTMLSelectElement>)=>panel268SetView(event.target.value)}}
+}

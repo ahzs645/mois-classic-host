@@ -23,6 +23,7 @@ const fields: Record<string, string[]> = {
   'Date': ['dtm_date'], 'Start Date': ['dtm_start'], 'Stop Date': ['dtm_end'], 'Date of Onset': ['dtm_start'],
   'Refer Date': ['dtm_ord_date'], 'Referred By': ['str_order_by'], 'Seen By': ['str_performed_by'],
   'Perform By': ['str_performed_by'], 'Report By': ['str_report_by'], 'Transcribed': ['str_transcribed_by'],
+  'Reason': ['str_description'], "Consultant's Diagnosis": ['str_diag_desc'], 'Key Word': ['str_keyword'],
   'Description': ['str_description'], 'Test Name': ['str_description'], 'Exam Reasn': ['str_description'],
   'Type': ['str_intolerance_type', 'str_doc_type'], 'Agent Category': ['str_category'],
   'Severity': ['str_severity'], 'Criticality': ['str_criticality'], 'Risk Status': ['str_risk_status'],
@@ -58,13 +59,18 @@ const allergyFields: Record<string, string[]> = {
 const healthIssueFields: Record<string, string[]> = {
   'Severity System': ['str_severity_system'], 'Severity Code': ['str_severity_code'],
 }
+export function reportFieldKeys(label: string, r?: MoisRecord): string[] {
+  const normalized = label.replace(/:\s*$/, '').replace(/\n/g, ' ')
+  const own = r?.id_document !== undefined ? documentFields[normalized] : r?.id_allergy !== undefined ? allergyFields[normalized] : r?.id_health_issue !== undefined ? healthIssueFields[normalized] : undefined
+  return own ?? fields[normalized] ?? []
+}
 export function bindReportField(f: ReportField, r?: MoisRecord): ReportField {
   if (f.kind === 'gap') return f
   const label = f.label.replace(/:\s*$/, '').replace(/\n/g, ' ')
   const ownKeys = r?.id_document !== undefined ? documentFields[label]
     : r?.id_allergy !== undefined ? allergyFields[label]
     : r?.id_health_issue !== undefined ? healthIssueFields[label] : undefined
-  const keys = ownKeys ?? fields[label] ?? []
+  const keys = reportFieldKeys(f.label, r)
   const stored = keys.map(k => r?.[k]).find(v => v !== undefined) ?? ''
   /* dtm_transcribed_date carries its time; the Transcribed date box takes the date */
   const value = ownKeys && f.kind === 'date' ? stored.split(' ')[0]! : stored

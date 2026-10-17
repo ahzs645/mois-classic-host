@@ -1,3 +1,8 @@
+import {phaseI175Measures,isPhaseI175Measures,phaseI175MeasureRecords,phaseI175HtnPage} from '../data/cih-phasei175-measures'
+import {useOpenWindow} from './areaWindowRegistry'
+import {root40CcmKind} from '../data/cih-root40-handoff-source'
+import {ROOT40_COVID_FLOW_ELEMENTS,root40FlowMeasures} from '../data/cih-root40-ccm-complements'
+import {useScreenReport} from '../host/screen-state'
 import { useEffect, useMemo, useRef, useState, type UIEvent, type WheelEvent } from 'react'
 import { useChartRecords } from '../data/chart-records'
 import { date } from '../data/charts/relations'
@@ -67,6 +72,7 @@ export function FlowSheetParametersDialog({ defaultType = 'DIABETES', onOk, onCl
   onOk: (params: FlowSheetParams) => void
   onClose: () => void
 }) {
+  const sourceChart=usePatient().chart
   const [from, setFrom] = useState(() => periodStart(MOIS_TODAY))
   const [to, setTo] = useState(MOIS_TODAY)
   const [type, setType] = useState(defaultType)
@@ -112,7 +118,7 @@ export function FlowSheetParametersDialog({ defaultType = 'DIABETES', onOk, onCl
                 tutorialId="host.mois.field.flow-sheet-type"
                 value={type}
                 display="flowsheet"
-                rows={FLOWSHEET_TYPES}
+                rows={root40CcmKind(sourceChart)?[...FLOWSHEET_TYPES,{flowsheet:'COVID DAILY MONITORING',description:'Archived2020/2021 source symptom history'}]:FLOWSHEET_TYPES}
                 columns={[
                   { key: 'flowsheet', header: 'Flowsheet', width: 125 },
                   { key: 'description', header: 'Description', width: 130 },
@@ -215,13 +221,18 @@ function byNameThenStart(a: Med, b: Med) {
 
 export function FlowSheetWindow({ params, onClose }: { params: FlowSheetParams; onClose: () => void }) {
   const patient = usePatient()
-  const measures = useChartRecords('measure')
+  const exportedMeasures = useChartRecords('measure')
+  phaseI175Measures.use()
+  const openSourcePreview=useOpenWindow()
+  const measures=isPhaseI175Measures(patient.chart)?phaseI175MeasureRecords(patient.chart):root40CcmKind(patient.chart)?root40FlowMeasures(patient.chart):exportedMeasures
+  const sourceHtnPage=phaseI175HtnPage(patient.chart,params,measures)
+  useScreenReport(isPhaseI175Measures(patient.chart)?{phaseI175HtnActualValuesVisible:sourceHtnPage!==null}:{})
   const ltm = useMedRows('ltm')
   const [current, setCurrent] = useState(0)
   const left = useRef<HTMLDivElement>(null)
   const right = useRef<HTMLDivElement>(null)
 
-  const elements = useMemo(() => FLOWSHEET_ELEMENTS[params.type.toUpperCase()] ?? [], [params.type])
+  const elements = useMemo(() => root40CcmKind(patient.chart)&&params.type==='COVID DAILY MONITORING'?ROOT40_COVID_FLOW_ELEMENTS:FLOWSHEET_ELEMENTS[params.type.toUpperCase()] ?? [], [params.type,patient.chart])
   /* INFERRED: a voided long-term medication is not listed */
   const meds = useMemo(() => ltm.filter((med) => !med.voided).sort(byNameThenStart), [ltm])
 
@@ -244,6 +255,7 @@ export function FlowSheetWindow({ params, onClose }: { params: FlowSheetParams; 
     return { dates: [...days].sort(), cells }
   }, [elements, measures, from, to])
 
+  useScreenReport(root40CcmKind(patient.chart)&&params.type==='COVID DAILY MONITORING'?{cihRoot40FlowActualSymptomVisible:cells.get('0|2026.09.17')==='Y',cihRoot40FlowUnprovidedBlank:cells.size===1&&[...cells.keys()].every(key=>key.startsWith('0|'))}:{})
   const rows = useMemo<SheetRow[]>(() => [
     ...elements.map((el, index) => ({ kind: 'element' as const, el, index })),
     { kind: 'ltm-rule' }, { kind: 'ltm-head' }, { kind: 'ltm-gap' },
@@ -355,7 +367,7 @@ export function FlowSheetWindow({ params, onClose }: { params: FlowSheetParams; 
       windowStyle={{ width: 'min(1640px, 100%)', height: 'min(980px, 100%)' }}
     >
       <div className="pb-flowsheet__toolbar">
-        <PBButton bare className="pb-flowsheet__tool" command="flow-sheet-print">
+        <PBButton bare className="pb-flowsheet__tool" command="flow-sheet-print" onClick={isPhaseI175Measures(patient.chart)?()=>{if(sourceHtnPage)openSourcePreview('phasei175-htn-print',{...params,chart:patient.chart,title:'HTN Flowsheet — supplied fictional readings',pages:[sourceHtnPage]})}:undefined}>
           <PrinterGlyph />Print
         </PBButton>
         <span className="pb-flowsheet__toolsep" />

@@ -1,0 +1,5 @@
+import {useState} from 'react'
+import {PBBand,PBDataWindow,PBButton} from '../pb'
+import {ModalWindow} from './dialogKit'
+import {CIH_CCM_RISK_VALUES} from '../data/cih-ccm-risk-contract'
+export function CihCcmRiskLookup({onSelect,onClose}:{onSelect:(value:string)=>void;onClose:()=>void}){const [current,setCurrent]=useState(0);const pick=(value:string)=>{onSelect(value);onClose()};return <ModalWindow id="ccm-risk-value-set" title="Value Set List" onClose={onClose} zIndex={110} windowStyle={{width:760,height:360}}><PBBand>COVID TRANSMISSION RISK ASSESSMENT — provided source category</PBBand><PBDataWindow rows={[...CIH_CCM_RISK_VALUES]} current={current} onCurrentChange={setCurrent} onActivate={row=>pick(row.value)} rowTutorialId={row=>'host.mois.row.ccm-risk-'+row.value.toLowerCase()} columns={[{key:'value',header:'Value',width:100},{key:'description',header:'Description'}]}/><PBButton command="ccm-risk-value-ok" onClick={()=>pick(CIH_CCM_RISK_VALUES[current].value)}>Ok</PBButton><PBButton command="ccm-risk-value-cancel" onClick={onClose}>Cancel</PBButton></ModalWindow>}

@@ -1,0 +1,142 @@
+{
+  "icy-dawson": [
+    {
+      "code": "ACT01",
+      "description": "Full Assessment"
+    },
+    {
+      "code": "ACT02",
+      "description": "Care Planning"
+    },
+    {
+      "code": "ACT04",
+      "description": "Client Education"
+    },
+    {
+      "code": "ACT05",
+      "description": "Initiation of Services"
+    },
+    {
+      "code": "ACT06",
+      "description": "Client Advocacy"
+    },
+    {
+      "code": "ACT09",
+      "description": "Housing"
+    },
+    {
+      "code": "ACT21",
+      "description": "iADL Support"
+    },
+    {
+      "code": "ACT26",
+      "description": "Counselling"
+    },
+    {
+      "code": "ACT27",
+      "description": "Home Safety Assessment"
+    },
+    {
+      "code": "ACT40",
+      "description": "Transition Support"
+    },
+    {
+      "code": "ACT42",
+      "description": "Screening"
+    },
+    {
+      "code": "ACT46",
+      "description": "Crisis Stabilization"
+    },
+    {
+      "code": "ACT47",
+      "description": "Urgent Short-Term Intervention"
+    },
+    {
+      "code": "ACT48",
+      "description": "Discharge"
+    },
+    {
+      "code": "ACT50",
+      "description": "Relapse Prevention"
+    },
+    {
+      "code": "ACT59",
+      "description": "Crisis Intervention"
+    },
+    {
+      "code": "ACT60",
+      "description": "History Documentation"
+    },
+    {
+      "code": "ACT62",
+      "description": "Follow up"
+    },
+    {
+      "code": "ACT63",
+      "description": "Focused Assessment"
+    },
+    {
+      "code": "ACT70",
+      "description": "Caregiver Support"
+    },
+    {
+      "code": "ACT148",
+      "description": "Wellness Check"
+    }
+  ],
+  "icy-hazelton": [
+    {
+      "code": "ACT01",
+      "description": "Full Assessment"
+    },
+    {
+      "code": "ACT05",
+      "description": "Initiation of Services"
+    },
+    {
+      "code": "ACT06",
+      "description": "Client Advocacy"
+    },
+    {
+      "code": "ACT26",
+      "description": "Counselling"
+    },
+    {
+      "code": "ACT40",
+      "description": "Transition Support"
+    },
+    {
+      "code": "ACT46",
+      "description": "Crisis Stabilization"
+    },
+    {
+      "code": "ACT47",
+      "description": "Urgent Short-Term Intervention"
+    },
+    {
+      "code": "ACT48",
+      "description": "Discharge"
+    },
+    {
+      "code": "ACT50",
+      "description": "Relapse Prevention"
+    },
+    {
+      "code": "ACT59",
+      "description": "Crisis Intervention"
+    },
+    {
+      "code": "ACT62",
+      "description": "Follow up"
+    },
+    {
+      "code": "ACT70",
+      "description": "Caregiver Support"
+    },
+    {
+      "code": "ACT148",
+      "description": "Wellness Check"
+    }
+  ]
+}

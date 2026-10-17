@@ -1,0 +1,10 @@
+import {useEffect} from 'react'
+import {teladoc256} from '../data/cih-teladoc256-source'
+import {TELADOC256_ORG as ORG,TELADOC256_PROVIDER as PROVIDER} from '../data/cih-teladoc256-contract'
+import {TELADOC256_NURSES,teladoc256GivenOrg,teladoc256GivenCoordinator,teladoc256AccountOutcomes} from '../data/cih-teladoc256-accounts'
+import {clinicRowsKey,clinicListSpec,type ClinicRow} from '../data/clinicManagement'
+import {useStoredList} from './adminSession'
+import {useSessionState} from '../host/screen-windows'
+import {membersKey,type Member} from './OrgRoleWindows'
+import {useScreenReport} from '../host/screen-state'
+export function CihTeladoc256AccountsReporter(){const {kind}=teladoc256.use();const [orgs,setOrgs]=useStoredList<ClinicRow>(clinicRowsKey('ad-org-list'),clinicListSpec('ad-org-list')?.rows??[]),[roles,setRoles]=useStoredList<ClinicRow>(clinicRowsKey('ad-org-role-list'),clinicListSpec('ad-org-role-list')?.rows??[]),[providers,setProviders]=useStoredList<ClinicRow>(clinicRowsKey('ad-provider-list'),clinicListSpec('ad-provider-list')?.rows??[]),[members,setMembers]=useSessionState<Member[]>(membersKey('organization',ORG),[]);useEffect(()=>{if(kind!=='accounts')return;setOrgs(rows=>rows.some(r=>r.name===ORG)?rows:[...rows,teladoc256GivenOrg()]);setRoles(rows=>[...rows,...TELADOC256_NURSES.filter(name=>!rows.some(r=>r.name===name)).map(name=>({name,active:'Y',activeYes:true}))]);setProviders(rows=>rows.some(r=>r.name===PROVIDER)?rows:[...rows,{name:PROVIDER,active:'Y',activeYes:true,userProfile:'TELADOC TRAINING PHYSICIAN'}]);setMembers(rows=>rows.length?rows:[teladoc256GivenCoordinator()])},[kind]);useScreenReport(kind==='accounts'?teladoc256AccountOutcomes(orgs,members,providers,roles):{});return null}

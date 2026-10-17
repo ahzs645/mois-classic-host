@@ -1,4 +1,7 @@
-import { PBInput, PBLookup, PBTextArea } from '../pb'
+import {useScreenReport} from '../host/screen-state'
+import {usePatient} from '../data/patient-context'
+import {cihCcmMeasureOutcomes} from '../data/cih-ccm-measure-source'
+import { PBButton, PBInput, PBLookup, PBTextArea } from '../pb'
 
 /** Report and Detail are different DataWindows. Geometry checked in the
  * live TRAINING client on 2026-09-21; values come only from the selected row.
@@ -10,9 +13,11 @@ import { PBInput, PBLookup, PBTextArea } from '../pb'
  * the four provenance lines only Report By has no time box, Perform By's and
  * Collect By's are masked " : " and Transcribed's is blank
  * (MATRIX-R0502, MATRIX-R0517-collect-note). */
-export function MeasureReportPane({ detail, row }: { detail: boolean; row?: Record<string, string> }) {
+export function MeasureReportPane({ detail, row, onChange }: { detail: boolean; row?: Record<string, string>;onChange?:(key:string,value:string)=>void }) {
+  const chart=usePatient().chart,source=cihCcmMeasureOutcomes(chart);useScreenReport(Object.keys(source).length?{cihCcmReceivedPcrDetailVisible:detail&&row?.id==='ccm-source-pcr-1'&&source.cihCcmReceivedPcrRetained===true&&row?.specimen==='NPSwab'}:{})
   const value = (key: string) => row?.[key] ?? ''
-  const input = (key?: string, width?: number) => <PBInput w={width ?? '100%'} value={key ? value(key) : ''} readOnly />
+  const editable=new Set(['test','by','collected','facility','facilityReference'])
+  const input = (key?: string, width?: number) => <PBInput w={width ?? '100%'} value={key ? value(key) : ''} readOnly={!onChange||!key||!editable.has(key)} data-tutorial-id={key&&editable.has(key)?'host.mois.field.measure-report-'+key:undefined} onChange={event=>{if(key&&editable.has(key))onChange?.(key,event.target.value)}} />
   const small = detail ? 28 : 58
   return <div className="pb-measure-pane">
     <div className="pb-measure-pane__top">
@@ -54,8 +59,8 @@ export function MeasureReportPane({ detail, row }: { detail: boolean; row?: Reco
       </div>
       <div className="pb-measure-pane__note"><span>Collect Note:</span><PBTextArea value={value('collectNote')} readOnly /></div>
     </> : <>
-      <div className="pb-measure-pane__note"><span>Report:</span><PBTextArea value={value('report')} readOnly /></div>
-      <div className="pb-measure-pane__comments"><span>Comments:</span><PBTextArea value={value('comments')} readOnly /></div>
+      <div className="pb-measure-pane__note"><span>Report:</span><PBTextArea value={value('report')} readOnly={!onChange} data-tutorial-id='host.mois.field.measure-report-report' onChange={event=>onChange?.('report',event.target.value)} /></div>
+      <div className="pb-measure-pane__comments"><span>Comments:</span><PBTextArea value={value('comments')} readOnly={!onChange} data-tutorial-id='host.mois.field.measure-report-comments' onChange={event=>onChange?.('comments',event.target.value)} /></div>
     </>}
   </div>
 }
@@ -63,8 +68,9 @@ export function MeasureReportPane({ detail, row }: { detail: boolean; row?: Reco
 /* The Panel tab (302837 "Measures Panel Tab", `91cd8d02…`): the panel's name
    and Ordered By, its Panel Notes box, then every result the panel brought —
    Test Name, Value, Flag, Ref. Ranges, Units, Status. */
-export function MeasurePanelPane({ panel }: {
+export function MeasurePanelPane({ panel,onTrend }: {
   panel: { name: string; orderedBy: string; rows: Record<string, string>[] }
+  onTrend?:()=>void
 }) {
   if (!panel.rows.length) {
     return <div className="pb-dw__empty" style={{ padding: 24 }}>This result was not reported as part of a panel.</div>
@@ -74,7 +80,7 @@ export function MeasurePanelPane({ panel }: {
     <div style={{ border: '1px solid var(--pb-border)', background: '#fff', padding: '2px 6px' }}>
       <div className="pb-row" style={{ gap: 0 }}>
         <b style={{ width: 300 }}>{panel.name}</b>
-        <span>Ordered By: {panel.orderedBy}</span>
+        <span>Ordered By: {panel.orderedBy}</span>{onTrend&&<PBButton command='source-measure-trend' onClick={onTrend}>Trend</PBButton>}
       </div>
       <PBTextArea value="" readOnly rows={3} w="100%" aria-label="Panel Notes" />
     </div>

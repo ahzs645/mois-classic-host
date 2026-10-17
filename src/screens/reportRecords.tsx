@@ -1,3 +1,4 @@
+import {isCurrentPreviousAefi,currentPreviousAefiPanorama,currentPreviousAefiOriginalValid} from '../data/cih-current-aefi-previous-documentary'
 import { useContext, useMemo } from 'react'
 import type { MoisRecord } from '../data/charts'
 import { useFolderReviews } from '../data/folder-reviews'
@@ -167,12 +168,12 @@ export function useReportRecords({
        New AEFI raises the Encounter List (INFERRED: what MOIS says first is
        not captured); Edit AEFI opens the current event's form. */
     'New AEFI': (c) => (node !== 'events' ? c : {
-      ...c,
-      onClick: () => { if (encounter && !encounter.encounter) encounter.onLookup?.(); else win.open(ADVERSE_WINDOWS.aefi) },
+      ...c,disabled:isCurrentPreviousAefi(chart)||currentPreviousAefiPanorama(chart),
+      onClick: () => {if(isCurrentPreviousAefi(chart)||currentPreviousAefiPanorama(chart))return; if (encounter && !encounter.encounter) encounter.onLookup?.(); else win.open(ADVERSE_WINDOWS.aefi) },
     }),
     'Edit AEFI': (c) => (node !== 'events' ? c : {
-      ...c, disabled: !list[cur],
-      onClick: () => { const r = list[cur]; if (r) win.open(ADVERSE_WINDOWS.aefi, { event: r.record?.id_adverse_event ?? r.row.__key ?? '' }) },
+      ...c, disabled: !list[cur]||currentPreviousAefiPanorama(chart)||(isCurrentPreviousAefi(chart)&&!currentPreviousAefiOriginalValid(chart,list[cur]?.record?.id_adverse_event??'')),
+      onClick: () => { const r = list[cur];if(currentPreviousAefiPanorama(chart)||(isCurrentPreviousAefi(chart)&&!currentPreviousAefiOriginalValid(chart,r?.record?.id_adverse_event??'')))return; if (r) win.open(ADVERSE_WINDOWS.aefi, { event: r.record?.id_adverse_event ?? r.row.__key ?? '' }) },
     }),
     'Elevate To Risk': (c) => (node !== 'events' ? c : {
       ...c, disabled: !list[cur],

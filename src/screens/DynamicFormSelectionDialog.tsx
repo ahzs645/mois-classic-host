@@ -1,3 +1,4 @@
+import { cihDynamicSourceChoices } from '../data/cih-dynamic-form-session'
 import { useState } from 'react'
 import catalog from '../data/legacy-dynamic-form-catalog.json'
 import { PBButton, PBDataWindow, pbSlug } from '../pb'
@@ -77,7 +78,8 @@ export function DynamicFormSelectionDialog({ onOk, onClose }: {
 }) {
   const [current, setCurrent] = useState(0)
   const host = usePBInstrumentation()
-  const picked = ROWS[current]
+  const rows=[...ROWS,...cihDynamicSourceChoices.values()]
+  const picked = rows[current]
   const choose = (r: Row) => onOk({ group: r.group, title: r.title, windowId: r.windowId })
 
   return (
@@ -100,7 +102,7 @@ export function DynamicFormSelectionDialog({ onOk, onClose }: {
             }}
           >
             <PBDataWindow
-              rows={ROWS}
+              rows={rows}
               current={current}
               onCurrentChange={setCurrent}
               onActivate={choose}
@@ -108,7 +110,7 @@ export function DynamicFormSelectionDialog({ onOk, onClose }: {
               groupBy={(r) => r.group}
               groupLabel={(g) => g}
               groups={[...new Set(ROWS.map((r) => r.group))]}
-              rowTutorialId={(r) => `host.mois.row.dform-${pbSlug(r.title)}`}
+              rowTutorialId={(r) => cihDynamicSourceChoices.has(r.windowId??'')?`host.mois.row.dform-source-${pbSlug(r.windowId??'')}`:`host.mois.row.dform-${pbSlug(r.title)}`}
               columns={[
                 { key: 'title', header: '', width: 365 - 35 },
                 { key: 'description', header: '' },

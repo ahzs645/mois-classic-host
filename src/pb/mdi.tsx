@@ -1,3 +1,4 @@
+import { PBRaisedFrom } from './desktop'
 import type { ReactNode } from 'react'
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
@@ -28,6 +29,7 @@ export type PBInstance = {
   x: number
   y: number
   z: number
+  background?: boolean
 }
 
 type Ctx = {
@@ -36,6 +38,7 @@ type Ctx = {
   close: (key: string) => void
   focus: (key: string) => void
   closeAll: () => void
+  background: (key: string) => void
 }
 
 const MdiContext = createContext<Ctx | null>(null)
@@ -59,9 +62,9 @@ export function PBMdiProvider({ children }: { children: ReactNode }) {
   const focus = useCallback((key: string) => {
     setInstances((list) => {
       const cur = list.find((i) => i.key === key)
-      if (!cur || cur.z === top.current) return list
+      if (!cur || !cur.background && cur.z === top.current) return list
       top.current += 1
-      return list.map((i) => (i.key === key ? { ...i, z: top.current } : i))
+      return list.map((i) => (i.key === key ? { ...i, z: top.current, background: false } : i))
     })
   }, [])
 
@@ -70,7 +73,7 @@ export function PBMdiProvider({ children }: { children: ReactNode }) {
       const existing = list.find((i) => i.key === spec.key)
       top.current += 1
       if (existing) {
-        return list.map((i) => (i.key === spec.key ? { ...i, z: top.current } : i))
+        return list.map((i) => (i.key === spec.key ? { ...i, z: top.current, background: false } : i))
       }
       const n = list.length
       return [...list, {
@@ -89,11 +92,12 @@ export function PBMdiProvider({ children }: { children: ReactNode }) {
     setInstances((list) => list.filter((i) => i.key !== key))
   }, [])
 
+  const background = useCallback((key: string) => setInstances(list => list.some(i => i.key === key && !i.background) ? list.map(i => i.key === key ? { ...i, background: true } : i) : list), [])
   const closeAll = useCallback(() => setInstances([]), [])
 
   const value = useMemo(
-    () => ({ instances, open, close, focus, closeAll }),
-    [instances, open, close, focus, closeAll],
+    () => ({ instances, open, close, focus, closeAll, background }),
+    [instances, open, close, focus, closeAll, background],
   )
   return <MdiContext.Provider value={value}>{children}</MdiContext.Provider>
 }
@@ -143,7 +147,7 @@ export function PBMdiHost({ classes }: { classes: Record<string, PBWindowClass> 
             key={inst.key}
             className="pb-mdi__sheet"
             style={{
-              left: pos.x, top: pos.y, zIndex: inst.z,
+              left: pos.x, top: pos.y, zIndex: inst.z, ...(inst.background ? {display: 'none'} : {}),
               ...(inst.kind === 'encounter' ? {
                 width: `min(940px, calc(100% - ${pos.x + 8}px))`,
                 height: `min(870px, calc(100% - ${pos.y + 8}px))`,
@@ -159,11 +163,13 @@ export function PBMdiHost({ classes }: { classes: Record<string, PBWindowClass> 
               setDragKey(inst.key)
             }}
           >
+            <PBRaisedFrom.Provider value={inst.z}>
             <Klass
               {...inst.props}
               instance={inst}
               onClose={() => close(inst.key)}
             />
+            </PBRaisedFrom.Provider>
           </div>
         )
       })}

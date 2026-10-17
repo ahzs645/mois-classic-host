@@ -1,4 +1,10 @@
-import { useMemo, useState } from 'react'
+import {preference322,observePreference322Output} from '../data/cih-preference322-source'
+import {observeDowntime563Preview,isDowntime563} from '../data/cih-downtime563-source'
+import {phaseIIReportVariants,phaseIIReportPreviewOutcomes} from '../data/cih-phaseii-report-variants'
+import {usePatient as usePhaseIIPreviewPatient} from '../data/patient-context'
+import {phaseIIGroupOutcomes,markPhaseIIGroupPrintAttempt} from '../data/cih-phaseii-groups'
+import { cihOrderWorkflowProfile, cihOrderWorkflowRows } from '../data/cih-order-workflow'
+import { useEffect, useMemo, useState } from 'react'
 import { useScreenReport } from '../host/screen-state'
 import { argBool, argStr } from '../data/text'
 import { registerAreaWindow, type AreaWindowProps } from './areaWindowRegistry'
@@ -106,26 +112,33 @@ function asArgs(args: Record<string, unknown>): PrintPreviewArgs {
   }
 }
 
-export function PrintPreviewWindow({ args, close }: AreaWindowProps) {
+export function PrintPreviewWindow({ args, close,zIndex,onPrinted }: AreaWindowProps & {zIndex?:number;onPrinted?:(range:string)=>void}) {
   const a = asArgs(args)
   const pages = useMemo(() => (
     a.pages?.length ? a.pages
       : a.columns?.length ? paginateRows(a.heading ?? a.title, a.columns, a.rows ?? [])
         : ['']
   ), [a.pages, a.columns, a.rows, a.heading, a.title])
-  const [zoom, setZoom] = useState('100')
-  const [percent, setPercent] = useState('125')
-  const [scale, setScale] = useState(125)
+  const sourcePatient=usePhaseIIPreviewPatient(),sourceDowntime563=isDowntime563(sourcePatient.chart)&&['Daily Appointments','Patient Connections','Unresulted Orders','Task List'].includes(a.title)
+  const [zoom, setZoom] = useState(sourceDowntime563?'75':'100')
+  const [percent, setPercent] = useState(sourceDowntime563?'75':'125')
+  const [scale, setScale] = useState(sourceDowntime563?75:125)
   const [copies, setCopies] = useState('1')
   const [range, setRange] = useState('All Pages')
   const [printed, setPrinted] = useState<string | null>(null)
 
-  useScreenReport({ report: a.title ? a.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') : '', pages: pages.length, printed: printed ?? '' })
+  useScreenReport(args.phaseIINameTags===true?phaseIIGroupOutcomes():{})
+  const phaseIIPatient=usePhaseIIPreviewPatient()
+  useEffect(()=>{const run=preference322.get().runs.at(-1);if(a.title==='Patient Preference Settings'&&run?.mode==='print')observePreference322Output(phaseIIPatient.chart,'print',run.head,run.rows,pages)},[phaseIIPatient.chart,a.title,pages])
+  useEffect(()=>{const id=a.title==='Daily Appointments'?'daily':a.title==='Patient Connections'?'patient-connections':a.title==='Unresulted Orders'?'unresulted-orders':a.title==='Task List'?'tasks':null;if(id)observeDowntime563Preview(phaseIIPatient.chart,id,pages,!!printed)},[phaseIIPatient.chart,a.title,pages,printed])
+  phaseIIReportVariants.use()
+  useScreenReport(phaseIIReportPreviewOutcomes(phaseIIPatient.chart,a.title??'',pages))
+  useScreenReport({ report: a.title ? a.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') : '', pages: pages.length, printed: printed ?? '', cihOrderWorkflowHistoryReportVisible: cihOrderWorkflowProfile.get() && cihOrderWorkflowRows().some(item => pages.some(page => page.includes(item.chart) && page.includes(item.record.str_description ?? '') && item.history.some(entry => entry.field==='Status' && !!entry.from && page.includes(entry.from+'|'+entry.to+'|'+entry.by)))) })
 
   const pickZoom = (z: string) => { setZoom(z); setPercent(z); setScale(Number(z)) }
 
   return (
-    <WorkspaceDialogFrame id="print-preview" title="Print Preview" width={1000} height={700} controls={false} onClose={close}>
+    <WorkspaceDialogFrame id="print-preview" title="Print Preview" width={1000} height={700} zIndex={zIndex} controls={false} onClose={close}>
       <PrintPreviewFrame
         skin="report"
         zooms={ZOOMS}
@@ -138,8 +151,8 @@ export function PrintPreviewWindow({ args, close }: AreaWindowProps) {
         copies={{ value: copies, onChange: (e) => setCopies(e.target.value) }}
         range={{ value: range, onChange: (e) => setRange(e.target.value) }}
         onApply={() => { const n = Number(percent); if (n > 0) setScale(n) }}
-        onPrintAll={() => setPrinted('all')}
-        onPrintRange={() => setPrinted(range || 'all')}
+        onPrintAll={() => {if(args.phaseIINameTags===true)markPhaseIIGroupPrintAttempt();setPrinted('all');onPrinted?.('all')}}
+        onPrintRange={() => {if(args.phaseIINameTags===true)markPhaseIIGroupPrintAttempt();setPrinted(range || 'all');onPrinted?.(range||'all')}}
         onCancel={close}
         printerTypes={['Report Printer', 'Form Printer']}
       >
@@ -166,7 +179,7 @@ export function PrintPreviewWindow({ args, close }: AreaWindowProps) {
                     <span>Page {i + 1}</span>
                   </div>
                 )}
-                <ReportPage page={page} font="sans" />
+                <ReportPage page={page} font="sans" sourceDowntime563={sourceDowntime563}/>
               </div>
             ))}
           </div>

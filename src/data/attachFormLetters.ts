@@ -1,3 +1,7 @@
+import {RCD_SOURCE_FORM_TITLES,RCD_KNOWN_CASE_FORM_TITLES} from './cih-rcd-source-forms'
+import {ANTENATAL_SOURCE_TITLE} from './cih-antenatal-source'
+import {CIH_SDF_POST_TEMPLATE} from './cih-sdf-post-letter'
+import { CIH_LTSS_TEMPLATE } from './letterDocs'
 import { formLetterRows, type FormLetterRow } from './chartUtilities'
 
 /* ============================================================================
@@ -68,7 +72,8 @@ export const RECENT_FORM_ROWS: FormLetterRow[] = formLetterRows.filter((r) => r.
 const PHSA_FORM_ROWS: FormLetterRow[] = formLetterRows.filter((r) => r.group === 'PHSA eFORMS')
 
 /** Every row but RECENT, in painting order. */
-export const ATTACH_FORM_ROWS: FormLetterRow[] = [...C09_FORM_ROWS, ...OLDER_FORM_ROWS, ...PHSA_FORM_ROWS]
+export const CIH_LAB_NAMING_EXAMPLES: FormLetterRow[] = [form('NH STANDARD OUTPATIENT REQUISITION (10/2023)','NH','REQ-LAB'),form('BCCDC VIROLOGY REQUISITION (07/2020)','BCCDC','REQ-LAB')]
+export const ATTACH_FORM_ROWS: FormLetterRow[] = [...C09_FORM_ROWS,...RCD_KNOWN_CASE_FORM_TITLES.map(title=>form(title.toUpperCase(),'GOVT-BC','CD')),form(RCD_SOURCE_FORM_TITLES.retain,'NH','CD'),form(ANTENATAL_SOURCE_TITLE,'PSBC','PAPER FORM'), ...OLDER_FORM_ROWS,...CIH_LAB_NAMING_EXAMPLES, {group:'FORMS',description:CIH_LTSS_TEMPLATE,source:'NH',docType:'CARE PLAN',spare:''}, {group:'FORMS',description:CIH_SDF_POST_TEMPLATE,source:'NH',docType:'ENCOUNTER',spare:''}, ...PHSA_FORM_ROWS]
 
 /** c09: `Maximum Items in Your Recent List: 0`. */
 export const DEFAULT_RECENT_LIMIT = 0

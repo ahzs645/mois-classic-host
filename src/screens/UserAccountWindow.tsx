@@ -1,3 +1,6 @@
+import {isRoleLocatorAccount,roleLocatorAccountOutcomes} from '../data/cih-account-role-locator'
+import {ROLE_LOCATOR_ROLE} from '../data/cih-account-role-locator-contract'
+import {isMhkSourceAccess,beginMhkSourceAccess,saveMhkSourceAccess} from '../data/cih-mhk-source'
 import { useUserAccounts, useProviderRoster, accountSettingsKey, initialAccountSettings, accountOutcomes, type AccountSettings } from '../data/user-account-session'
 import { useSessionState } from '../host/screen-windows'
 import { CellSelect, CellText } from './adminKit'
@@ -465,6 +468,7 @@ function NewUserControl({ field, draft, onDraft, profiles, onChangeProfiles }: {
 type AccountName = Record<'user' | 'first' | 'last' | 'prefix' | 'middle' | 'suffix' | 'display' | 'signature' | 'initials', string>
 
 export function UserAccountWindow({ row, onClose }: { row: UserRow; onClose: () => void }) {
+  useState(()=>{if(isMhkSourceAccess())beginMhkSourceAccess();return null})
   const host = usePBInstrumentation()
   const [tab, setTab] = useState(USER_ACCOUNT_TABS[0]!)
   const [saved, saveSettings] = useSessionState<AccountSettings>(accountSettingsKey(row), initialAccountSettings(row))
@@ -472,7 +476,7 @@ export function UserAccountWindow({ row, onClose }: { row: UserRow; onClose: () 
   const [draft, setDraft] = useState({ ...saved, aliases: savedAliases ?? saved.aliases })
   const set = (patch: Partial<AccountSettings>) => setDraft(d => ({ ...d, ...patch }))
   const [changeName, setChangeName] = useState(false)
-  useScreenReport({ dialog: 'user-account', ...accountOutcomes(draft, row) })
+  useScreenReport({ dialog: 'user-account', ...accountOutcomes(draft, row), ...roleLocatorAccountOutcomes(row,draft.profiles,saved.saves) })
 
   const display = String(row.display ?? '')
   const [last = '', first = ''] = display.split(',').map((s) => s.trim())
@@ -550,7 +554,7 @@ export function UserAccountWindow({ row, onClose }: { row: UserRow; onClose: () 
             </PBTabs>
           </div>
 
-          <DialogFooter frame="pb" height={USER_ACCOUNT_FOOT.h} padding={`${USER_ACCOUNT_FOOT.padTop}px 9px 0`} style={{ alignItems: 'flex-start', boxSizing: 'border-box' }} gap={USER_ACCOUNT_FOOT.gap} buttons={sized(footerButtons(USER_ACCOUNT_FOOTER, { wide: true, onPress: b => { if (b === 'Apply Changes') { saveSettings({ ...draft, saves: saved.saves + 1 }); saveAliases(draft.aliases) }; onClose() } }), USER_ACCOUNT_FOOT.button, USER_ACCOUNT_FOOT.buttonH)} />
+          <DialogFooter frame="pb" height={USER_ACCOUNT_FOOT.h} padding={`${USER_ACCOUNT_FOOT.padTop}px 9px 0`} style={{ alignItems: 'flex-start', boxSizing: 'border-box' }} gap={USER_ACCOUNT_FOOT.gap} buttons={sized(footerButtons(USER_ACCOUNT_FOOTER, { wide: true, onPress: b => { if (b === 'Apply Changes') { if(isRoleLocatorAccount(row))return; if(isMhkSourceAccess())saveMhkSourceAccess();saveSettings({ ...draft, saves: saved.saves + 1 }); saveAliases(draft.aliases) }; onClose() } }).map(button=>({...button,...(isRoleLocatorAccount(row)&&button.label==='Apply Changes'?{disabled:true}:{})})), USER_ACCOUNT_FOOT.button, USER_ACCOUNT_FOOT.buttonH)} />
     </ModalWindow>
   )
 }
@@ -648,7 +652,7 @@ function UserAccountTab({ row, draft, set }: AccountDraftProps) {
               </Line>
               <Line y={86}>
                 <At x={UA_LABEL}>Role:</At>
-                <At x={UA_CTRL}><PBSelect w={356} options={USER_ROLES} defaultValue={String(row.role ?? '')} data-tutorial-id={anchorField('Role')} /></At>
+                <At x={UA_CTRL}><PBSelect w={356} options={isRoleLocatorAccount(row)?[ROLE_LOCATOR_ROLE]:USER_ROLES} disabled={isRoleLocatorAccount(row)} defaultValue={String(row.role ?? '')} data-tutorial-id={anchorField('Role')} /></At>
               </Line>
               <Line y={106}>
                 <At x={UA_LABEL}>Expertise:</At>

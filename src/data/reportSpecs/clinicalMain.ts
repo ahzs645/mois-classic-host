@@ -1,3 +1,6 @@
+import {patientSavedEdits} from '../patient-edits'
+import {wdnySource,WDNY_CHART,WDNY_TEMPLATE} from '../cih-wdny-source'
+import { addDays } from '../clock'
 import type { Patient } from '../patients'
 import { CLINIC_PROVIDER_NAMES_AZ, rosterName } from '../clinicRoster'
 import {
@@ -103,7 +106,7 @@ const INTERVENTION_CONCEPTS = ['INFLUENZA VACCINATION', 'PNEUMOCOCCAL VACCINATIO
 const LAB_CODES = ['BP - BLOOD PRESSURE (SYSTOLIC/DIASTOLIC)', 'BMI - BODY MASS INDEX', 'HBA1C - HEMOGLOBIN A1C', 'LDL - LDL CHOLESTEROL', 'EGFR - ESTIMATED GFR', 'WT - WEIGHT']
 const LAB_CONCEPTS = ['BLOOD PRESSURE', 'DIABETES CONTROL', 'LIPIDS', 'RENAL FUNCTION']
 const MEDICATIONS = ['AMOXICILLIN 500 MG CAPSULE', 'ATORVASTATIN 20 MG TABLET', 'CEPHALEXIN 250 MG/5 ML POWDER FOR SUSPENSION', 'METFORMIN 500 MG TABLET', 'RAMIPRIL 5 MG CAPSULE', 'SALBUTAMOL 100 MCG INHALER']
-const MED_CONCEPTS = ['ANTIBIOTICS', 'ANTIHYPERTENSIVES', 'DIABETES MEDICATIONS', 'STATINS', 'BRONCHODILATORS']
+const MED_CONCEPTS = ['ANTIBIOTICS', 'ANTIHYPERTENSIVES', 'DIABETES MEDICATIONS', 'STATINS', 'BRONCHODILATORS', 'SCHEDULE 1A DRUGS', 'OPIATES']
 const MATCH_MODES = ['Contains', 'Begins With', 'Ends With']
 const ORDER_STATUSES = ['IP - IN PROCESS', 'OH - ON HOLD', 'RA - RESULTS AVAILABLE', 'C - COMPLETED', 'X - CANCELLED', 'E - ERROR']
 const ORDER_TYPES = ['IMAGE - IMAGE (XRAY)', 'PROCEDURE - PROCEDURE', 'CONSULTATION - CONSULTATION', 'INTERVENTION - INTERVENTION', 'LAB - LABS', 'MISC - MISC']
@@ -268,7 +271,7 @@ const documentsForDates: ReportSpec = {
     subtitle: 'For Date between {dateFrom} and {dateTo}\n%SUB%Documet Type Contains: {docType}',
     cols: [28, 7, 10, 9, 15, 31],
     head: ['NAME', 'CHART NO.', 'DATE OF BIRTH', 'DATE', 'DOC TYPE', 'NOTE'],
-    rows: (ctx) => documents
+    rows: (ctx) => wdnySource.get().enabled ? (()=>{const source=wdnySource.get(),record=source.saved;const included=!!record&&dateOk(ctx,'date',record.date)&&ctx.like(ctx.val('docType'),'INFORMATION REQUEST')&&(!ctx.on('active')||(patientSavedEdits(WDNY_CHART).status??'A')==='A');if(source.reported!==(included?1:0))wdnySource.set(s=>({...s,reported:included?1:0}));return included?[['TRAINING, WDNY SUMMARY',WDNY_CHART,'1988.03.14',record!.date,'INFORMATION REQUEST',WDNY_TEMPLATE]]:[]})() : documents
       .filter(([c, d]) => activeOk(ctx, pt(c)) && dateOk(ctx, 'date', rsDaysAgo(d)))
       .map(([c, d, type, note]) => { const p = pt(c); return [rsName(p), p.chart, p.dob, rsDaysAgo(d), type, note] })
       .sort((a, b) => a[0]!.localeCompare(b[0]!)),
@@ -558,6 +561,7 @@ const measureVelocity: ReportSpec = {
 
 /* --- Medications for Dates / Prescriptions for Dates ---------------------------- */
 const meds = [
+  { chart: '2680', d: 60, stop: 0, med: 'SYNTHETIC CONTROLLED PRESCRIPTION', concept: 'SCHEDULE 1A DRUGS', dose: 'TRAINING ONLY', by: P.walter },
   { chart: '3598', d: 600, stop: 590, med: 'AMOXICILLIN 500 MG CAPSULE', concept: 'ANTIBIOTICS', dose: '1 CAP TID', by: P.walter },
   { chart: '2429', d: 500, stop: 0, med: 'RAMIPRIL 5 MG CAPSULE', concept: 'ANTIHYPERTENSIVES', dose: '1 CAP OD', by: P.amarilys },
   { chart: '2429', d: 480, stop: 0, med: 'ATORVASTATIN 20 MG TABLET', concept: 'STATINS', dose: '1 TAB HS', by: P.amarilys },
@@ -613,8 +617,8 @@ const medicationsForDates: ReportSpec = {
 
 const prescriptionsForDates: ReportSpec = {
   folder: A, name: 'Prescriptions for Dates', id: 'prescriptions-dates',
-  width: 670, height: 570,
-  provenance: '304049 fa8ea9b5 (window), 9335aa4d (page)',
+  width: 645, height: 667,
+  provenance: 'CIH 261390955 image-2025-9-12_11-41-33.png (MOIS 2.31.23 window); 304049 9335aa4d (older printed page)',
   inferred: 'The name and concept lists scroll in the capture (seven and four lines shown); the article table says up to 8 names and 4 concepts, so that many lines are drawn.',
   labelW: 80,
   fields: [
@@ -624,13 +628,23 @@ const prescriptionsForDates: ReportSpec = {
     ...conceptLines('conc', 4, 'Medication Concepts', MED_CONCEPTS),
     { kind: 'note', text: 'Search Type:' },
     searchType,
-    ...dateRange('Date Range (INCLUSIVE)', rsDaysAgo(729), MOIS_TODAY),
+    { kind: 'section', label: 'Date Ranges (INCLUSIVE)' },
+    { kind: 'range', id: 'date', label: 'Order Date:', from: rsDaysAgo(729), to: MOIS_TODAY, w: 84 },
+    { kind: 'range', id: 'created', label: 'Created Date:', w: 84 },
+    { kind: 'range', id: 'modified', label: 'Modified Date:', w: 84 },
     { kind: 'section', label: 'Other Options:' },
+    { kind: 'select', id: 'orderBy', label: 'Order By:', options: 'providers', w: 170 },
+    { kind: 'row', fields: [
+      { kind: 'select', id: 'actorKind', options: ['Created By:', 'Modified By:'], value: 'Created By:', w: 82 },
+      { kind: 'text', id: 'actor', w: 160 },
+    ] },
+    { kind: 'text', id: 'encounter', label: 'Encounter ID:', w: 160 },
     activeCheck(),
+    { kind: 'check', id: 'excel', label: 'CSV Output:', text: 'Direct output to Excel', output: 'excel' },
   ],
   output: {
     title: `PRESCRIPTION REVIEW AS OF ${MOIS_TODAY}`,
-    subtitle: 'MEDICATION START DATE BETWEEN {dateFrom} AND {dateTo}\n**CRITERIA: ACTIVE PATIENTS /  / SEARCH STRINGS: {med1} {med2} {med3}**',
+    subtitle: 'ORDER DATE BETWEEN {dateFrom} AND {dateTo}\n**CRITERIA: SEARCH STRINGS: {med1} {med2} {med3}**',
     cols: [19, 6, 9, 9, 32, 13, 12],
     head: ['PATIENT', 'CHART', 'DATE OF BIRTH', 'DATE', 'MEDICATION', 'DOSE FREQUENCY', 'ORDERED BY'],
     rows: (ctx) => {
@@ -639,7 +653,11 @@ const prescriptionsForDates: ReportSpec = {
       const scripts = meds.flatMap((m) => [m, { ...m, d: Math.max(1, m.d - 60) }, { ...m, d: Math.max(1, m.d - 120) }])
       const seen = new Set<string>()
       return scripts
-        .filter((m) => activeOk(ctx, pt(m.chart)) && dateOk(ctx, 'date', rsDaysAgo(m.d)) && keep(m))
+        .filter((m) => activeOk(ctx, pt(m.chart)) && dateOk(ctx, 'date', rsDaysAgo(m.d)) && keep(m)
+          && dateOk(ctx, 'created', rsDaysAgo(m.d + 1)) && dateOk(ctx, 'modified', rsDaysAgo(Math.max(1, m.d - 1)))
+          && (!ctx.val('orderBy') || ctx.val('orderBy') === m.by)
+          && ctx.like(ctx.val('actor'), ctx.val('actorKind') === 'Modified By:' ? 'FRONT DESK, MOA' : 'ADMIN, MOIS')
+          && (!ctx.val('encounter') || ctx.val('encounter') === '700100'))
         .sort((a, b) => rsName(pt(a.chart)).localeCompare(rsName(pt(b.chart))) || (rsDaysAgo(a.d) < rsDaysAgo(b.d) ? -1 : 1))
         .map((m) => {
           const p = pt(m.chart)
@@ -649,8 +667,8 @@ const prescriptionsForDates: ReportSpec = {
     },
     footer: printed(0, true),
     /* the CSV adds the prescription and drops dose / frequency (304049) */
-    excelHead: ['PATIENT', 'CHART', 'DATE OF BIRTH', 'DATE', 'MEDICATION', 'ORDERED BY', 'PRESCRIPTION'],
-    excelRows: (_ctx, rows) => rows.map((r) => [r[0]!, r[1]!, r[2]!, r[3]!, r[4]!, r[6]!, `${r[4]} ${r[5]}`]),
+    excelHead: ['PATIENT', 'CHART', 'DATE OF BIRTH', 'ORDER DATE', 'MEDICATION', 'ORDERED BY', 'PRESCRIPTION', 'CREATED', 'CREATED BY', 'MODIFIED', 'MODIFIED BY', 'ENCOUNTER ID'],
+    excelRows: (_ctx, rows) => rows.map((r) => [r[0]!, r[1]!, r[2]!, r[3]!, r[4]!, r[6]!, `${r[4]} ${r[5]}`, addDays(r[3]!, -1), 'ADMIN, MOIS', addDays(r[3]!, 1), 'FRONT DESK, MOA', '700100']),
   },
 }
 
@@ -951,8 +969,8 @@ const serviceEpisodesMrp: ReportSpec = {
     { kind: 'section', label: 'Patient Status:' },
     codesRow('statusMode', 'statuses', 'A', dots('Patient Status', 'statuses', true), 220),
     { kind: 'section', label: 'Service Episode:' },
-    { kind: 'text', id: 'episode', label: 'Service Episode:', w: 340, required: true, dots: dots('Master Service Code List', SERVICE_EPISODES) },
-    { kind: 'text', id: 'providedBy', label: 'Service Provider By:', w: 340, dots: dots('Service Provided By', PROVIDED_BY) },
+    { kind: 'text', id: 'episode', label: 'Service Episode:', w: 340, dots: dots('Master Service Code List', SERVICE_EPISODES) },
+    { kind: 'text', id: 'providedBy', label: 'Service Provided By:', w: 340, dots: dots('Service Provided By', PROVIDED_BY) },
     { kind: 'radio', id: 'providedAs', label: 'Service Provided:', options: ['as MRP', 'as Member Of', 'as Either'], value: 'as MRP' },
     {
       kind: 'row', label: 'Service Date:', fields: [
@@ -985,10 +1003,20 @@ const serviceEpisodesMrp: ReportSpec = {
           return codesOk(ctx, 'statusMode', 'statuses', p.status) && who.some((w) => ctx.like(ctx.val('providedBy'), w))
             && (st === 'All' || (st === 'Active' ? !e.end : !!e.end)) && (!kind || dateOk(ctx, 'serviceDate', d))
         })
-        .map((e) => { const p = pt(e.chart); return [rsName(p), as === 'as Member Of' ? e.member : e.mrp, e.episode, rsDaysAgo(e.start), e.end ? rsDaysAgo(e.end) : '', e.reason] })
+        .flatMap((e) => {
+          const p = pt(e.chart);
+          const base = [rsName(p), as === 'as Member Of' ? e.member : e.mrp, e.episode, rsDaysAgo(e.start), e.end ? rsDaysAgo(e.end) : '', e.reason];
+          if (!ctx.on('serviceEvent')) return [[...base, '', p.chart]];
+          // Synthetic encounters: one-time events have no explicit phase selection.
+          const selected = [['phaseInitial', 'Initial'], ['phaseFollowup', 'Followup'], ['phaseDischarge', 'Discharge']].filter(([id]) => ctx.on(id!)).map(([, phase]) => phase!);
+          return ['Initial', 'Followup', ...(e.end ? ['Discharge'] : []), 'One-Time'].filter(phase => !selected.length || selected.includes(phase)).map(phase => [...base, phase, p.chart]);
+        })
         .sort((a, b) => a[0]!.localeCompare(b[0]!))
     },
     filters: [{ field: 'episode', col: 2, mode: 'contains' }],
+    chartCol: 7,
+    excelHead: (ctx) => ['PATIENT', 'SERVICE MRP', 'SERVICE EPISODE', 'START', 'END', 'STOP REASON', ...(ctx.on('serviceEvent') ? ['SERVICE PHASE'] : [])],
+    excelRows: (ctx, rows) => rows.map(row => row.slice(0, ctx.on('serviceEvent') ? 7 : 6)),
     footer: (_ctx, rows) => ['', `Records Printed: ${rows.length}`],
   },
 }

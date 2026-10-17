@@ -1,0 +1,8 @@
+export const IPT_SOURCE='18298090',IPT_CHART='900254',IPT_CLIENT='client-source-ipt254',IPT_DATE='2026.09.18',IPT_ISO_DATE='2026-09-18'
+export const IPT_CASE={first:'IPT',last:'TRAINING',dob:'1950-01-01',phn:'9999999254',phone:'250-555-0154',risk:'LOW',rugs:'RA1',manager:'TRAINING CASE MANAGER',hours:'8',reassess:'2026.10.18'} as const
+export const IPT_FILES=['IPT-LTC-PAGE1-TRAINING.pdf','IPT-LTC-PAGE2-TRAINING.pdf'] as const
+export const IPT_MOIS_FIXTURES={'cih-ipt-referral-source':'referral','cih-ipt-risk-source':'risk','cih-ipt-rai-source':'rai','cih-ipt-discharge-source':'discharge'} as const
+export const IPT_PROCURA_FIXTURES={'source-ipt-referral':'referral','source-ipt-risk':'risk','source-ipt-rai':'rai','source-ipt-discharge':'discharge','source-ipt-discharge-keep-peer':'discharge-peer'} as const
+export const IPT_RAI_NOTE='Fictional completed RAI assessment is located in Momentum. Supplied MRR outcome RA1 and case manager TRAINING CASE MANAGER are transcribed separately in Procura. No licensed assessment is administered here.'
+export const IPT_DISCHARGE_NOTE='Supplied fictional client no longer receives Home Support. Home Support and Case Management end on 2026.09.18 because no services remain. Documented administrative discharge; no clinical decision inferred.'
+export const IPT_BOUNDARY='Source18298090v8 supplies documentation policy without captured UI or tool questions. This source-only local adapter saves actual prototype records. Neutral LTC pages and risk paperwork are not approved clinical instruments; financial assessments remain on paper. No diagnosis/allergy transfer, provider-consent verification, live synchronization, private-instance switch, Panorama/Momentum assessment or external receipt.'

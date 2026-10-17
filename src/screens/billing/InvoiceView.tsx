@@ -1,3 +1,9 @@
+import '../CihHistoricalInvoiceClaimLookup'
+import {recordHistoricalInvoiceExtraSave,isHistoricalInvoiceExtra} from '../../data/cih-historical-invoice-extras-source'
+import {recordHarbourRoiInvoice} from '../../data/cih-harbour-roi-source'
+import {isHarbourFinance,recordHarbourFinanceSave} from '../../data/cih-harbour-finance-source'
+import {recordHarbourNoShowInvoice} from '../../data/cih-harbour-noshow-source'
+import {recordHistoricalInvoiceSave} from '../../data/cih-historical-invoice-source'
 import { useState } from 'react'
 import {
   PBButton, PBCheckbox, PBCommandRow, PBDataWindow, PBDropDownDataWindow, PBInput, PBMessageBox, PBSelect,
@@ -111,7 +117,7 @@ export function InvoiceView({ paid, onPaid }: { paid: boolean; onPaid: () => voi
   }
 
   const save = () => {
-    if (inv.no) { setMessage(null); return }
+    if (inv.no) { recordHistoricalInvoiceSave(inv);recordHistoricalInvoiceExtraSave(inv);recordHarbourNoShowInvoice(inv);recordHarbourFinanceSave(inv);recordHarbourRoiInvoice(inv);setMessage(null); return }
     setState((prev) => {
       const no = String(prev.serial + 1)
       return {
@@ -147,7 +153,7 @@ export function InvoiceView({ paid, onPaid }: { paid: boolean; onPaid: () => voi
   const payBalance = () => {
     if (totals.owed <= 0) return
     const id = `p${inv.trans.length}`
-    patchCurrent((i) => ({ trans: [...i.trans, { id, date: MOIS_TODAY, tran: 'P', serv: '', fee: '', unit: '', diag: '', method: 'Visa', paid: totals.owed.toFixed(2), adj: '', adjAmt: '' }] }))
+    patchCurrent((i) => ({ trans: [...i.trans, { id, date: MOIS_TODAY, tran: 'P', serv: '', fee: '', unit: '', diag: '', method: isHarbourFinance(inv.chart)?'Cash':'Visa', paid: totals.owed.toFixed(2), adj: '', adjAmt: '' }] }))
     setCur(inv.trans.length)
     if (!paid) onPaid()
   }
@@ -257,8 +263,8 @@ export function InvoiceView({ paid, onPaid }: { paid: boolean; onPaid: () => voi
           <span>3:</span><PBInput w={90} />
           <FormLabel w={66}>Claim No.:</FormLabel>
           <span className="pb-inputgroup" style={{ width: 137 }}>
-            <input className="pb-field" value={inv.claimNo} onChange={(e) => patchCurrent({ claimNo: e.target.value })} data-tutorial-id="host.mois.field.invoice-claim-no" />
-            <button type="button" className="pb-inputgroup__btn pb-inputgroup__btn--dots" onClick={() => openWindow('paste-msp-claim')}>…</button>
+            <input className="pb-field" value={inv.claimNo} onChange={(e) => patchCurrent({ claimNo: e.target.value })} onKeyDown={e=>{if(e.key==='F4'&&isHistoricalInvoiceExtra(inv.chart)){e.preventDefault();openWindow('historical-invoice-other-claim',{invoice:inv.no})}}} data-tutorial-id="host.mois.field.invoice-claim-no" />
+            <button type="button" className="pb-inputgroup__btn pb-inputgroup__btn--dots" data-tutorial-id={isHistoricalInvoiceExtra(inv.chart)?'host.mois.lookup.invoice-other-claim':undefined} disabled={isHistoricalInvoiceExtra(inv.chart)&&!inv.no} onClick={() => isHistoricalInvoiceExtra(inv.chart)?openWindow('historical-invoice-other-claim',{invoice:inv.no}):openWindow('paste-msp-claim')}>…</button>
           </span>
           <FormLabel w={72}>Write Off:</FormLabel>
           <PBInput w={30} align="center" value={yn(inv.writtenOff > 0)} style={GREY} readOnly data-tutorial-id="host.mois.field.invoice-write-off" />
@@ -353,7 +359,7 @@ export function InvoiceView({ paid, onPaid }: { paid: boolean; onPaid: () => voi
                   ? (
                     <PBSelect
                       w="100%"
-                      options={PAYMENT_METHODS}
+                      options={isHarbourFinance(inv.chart)?['Cash','Cheque']:PAYMENT_METHODS}
                       value={t.method}
                       onChange={(e) => setTrans(t.id, { method: e.target.value })}
                       data-tutorial-id="host.mois.field.payment-method"

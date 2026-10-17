@@ -28,14 +28,14 @@ export function OpeningChartReminderDialog({ patient, reminders, stopped, onStop
   onStop: (index: number, value: boolean) => void
   onClose: () => void
   /** what is opening: the chart (the default) or an Encounter Detail Window */
-  variant?: 'chart' | 'encounter'
+  variant?: 'chart' | 'encounter'|'arrival'|'booking'
   /** MOIS today, for which rows are due; omitted, every row counts as due */
   today?: string
 }) {
   const [current, setCurrent] = useState(0)
   const rows: Row[] = reminders.map((reminder) => ({
     ...reminder,
-    stoppedNow: stopped.has(`${patient.chart}:${reminder.code}`),
+    stoppedNow: stopped.has(`${patient.chart}:${reminder.reminderKey??reminder.recallKey??reminder.code}`),
   }))
   const selected = rows[Math.min(current, rows.length - 1)]
   const columns: PBColumn<Row>[] = [
@@ -54,7 +54,7 @@ export function OpeningChartReminderDialog({ patient, reminders, stopped, onStop
 
   return (
     <ModalWindow
-      id={variant === 'encounter' ? 'encounter-opening-reminder' : 'opening-chart-reminder'}
+      id={variant === 'encounter' ? 'encounter-opening-reminder' : variant==='arrival'?'arrival-opening-reminder':variant==='booking'?'booking-opening-reminder':'opening-chart-reminder'}
       title="Automated Notification Service"
       onClose={onClose}
       windowClassName="pb-opening-reminder"
@@ -64,7 +64,7 @@ export function OpeningChartReminderDialog({ patient, reminders, stopped, onStop
         <div className="pb-opening-reminder__red">
           <div className="pb-opening-reminder__content">
             <div className="pb-opening-reminder__heading">
-              <strong>{variant === 'encounter' ? 'Reminder: Opening Encounter Detail' : 'Reminder: Opening Chart'}</strong>
+              <strong>{variant === 'encounter' ? 'Reminder: Opening Encounter Detail' : variant==='arrival'?'Reminder: Patient Arrival':variant==='booking'?'Reminder: Booking Appointment':'Reminder: Opening Chart'}</strong>
               <strong>chart no.: {patient.chart} {patient.first} {patient.last} {reminderAge(patient.dob)} {patient.gender}</strong>
             </div>
             <PatientFieldRow layout="inline" className="pb-opening-reminder__identity" style={null} fields={[

@@ -1,3 +1,8 @@
+import {isRxLtm263} from '../data/cih-rx-ltm263-source'
+import {rxLtm263PrintIdentity,rxLtm263PrintHtml,addRxLtm263Pharmacy,RX_LTM263_PHARMACY} from '../data/cih-rx-ltm263-lifecycle'
+import {createCihFaxDraft,recordCihFaxPreparation} from '../data/cih-transport-source';
+import {useOpenWindow} from './areaWindowRegistry';
+import {cihCppSourceProfile,cihCppPrinter} from '../data/cih-cpp-source'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { useChartExport } from '../data/chart-records'
 import type { MoisRecord } from '../data/charts'
@@ -10,7 +15,7 @@ import { MED_WINDOWS } from './MedicationWindows'
 import { AddressBookWindow } from './AddressBookWindow'
 import { useSessionState } from '../host/screen-windows'
 import { useTickSet } from './listKit'
-import { CurrentPatientBlock, FooterButton, StageWindow } from './StageWindow'
+import { CurrentPatientBlock, FooterButton, StageWindow, StageMessageBox } from './StageWindow'
 import { clampTo, FACE, LAYER, ModalWindow } from './dialogKit'
 import { useScreenReport } from '../host/screen-state'
 
@@ -64,20 +69,27 @@ export function isPrintJob(v: unknown): v is PrintJob {
 /** File a print (or a signed print / fax) in the session: Last Printed on
     each row, and a Print History entry. */
 export function useFilePrint() {
+  const {chart}=usePatient();const open=useOpenWindow();
   const rows = useMedRows('rx')
   const [, update] = useMedSession()
   return (job: PrintJob, signed: boolean) => {
     const picked = rows.filter((m) => job.include.includes(m.id))
     if (!picked.length) return
+    recordCihFaxPreparation(chart,job.mode,signed,job.pharmacy,job.pharmacyName??'',job.fax,picked.map(m=>m.id))
+    if(chart==='900166'&&signed&&job.mode==='sign-fax'&&job.pharmacy&&job.fax==='XM Fax'){const draft=createCihFaxDraft(chart,job.pharmacyName??'',picked.map(m=>m.id));if(draft)open('cih-source-fax',{id:draft.id})}
     const when = `${MOIS_TODAY}  ${hhmm()}`
+    let localPrintId:string|undefined
     update((s) => ({
       ...s,
       printed: { ...s.printed, ...Object.fromEntries(picked.map((m) => [m.id, when])) },
       printLog: [{
-        date: when, by: STAGE_USER, station: 'MOIS-STAGE', items: picked, version: 'Original',
+        ...(isRxLtm263(chart)?{id:(localPrintId=rxLtm263PrintIdentity(s)),...(signed?{signedBy:STAGE_USER,signedAt:when}:{}),...(job.mode==='sign-task'?{}:{completedBy:STAGE_USER,completedAt:when}),deliveryMode:job.mode,pharmacyName:job.pharmacy?job.pharmacyName:'',outputHtml:rxLtm263PrintHtml(picked,job.pharmacy?job.pharmacyName:'',signed)}:{}),
+        date: when, by: cihCppSourceProfile.get().enabled?cihCppSourceProfile.get().actor:STAGE_USER, station: 'MOIS-STAGE', items: picked, version: (cihCppSourceProfile.get().enabled||isRxLtm263(chart))&&s.printLog.some(e=>e.items.some(m=>job.include.includes(m.id)))?'Copy':'Original',
+        printer:job.printer, ...(cihCppSourceProfile.get().enabled?{offset:cihCppPrinter.get().offset}:{}),
         signed, method: job.mode === 'sign-fax' ? 'FAX' : 'PRINT',
       }, ...s.printLog],
     }))
+    return localPrintId
   }
 }
 
@@ -237,7 +249,7 @@ export function findInteractions(onScript: Med[], longTerm: Med[], allergies: Mo
    Anyway · Cancel Print. The band colours are sampled off the capture. */
 const BAND_FILL: Record<InteractionSeverity, string> = { Major: '#ea8d9c', Moderate: '#e3894d', Minor: '#f2d27c' }
 
-export function DrugInteractionWindow({ found, onPrint, onClose }: { found: Interaction[]; onPrint: () => void; onClose: () => void }) {
+export function DrugInteractionWindow({ found, onPrint, onClose, unavailableReason }: { found: Interaction[]; onPrint: () => void; onClose: () => void; unavailableReason?:string }) {
   const [show, setShow] = useState<'all' | 'drug-drug' | 'drug-adverse'>('all')
   const shut = useTickSet<string>()
   const openRows = useTickSet<number>()
@@ -267,11 +279,11 @@ export function DrugInteractionWindow({ found, onPrint, onClose }: { found: Inte
         <div style={{ padding: '6px 8px 4px', flex: 'none' }}>
           <div className="pb-row" style={{ gap: 12 }}>
             <b>Interactions</b><span>Show:</span>
-            <PBRadio name="ix" tutorialId="host.mois.field.interactions-all" label={`All (${found.length})`} checked={show === 'all'} onChange={() => setShow('all')} />
+            <PBRadio name="ix" tutorialId="host.mois.field.interactions-all" label={`All (${unavailableReason?'N/A':found.length})`} checked={show === 'all'} onChange={() => setShow('all')} />
             <span style={{ flex: '1 1 auto' }} />
-            <PBRadio name="ix" tutorialId="host.mois.field.interactions-drug-drug" label={`Drug-Drug (${count('drug-drug')})`} checked={show === 'drug-drug'} onChange={() => setShow('drug-drug')} />
+            <PBRadio name="ix" tutorialId="host.mois.field.interactions-drug-drug" label={`Drug-Drug (${unavailableReason?'N/A':count('drug-drug')})`} checked={show === 'drug-drug'} onChange={() => setShow('drug-drug')} />
             <span style={{ flex: '1 1 auto' }} />
-            <PBRadio name="ix" tutorialId="host.mois.field.interactions-drug-adverse" label={`Drug-Adverse Reaction (${count('drug-adverse')})`} checked={show === 'drug-adverse'} onChange={() => setShow('drug-adverse')} />
+            <PBRadio name="ix" tutorialId="host.mois.field.interactions-drug-adverse" label={`Drug-Adverse Reaction (${unavailableReason?'N/A':count('drug-adverse')})`} checked={show === 'drug-adverse'} onChange={() => setShow('drug-adverse')} />
             <span style={{ flex: '1 1 auto' }} />
           </div>
           <div style={{ color: '#6d6d6d', textAlign: 'center', paddingTop: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'clip' }}>
@@ -279,7 +291,7 @@ export function DrugInteractionWindow({ found, onPrint, onClose }: { found: Inte
           </div>
         </div>
         <div data-tutorial-id="host.mois.group.interactions" style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
-          {bands.length === 0 ? <div className="pb-dw__empty">No interactions found.</div> : bands.map((band) => {
+          {bands.length === 0 ? <div className="pb-dw__empty">{unavailableReason??'No interactions found.'}</div> : bands.map((band) => {
             const open = !shut.has(band.key)
             return (
               <div key={band.key}>
@@ -431,13 +443,17 @@ export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose
   const p = usePatient()
   const data = useChartExport()
   const rows = useMedRows('rx').filter((m) => !m.voided)
+  const [medSession] = useMedSession()
+  const [acceptedInk] = useSessionState<number>(`cih-rx-signature-count:${p.chart}`, 0)
   const include = useTickSet<string>(() => preset)
   const [pharmacy, setPharmacy] = useState(false)
+  const [connectionChoice,setConnectionChoice]=useState('')
   const [printer, setPrinter] = useState('Default')
-  const [fax, setFax] = useState('DEFAULT')
+  const [fax, setFax] = useState(p.chart==='900166'?'XM Fax':'DEFAULT')
   const [picking, setPicking] = useState<'printer' | 'fax' | 'pharmacy' | null>(null)
   const [cur, setCur] = useState(0)
   const row = rows[Math.min(cur, Math.max(0, rows.length - 1))]
+  useScreenReport({ rxSignedPrints: medSession.printLog.filter(entry => entry.signed).length, rxAcceptedInkCount: acceptedInk, rxPrintSelection: include.size })
   const hasGfr = (data?.measure ?? []).some((m) => m.str_code === '27540' || /\bGFR\b/i.test(m.str_description ?? ''))
   /* 303227 "Pharmacy Selection": "Add One" picks a pharmacy from the Address
      Book for Pharmacy List (`ea24de4d…`, `ae8ae990…`, 2.30.22+ with Limit to
@@ -451,11 +467,13 @@ export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose
   const ph = pharmacies.find((x) => labelOf(x) === pharmacyLabel) ?? pharmacies[0]
   const job = (mode: PrintMode): PrintJob => ({ mode, include: rows.filter((m) => include.has(m.id)).map((m) => m.id), pharmacy, pharmacyName: ph?.name, printer, fax })
   const button = (mode: PrintMode, label: string, primary = false) => (
-    <FooterButton primary={primary} onClick={() => onPrint(job(mode))} tutorialId={`host.mois.command.${mode === 'print' ? 'print-f2' : pbSlug(label)}`}>{label}</FooterButton>
+    <FooterButton primary={primary} disabled={isRxLtm263(p.chart)&&include.size===0} onClick={() => onPrint(job(mode))} tutorialId={`host.mois.command.${mode === 'print' ? 'print-f2' : pbSlug(label)}`}>{label}</FooterButton>
   )
   const flag = (m: Med | undefined, key: string) => m?.record?.[key] === 'Y'
   const box: CSSProperties = { border: '1px solid var(--pb-border)', background: '#fff' }
   return (
+    <>
+    {connectionChoice&&<StageMessageBox id="rx263-add-pharmacy" title="Add New Connection?" prefix="rx263-pharmacy-" buttons={[{label:'Yes',value:'yes'},{label:'No',value:'no'}]} onClose={value=>{addRxLtm263Pharmacy(p.chart,connectionChoice,value==='yes');setConnectionChoice('')}}>Add this pharmacy as a new chart connection?</StageMessageBox>}
     <StageWindow id={MED_WINDOWS.selectToPrint} title="Select Medications to Print" width={1100} height={800} onClose={onClose}
       footer={<>
         <span className="pb-footer__spacer" />
@@ -498,7 +516,7 @@ export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose
           columns={[
             {
               key: 'include', header: 'Include', width: 52, align: 'center',
-              render: (m) => <PBCheckbox checked={include.has(m.id)} tutorialId={`host.mois.cell.include-${pbSlug(m.med || m.order).slice(0, 32)}`}
+              render: (m) => <PBCheckbox checked={include.has(m.id)} tutorialId={isRxLtm263(p.chart)?`host.mois.cell.rx263-print-${m.id}`:`host.mois.cell.include-${pbSlug(m.med || m.order).slice(0, 32)}`}
                 onChange={(on) => include.set(m.id, on)} />,
             },
             { key: 'order', header: 'Order', width: 78, align: 'center' },
@@ -550,12 +568,14 @@ export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose
       </div>
       {picking === 'pharmacy' && (
         <AddressBookWindow
+          sourceEntries={isRxLtm263(p.chart)?[RX_LTM263_PHARMACY]:undefined}
           mode="pharmacy"
           onClose={() => setPicking(null)}
           onSelect={(entry) => {
             const picked = { name: entry.name, address: entry.location, phone: entry.phone, fax: entry.fax }
             if (!pharmacies.some((x) => x.name === picked.name)) setAdded((a) => [...a, picked])
             setPharmacyLabel(labelOf(picked))
+            if(isRxLtm263(p.chart))setConnectionChoice(picked.name)
             setPharmacy(true)
             setPicking(null)
           }}
@@ -568,6 +588,7 @@ export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose
         />
       )}
     </StageWindow>
+    </>
   )
 }
 
@@ -596,7 +617,7 @@ function signedOn(): string {
   return `${DAYS[at.getDay()]} ${MONTHS[at.getMonth()]} ${at.getDate()}, ${at.getFullYear()} at ${time}`
 }
 
-function SignaturePad({ strokes, setStrokes }: { strokes: string[]; setStrokes: (fn: (s: string[]) => string[]) => void }) {
+function SignaturePad({ strokes, setStrokes, colour, width }: { strokes: string[]; setStrokes: (fn: (s: string[]) => string[]) => void; colour:string; width:number }) {
   const drawing = useRef(false)
   const svg = useRef<SVGSVGElement>(null)
   const point = (e: ReactPointerEvent) => {
@@ -613,15 +634,22 @@ function SignaturePad({ strokes, setStrokes }: { strokes: string[]; setStrokes: 
       onPointerUp={() => { drawing.current = false }}
       onPointerLeave={() => { drawing.current = false }}
     >
-      {strokes.map((pts, i) => <polyline key={i} points={pts} fill="none" stroke="#000" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
+      {strokes.map((pts, i) => <polyline key={i} points={pts} fill="none" stroke={colour} strokeWidth={width} strokeLinejoin="round" strokeLinecap="round" />)}
     </svg>
   )
 }
 
-export function PleaseSignWindow({ job, onAccept, onClose }: { job: PrintJob; onAccept: () => void; onClose: () => void }) {
+export function PleaseSignWindow({ job, onAccept, onClose, requireInk=false }: { job: PrintJob; onAccept: (ink:{present:boolean;count:number}) => void; onClose: () => void; requireInk?:boolean }) {
   const p = usePatient()
   const meds = useMedRows('rx').filter((m) => job.include.includes(m.id))
   const [strokes, setStrokes] = useState<string[]>([])
+  const [more,setMore]=useState(false)
+  const [inkDefault,setInkDefault]=useSessionState('cih-rx-signature-defaults',{colour:'#000000',width:2})
+  const [colour,setColour]=useState(inkDefault.colour)
+  const [width,setWidth]=useState(inkDefault.width)
+  const [styleSaved,setStyleSaved]=useState(false)
+  const [,setAcceptedInk]=useSessionState<number>(`cih-rx-signature-count:${p.chart}`,0)
+  useScreenReport({rxSignatureInkPresent:strokes.length>0,rxSignatureStrokes:strokes.length,rxSignatureOptions:more,rxReprintRequiresNewInk:requireInk,rxSignatureStyleSaved:styleSaved})
   const [stamp] = useState(signedOn)
   const prescriber = meds.find((m) => m.orderBy)?.orderBy ?? STAGE_USER
   const name = `${p.first}${p.alias ? ` (${p.alias})` : ''} ${p.last}`.toUpperCase()
@@ -661,12 +689,13 @@ export function PleaseSignWindow({ job, onAccept, onClose }: { job: PrintJob; on
       </div>
       <div style={{ flex: 'none', padding: '6px 20px 0', border: '1px solid #d0d0d0', borderTop: 0, background: '#f7f7f7' }}>
         <div style={{ color: '#a0a0a0', paddingBottom: 4 }}>Sign Here...</div>
-        <SignaturePad strokes={strokes} setStrokes={setStrokes} />
+        <SignaturePad strokes={strokes} setStrokes={setStrokes} colour={colour} width={width} />
+        {more&&<div className="pb-row" style={{paddingTop:6,gap:8}}>Ink Colour:<PBSelect w={86} options={['#000000','#0000ff','#ff0000']} value={colour} onChange={e=>setColour(e.target.value)} data-tutorial-id="host.mois.field.cih-rx-signature-colour"/>Pen Size:<PBInput type="range" min={1} max={8} w={110} value={width} onChange={e=>setWidth(Number(e.target.value))} data-tutorial-id="host.mois.field.cih-rx-signature-width"/><PBButton command="sign-save-settings" onClick={()=>{setInkDefault({colour,width});setStyleSaved(true)}}>Save Settings</PBButton></div>}
         <div className="pb-row" style={{ padding: '6px 0 6px', gap: 6 }}>
-          <PBButton wide command="sign-more">More...</PBButton>
+          <PBButton wide command="sign-more" onClick={()=>setMore(value=>!value)}>{more?'Less...':'More...'}</PBButton>
           <span style={{ flex: '1 1 auto' }} />
           <PBButton wide command="sign-clear" onClick={() => setStrokes(() => [])}>Clear</PBButton>
-          <PBButton wide className="pb-btn--default" command="sign-accept" onClick={onAccept}>Accept</PBButton>
+          <PBButton wide className="pb-btn--default" command="sign-accept" disabled={requireInk&&!strokes.length} onClick={()=>{if(strokes.length)setAcceptedInk(count=>count+1);onAccept({present:strokes.length>0,count:strokes.length})}}>Accept</PBButton>
         </div>
       </div>
     </StageWindow>

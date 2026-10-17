@@ -1,3 +1,4 @@
+import {billing252AdminUsers} from '../data/cih-billing252-admin-source'
 import { PBDataWindow, PBRadio, pbSlug } from '../pb'
 import { ALIAS_SOURCES, clinicListSpec, clinicRowsKey, type ClinicRow } from '../data/clinicManagement'
 import { USER_ALIAS_ROWS, userListSpec } from '../data/userManagement'
@@ -49,7 +50,7 @@ const sharingKey = (owner: string) => `admin:workspace:${owner}:sharing`
 const accessKey = (owner: string) => `admin:schedule-access:${owner}`
 
 /** The User Accounts roster's display names. */
-export const userNames = () => (userListSpec('ad-users')?.rows ?? []).map((r) => S(r.display)).filter(Boolean)
+export const userNames = () => [...new Set([...(userListSpec('ad-users')?.rows ?? []).map((r)=>S(r.display)).filter(Boolean),...billing252AdminUsers()])]
 
 const EMPTY: ClinicRow[] = []
 

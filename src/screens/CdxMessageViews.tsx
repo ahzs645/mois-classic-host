@@ -17,6 +17,10 @@ import {
 } from '../data/cdxMessages'
 import { setTornOff, useTornOff } from '../data/exchangeStore'
 import { usePatient } from '../data/patient-context'
+import { CIH_QUALITY_MEASURE_REPORT, CIH_QUALITY_REPORT, cihQualityFixedFields, cihQualityRecordResolved, cihQualityReview, refreshCihQualityReview } from '../data/cihQualityReview'
+import {cihFullQuality,cihFullQualitySnapshot,refreshCihFullQuality,CIH_QUALITY_FAMILY_LABELS,type CihQualityFamily} from '../data/cih-quality-full-source'
+import { cihReportMove } from '../data/cih-report-move'
+import { useScreenReport } from '../host/screen-state'
 import { ModalWindow } from './dialogKit'
 import { FormLine } from './formKit'
 
@@ -106,6 +110,8 @@ export function InboundMessagesView({
   const [tab, setTab] = useState(INBOUND_TABS[0]!)
   const [cur, setCur] = useState(0)
   const [includeWarnings, setIncludeWarnings] = useState(true)
+  const quality=cihQualityReview.use()
+  const fullQuality=cihFullQuality.use()
 
   return (
     <div
@@ -117,11 +123,11 @@ export function InboundMessagesView({
         commands={INBOUND_COMMANDS.map((label) => ({
           label,
           width: CDX_COMMAND_W,
-          onClick: label.startsWith('Open Detail') ? onOpenDetail : undefined,
+          onClick: label.startsWith('Open Detail') ? onOpenDetail : label.startsWith('Refresh List') ? refreshSourceQualityReviews : undefined,
         }))}
       />
 
-      <PBTabs tabs={[...INBOUND_TABS]} active={tab} onChange={setTab} compact>
+      <PBTabs tabs={quality.enabled||fullQuality.enabled?['Messages','Quality Review']:[...INBOUND_TABS]} active={tab} onChange={setTab} compact>
         {tab === INBOUND_TABS[0] ? (
           <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
             <FilterBand anchor="host.mois.group.cdx-filter">
@@ -182,14 +188,18 @@ export function InboundMessagesView({
    Shared by Inbound Messages and Data Exchange ▸ Lab Results: 303384 says
    the Quality Review "is available from both the Lab Results and Inbound
    Messages folders" and "the list of records is the same for both". */
-export function QualityReviewTab({
-  includeWarnings, onIncludeWarnings, onTearOff,
+function LegacyQualityReviewTab({
+  includeWarnings, onIncludeWarnings, onTearOff, empty,
 }: {
+  empty?: {from:string;to:string}
   includeWarnings: boolean
   onIncludeWarnings: (v: boolean) => void
   /** the row whose Tear Off was pressed, `''` for Tear Off All */
   onTearOff?: (item: string) => void
 }) {
+  const quality=cihQualityReview.use()
+  const sourceRows:QualityReviewRow[]=empty?[{item:'',errors:'0',warnings:'0',total:true}]:quality.enabled?[...(quality.errors||(includeWarnings&&quality.warnings)?[{item:quality.kind==='measure'?'Measures':'Documents',errors:String(quality.errors),warnings:String(includeWarnings?quality.warnings:0)}]:[]),{item:'',errors:String(quality.errors),warnings:String(includeWarnings?quality.warnings:0),total:true}]:QUALITY_REVIEW_ROWS
+  useScreenReport(empty?{cihQualityErrors:0,cihQualityWarnings:0,cihQualityRefreshed:false,cihQualityResolved:false}:quality.enabled?{cihQualityErrors:quality.errors,cihQualityWarnings:quality.warnings,cihQualityRefreshed:quality.refreshes>0,cihQualityResolved:quality.refreshes>0&&quality.errors===0&&quality.warnings===0&&cihQualityRecordResolved()}:{})
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
       <div
@@ -205,22 +215,23 @@ export function QualityReviewTab({
 
       <FilterBand anchor="host.mois.group.quality-review-filter">
         <L>Downloaded From:</L>
-        <PBInput w={76} align="center" defaultValue={QUALITY_REVIEW_FILTERS.from} data-tutorial-id="host.mois.field.downloaded-from" />
+        <PBInput w={76} align="center" defaultValue={empty?.from??(quality.enabled?quality.from:QUALITY_REVIEW_FILTERS.from)} onChange={quality.enabled?event=>cihQualityReview.set(previous=>({...previous,from:event.target.value})):undefined} data-tutorial-id="host.mois.field.downloaded-from" />
         <L>To:</L>
-        <PBInput w={76} align="center" defaultValue={QUALITY_REVIEW_FILTERS.to} data-tutorial-id="host.mois.field.downloaded-to" />
+        <PBInput w={76} align="center" defaultValue={empty?.to??(quality.enabled?quality.to:QUALITY_REVIEW_FILTERS.to)} onChange={quality.enabled?event=>cihQualityReview.set(previous=>({...previous,to:event.target.value})):undefined} data-tutorial-id="host.mois.field.downloaded-to" />
         <span>(optional)</span>
       </FilterBand>
 
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', padding: 3 }}>
+      <div style={{ flex: quality.enabled?'0 0 auto':'1 1 auto', minHeight: 0, height:quality.enabled?18+sourceRows.length*20:undefined, display: 'flex', padding: 3 }}>
         <PBDataWindow
-          rows={QUALITY_REVIEW_ROWS}
-          style={gridStyle}
+          rows={sourceRows}
+          current={quality.enabled?-1:undefined}
+          style={quality.enabled?{...gridStyle,['--pb-dw-header' as string]:'#fff',width:'100%',border:0}:gridStyle}
           rowTutorialId={(r: QualityReviewRow) => (
             r.total ? 'host.mois.row.quality-review-total' : `host.mois.row.${pbSlug(r.item)}`
           )}
           columns={QUALITY_REVIEW_COLUMNS.map((c) => ({
             key: c.key,
-            header: c.header,
+            header: quality.enabled&&c.key==='errors'?<span><span style={{color:'#d22'}}>⊗</span> Errors</span>:quality.enabled&&c.key==='warnings'?<span><span style={{color:'#d22'}}>⚠</span> Warnings</span>:c.header,
             width: c.width,
             align: c.align,
             render: (r: QualityReviewRow) => {
@@ -228,7 +239,7 @@ export function QualityReviewTab({
                 return (
                   <PBButton
                     size="sm"
-                    command={r.total ? 'tear-off-all' : `tear-off-${pbSlug(r.item)}`}
+                    command={r.total ? 'tear-off-all' : `tear-off-${pbSlug(r.item)}`} disabled={!!empty}
                     onClick={() => { setTornOff(r.item); onTearOff?.(r.item) }}
                   >
                     {r.total ? 'Tear Off All' : 'Tear Off'}
@@ -244,6 +255,16 @@ export function QualityReviewTab({
       </div>
     </div>
   )
+}
+
+export function refreshSourceQualityReviews(){if(cihFullQuality.get().enabled)refreshCihFullQuality();else refreshCihQualityReview()}
+export function QualityReviewTab(props:{empty?:{from:string;to:string};includeWarnings:boolean;onIncludeWarnings:(v:boolean)=>void;onTearOff?:(item:string)=>void}){const state=cihFullQuality.use();return state.enabled?<FullQualityReviewTab {...props}/>:<LegacyQualityReviewTab {...props}/>}
+function FullQualityReviewTab({includeWarnings,onIncludeWarnings,onTearOff}:{includeWarnings:boolean;onIncludeWarnings:(v:boolean)=>void;onTearOff?:(item:string)=>void}){
+ const state=cihFullQuality.use();const groups=Object.keys(CIH_QUALITY_FAMILY_LABELS) as CihQualityFamily[]
+ const rows:QualityReviewRow[]=groups.map(family=>{const issues=state.cached.filter(r=>r.family===family).flatMap(r=>r.issues);return{item:CIH_QUALITY_FAMILY_LABELS[family],errors:String(issues.filter(i=>i.level==='error').length),warnings:String(includeWarnings?issues.filter(i=>i.level==='warning').length:0)}}).filter(r=>Number(r.errors)||Number(r.warnings))
+ rows.push({item:'',errors:String(rows.reduce((n,r)=>n+Number(r.errors),0)),warnings:String(rows.reduce((n,r)=>n+Number(r.warnings),0)),total:true})
+ useScreenReport(cihFullQualitySnapshot())
+ return <div style={{display:'flex',flexDirection:'column',flex:'1 1 auto',minHeight:0}}><PBBand>Messages Flagged for Review <PBCheckbox label="Include Warnings" checked={includeWarnings} onChange={onIncludeWarnings}/></PBBand><FilterBand anchor="host.mois.group.quality-review-filter"><L>Downloaded From:</L><PBInput w={76} value={state.from} data-tutorial-id="host.mois.field.downloaded-from" onChange={e=>cihFullQuality.set(s=>({...s,from:e.target.value}))}/><L>To:</L><PBInput w={76} value={state.to} data-tutorial-id="host.mois.field.downloaded-to" onChange={e=>cihFullQuality.set(s=>({...s,to:e.target.value}))}/><span>(optional)</span></FilterBand><PBDataWindow rows={rows} current={-1} rowTutorialId={r=>r.total?'host.mois.row.quality-review-total':'host.mois.row.'+pbSlug(r.item)} columns={QUALITY_REVIEW_COLUMNS.map(c=>({key:c.key,header:c.header,width:c.width,align:c.align,render:r=>c.key==='tear'?<PBButton size="sm" command={r.total?'tear-off-all':'tear-off-'+pbSlug(r.item)} onClick={()=>{setTornOff(r.item);onTearOff?.(r.item)}}>{r.total?'Tear Off All':'Tear Off'}</PBButton>:String(r[c.key as keyof QualityReviewRow]??'')}))}/></div>
 }
 
 /* ===========================================================================
@@ -483,15 +504,21 @@ const RECORD_FOLDER: Record<string, string> = {
   DOCUMENT: 'documents', ORDER: 'orders', ADMISSION: 'admissions',
 }
 
-export function RecordNavigatorWindow({ onClose, onOpenRecord }: {
+function LegacyRecordNavigatorWindow({ onClose, onOpenRecord }: {
   onClose?: () => void
   /** go to a record on the open chart: the Patient Chart folder that holds it */
   onOpenRecord?: (node: string) => void
 }) {
   const torn = useTornOff()
   const patient = usePatient()
+  const quality=cihQualityReview.use()
+  cihReportMove.use()
+  const fixed=cihQualityFixedFields()
+  useScreenReport(quality.enabled?{cihQualityErrorFixed:fixed.errorFixed,cihQualityWarningFixed:fixed.warningFixed}:{})
   const pap = torn === 'Measures'
-  const rows: NavigatorRecord[] = pap
+  const rows: NavigatorRecord[] = quality.enabled
+    ? quality.errors||quality.warnings?[{patient:`${patient.last}, ${patient.first}`.toUpperCase(),type:quality.kind==='measure'?'MEASURE':'DOCUMENT',date:'2026.09.18',description:quality.kind==='measure'?'TRAINING RECEIVED MEASURE':'TRAINING RECEIVED DOCUMENT',detail:quality.errors?(quality.kind==='measure'?'Description (Test Name) is missing.':'Note is required when there is no attachment.'):(quality.kind==='measure'?'Ordered By is missing.':'Author is missing.')}]:[]
+    : pap
     ? [{
       patient: `${patient.last}, ${patient.first}`.toUpperCase(),
       type: PAP_NAVIGATOR.type, date: PAP_NAVIGATOR.date, description: PAP_NAVIGATOR.description, detail: '',
@@ -551,7 +578,7 @@ export function RecordNavigatorWindow({ onClose, onOpenRecord }: {
               ? (r: NavigatorRecord) => (
                 <span
                   data-tutorial-id={`host.mois.cell.description-${pbSlug(r.description)}`}
-                  onClick={pap && RECORD_FOLDER[r.type] ? () => onOpenRecord?.(RECORD_FOLDER[r.type]!) : undefined}
+                  onClick={(pap||quality.enabled) && RECORD_FOLDER[r.type] ? () => onOpenRecord?.(RECORD_FOLDER[r.type]!) : undefined}
                 >
                   {r.description}
                 </span>
@@ -577,7 +604,7 @@ export function RecordNavigatorWindow({ onClose, onOpenRecord }: {
                 <circle cx="8" cy="12" r="1" fill="#3a2f00" />
               </svg>
             )}
-            <span>{pap ? PAP_NAVIGATOR.message : RECORD_NAVIGATOR_MESSAGE}</span>
+            <span>{quality.enabled?rows[cur]?.detail??'No unresolved items.':pap ? PAP_NAVIGATOR.message : RECORD_NAVIGATOR_MESSAGE}</span>
           </div>
         </PBGroupBox>
 
@@ -595,11 +622,22 @@ export function RecordNavigatorWindow({ onClose, onOpenRecord }: {
               whiteSpace: 'pre',
             }}
           >
-            {pap ? PAP_NAVIGATOR.report : RECORD_NAVIGATOR_REPORT}
+            {quality.enabled?(quality.kind==='measure'?CIH_QUALITY_MEASURE_REPORT:CIH_QUALITY_REPORT):pap ? PAP_NAVIGATOR.report : RECORD_NAVIGATOR_REPORT}
           </div>
         </div>
       </div>
       </div>
     </ModalWindow>
   )
+}
+
+export function RecordNavigatorWindow(props:{onClose?:()=>void;onOpenRecord?:(node:string)=>void}){const state=cihFullQuality.use();return state.enabled?<FullQualityRecordNavigator {...props}/>:<LegacyRecordNavigatorWindow {...props}/>}
+function FullQualityRecordNavigator({onClose,onOpenRecord}:{onClose?:()=>void;onOpenRecord?:(node:string)=>void}){
+ const state=cihFullQuality.use(),torn=useTornOff(),patient=usePatient();const [collapsed,setCollapsed]=useState(false)
+ const unresolved=state.cached.filter(r=>!torn||CIH_QUALITY_FAMILY_LABELS[r.family]===torn)
+ const rows=unresolved.flatMap(item=>{const record=state.records.find(r=>r.id===item.id&&r.chart===patient.chart);return record?[{id:record.id,family:record.family,patient:patient.last+', '+patient.first,type:CIH_QUALITY_FAMILY_LABELS[record.family],date:record.downloaded,description:record.fields.name||record.fields.reason||record.fields.description||'Received '+CIH_QUALITY_FAMILY_LABELS[record.family]+' record',detail:item.issues.map(i=>i.level.toUpperCase()+': '+i.label).join('\n'),report:record.report}]:[]})
+ const current=rows.findIndex(r=>r.id===state.selectedId),selected=rows[current]??rows[0]
+ const select=(index:number,open=false)=>{const row=rows[index];if(!row)return;cihFullQuality.set(s=>({...s,selectedId:row.id}));if(open)onOpenRecord?.(row.family)}
+ useScreenReport(cihFullQualitySnapshot(patient.chart))
+ return <ModalWindow title="Record Navigator" onClose={()=>onClose?.()} zIndex={85} layerStyle={{placeItems:'center end',paddingRight:8,pointerEvents:'none'}} windowStyle={{width:'min(600px,calc(100vw - 40px))',height:'min(706px,calc(100vh - 60px))',pointerEvents:'auto'}}><div data-tutorial-id="host.mois.dialog.record-navigator" style={{display:'flex',flexDirection:'column',flex:'1 1 auto',minHeight:0}}><PBCommandRow commands={[{label:'Expand All',onClick:()=>setCollapsed(false)},{label:'Collapse All',onClick:()=>setCollapsed(true)}]}/><PBDataWindow rows={collapsed?[]:rows} current={current<0?0:current} onCurrentChange={index=>select(index)} onActivate={(_,index)=>select(index,true)} rowTutorialId={r=>'host.mois.row.navigator-'+r.id} columns={RECORD_NAVIGATOR_COLUMNS.map(c=>({key:c.key,header:c.header,width:c.width,render:r=>c.key==='description'?<span data-tutorial-id={'host.mois.cell.navigator-'+r.id} onClick={()=>select(rows.findIndex(i=>i.id===r.id),true)}>{r.description}</span>:String(r[c.key as keyof typeof r]??'')}))}/><PBGroupBox title="Messages"><div style={{whiteSpace:'pre-wrap'}}>{selected?.detail??'No unresolved items.'}</div></PBGroupBox><PBBand>Report</PBBand><div data-tutorial-id="host.mois.field.navigator-report" onScroll={e=>cihFullQuality.set(s=>({...s,navigatorScroll:e.currentTarget.scrollTop}))} ref={element=>{if(element&&element.scrollTop!==state.navigatorScroll)element.scrollTop=state.navigatorScroll}} style={{height:180,overflow:'auto',whiteSpace:'pre',fontFamily:'var(--pb-font-mono)',padding:8,background:'#fff'}}>{selected?.report??''}</div></div></ModalWindow>
 }

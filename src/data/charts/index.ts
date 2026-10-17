@@ -32,6 +32,8 @@ export const chartSummaries: Record<string, MoisRecord> = {
 }
 
 const loaders: Record<string, () => Promise<MoisChartExport>> = {
+  '900166':()=>import('./cih-care-tag').then(m=>m.cihTransportChart),
+  '900165':()=>import('./cih-care-tag').then(m=>m.cihCareTagChart),
   [chart87288Summary.num_chart ?? '87288']: () =>
     import('./chart-87288').then((m) => withTrainingRecords('87288', m.chart87288)),
   '2429': () => import('./captured-2429').then((m) => m.captured2429),

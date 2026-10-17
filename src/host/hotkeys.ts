@@ -71,7 +71,7 @@ const ITEM_LETTERS: Record<string, Record<string, string>> = {
   },
   Action: {
     L: 'Print Label', I: 'Invoice Window', D: 'Print Demographics',
-    F: 'Family Summary', K: 'Create Task', M: 'Create Message',
+    F: 'Family Summary', K: 'Create Task', M: 'Create Message', O: 'Move to Online Schedule',
   },
   Utilities: {
     T: 'Paste Patient Text', F: 'Flow Sheet Review', C: 'Change Teleplan Password',
@@ -257,7 +257,7 @@ export function useMoisHotkeys(
         const top = pending
         pending = null
         const label = ITEM_LETTERS[top]?.[key]
-        const found = label ? findByLabel(barRef.current, top, label) : null
+        const found = label ? findByLabel(barRef.current, top, label) ?? (top==='Action'&&key==='O'?findByLabel(barRef.current,top,'Remove from Online Schedule'):null) : null
         if (found) {
           consume()
           /* close the dropped menu the way a pick does, then run the item */

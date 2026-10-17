@@ -1,4 +1,18 @@
-import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import {onSessionReset} from '../data/sessionStore'
+import {useOpenWindow} from './areaWindowRegistry'
+import {withDowntime563Print,downtime563PrintPage,recordDowntime563Print,downtime563ParameterChecks,prepareDowntime563Daily} from '../data/cih-downtime563-reports'
+import {isDowntime563,observeDowntime563Preview} from '../data/cih-downtime563-source'
+import {phaseI175MarPrint,phaseI175MarPrintPage,phaseI175MarPrintOutcomes,filePhaseI175MarPrint} from '../data/cih-phasei175-mar-print'
+import {isPhaseI175Mar} from '../data/cih-phasei175-mar'
+import {useCihMarSavedRecords} from '../data/cihMarSaved'
+import {leadershipNotificationPrintSnapshot,recordLeadershipReminderReport} from '../data/cih-leadership-notification-source'
+import {phaseIIClinicalSummaryPage,phaseIIClinicalSummaryOutcomes} from '../data/cih-phaseii-summary-surfaces'
+import {isPhaseIICompositions} from '../data/cih-phaseii-compositions'
+import {phaseIIClinicalHistoryPage,phaseIIHistoryPreviewOutcomes} from '../data/cih-phaseii-print'
+import {useEncounterSession} from '../host/encounterArea'
+import {useMedRows} from './medication-model'
+import {cihPatientPrescriptionPrint,filePatientPrescriptionReport} from '../data/cih-patient-prescription-report'
+import { Fragment, useEffect, useRef, useMemo, useState, type ReactNode, type FormEvent } from 'react'
 import { useLoadedChart } from '../data/charts'
 import { usePatient } from '../data/patient-context'
 import type { PrintParams } from '../data/printPages'
@@ -8,6 +22,7 @@ import { ModalWindow } from './dialogKit'
 import { DialogFooter, SectionCaption } from './formKit'
 import { useTickSet } from './listKit'
 import { ParamFrame } from './reportKit'
+import { useScreenReport } from '../host/screen-state'
 
 /* ============================================================================
    The two windows every MOIS print goes through.
@@ -31,6 +46,8 @@ import { ParamFrame } from './reportKit'
 
 /** what each report's window held when its default button was pressed */
 const lastParams = new Map<string, PrintParams>()
+const printParamsKey=(menu:string,chart:string)=>isDowntime563(chart)?'dt563:'+chart+':'+menu:menu
+onSessionReset(()=>{for(const key of lastParams.keys())if(key.startsWith('dt563:'))lastParams.delete(key)})
 
 /** the values a window opens with — also what the preview uses when a lesson
     opens the report directly, with no window in between */
@@ -38,6 +55,7 @@ export function defaultPrintParams(report: PrintReport): PrintParams {
   const out: PrintParams = {}
   for (const f of report.fields) {
     if (f.kind === 'text' && f.key) out[f.key] = f.value ?? ''
+    if (f.kind === 'select') out[f.key]=f.value
     if (f.kind === 'range') { out.from = f.from ?? ''; out.to = f.to ?? '' }
     if (f.kind === 'check' && f.key) out[f.key] = !!f.checked
     if (f.kind === 'radio') out[f.key] = f.value
@@ -45,7 +63,7 @@ export function defaultPrintParams(report: PrintReport): PrintParams {
       for (const r of f.rows) { out[`include:${r.label}`] = !!r.include; out[`detail:${r.label}`] = !!r.detail }
     }
   }
-  return out
+  return {...out,...report.defaults?.()}
 }
 
 const heading = (label: string, key: number) => (
@@ -55,25 +73,29 @@ const heading = (label: string, key: number) => (
 )
 
 export function SelectionParameterDialog({
-  report, onOk, onClose,
+  report:baseReport, onOk, onClose,
 }: {
   report: PrintReport
   onOk?: () => void
   onClose?: () => void
 }) {
-  const [values, setValues] = useState<PrintParams>(() => ({ ...defaultPrintParams(report), ...lastParams.get(report.menu) }))
+  const chart=usePatient().chart,openSourceWindow=useOpenWindow()
+  const report=withDowntime563Print(baseReport,chart)
+  const [values, setValues] = useState<PrintParams>(() => ({ ...defaultPrintParams(report), ...lastParams.get(printParamsKey(report.menu,chart)) }))
+  useScreenReport(downtime563ParameterChecks(usePatient().chart,report.menu,values))
   const [pickRecords, setPickRecords] = useState(false)
   const set = (key: string, value: string | boolean) => setValues((v) => ({ ...v, [key]: value }))
   const band = report.band !== false
-  const ok = () => { lastParams.set(report.menu, values); onOk?.() }
+  const ok = () => { lastParams.set(printParamsKey(report.menu,chart), values);const daily=report.menu==='Print Daily Appointment'?prepareDowntime563Daily(chart,values):undefined;if(daily){onClose?.();openSourceWindow('print-preview',daily);return}onOk?.() }
 
   const field = (f: PrintField, i: number): ReactNode => {
     if (f.kind === 'section') return heading(f.label, i)
+    if(f.kind==='select')return <div key={i} className="pb-row" style={{gap:6,padding:'2px 0 2px 12px'}}><span className="pb-form__label" style={{width:92}}>{f.label}</span><PBSelect w={f.width??240} options={f.options} value={String(values[f.key]??'')} onChange={e=>set(f.key,e.target.value)} data-tutorial-id={`host.mois.field.print-${f.key}`}/></div>
     if (f.kind === 'check') {
       return (
-        <div key={i} className="pb-row" style={{ padding: '2px 0 2px 12px', gap: 0 }}>
+        <div key={i} className="pb-row" style={{ padding: '2px 0 2px 12px', gap: 0 }} data-tutorial-id={f.key?`host.mois.field.print-${f.key}`:undefined}>
           {f.caption
-            ? <span className="pb-form__label" style={{ width: 118 }}>{f.caption}</span>
+            ? <span className="pb-form__label" style={{ width: 118 }}>{isDowntime563(chart)&&f.key==='homeRisk'?<span style={{display:'inline-block',width:100,whiteSpace:'normal'}}>{f.caption}</span>:f.caption}</span>
             : <span style={{ width: 60, flex: 'none' }} />}
           <PBCheckbox
             label={f.label}
@@ -138,7 +160,7 @@ export function SelectionParameterDialog({
       left={report.leftButton && { label: report.leftButton.label, anchor: report.leftButton.window, onClick: () => setPickRecords(true) }}
       after={pickRecords && (
         <SelectMarRecordsWindow
-          onPrint={(ids) => { set('picked', ids.join(',')); lastParams.set(report.menu, { ...values, picked: ids.join(',') }); setPickRecords(false); onOk?.() }}
+          onPrint={(ids) => { set('picked', ids.join(',')); lastParams.set(printParamsKey(report.menu,chart), { ...values, picked: ids.join(',') }); setPickRecords(false); onOk?.() }}
           onClose={() => setPickRecords(false)}
         />
       )}
@@ -159,29 +181,29 @@ function SegmentGrid({ rows, values, set }: {
   values: PrintParams
   set: (key: string, value: string | boolean) => void
 }) {
+  const chart=usePatient().chart,phaseII=isPhaseIICompositions(chart),downtime=isDowntime563(chart)
   const allIncluded = rows.every((r) => values[`include:${r.label}`] === true)
   const allDetail = rows.every((r) => values[`detail:${r.label}`] === true)
   const cols = '26px 170px 26px 100px 90px 70px 1fr'
+  const sourceRowHeight=downtime?16:20
   return (
-    <div style={{ margin: '6px 0 0', borderTop: '1px solid #9a9a9a', flex: '1 1 auto', overflow: 'auto' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: cols, alignItems: 'center', background: 'var(--pb-dw-head, #bcd6f5)', fontWeight: 700, height: 20 }}>
-        <PBCheckbox checked={allIncluded} onChange={(c) => rows.forEach((r) => set(`include:${r.label}`, c))} tutorialId="host.mois.check.include-section-all" />
+    <div style={{ margin: '6px 0 0', borderTop: '1px solid #9a9a9a', flex: '1 1 auto', overflow: 'auto',...(downtime?{['--pb-row-h' as string]:'16px'}:{}) }}>
+      <div style={{ display: 'grid', gridTemplateColumns: cols, alignItems: 'center', background: 'var(--pb-dw-head, #bcd6f5)', fontWeight: 700, height: sourceRowHeight }}>
+        <PBCheckbox checked={allIncluded} onChange={(c) => rows.forEach((r) => set(`include:${r.label}`, c))} tutorialId={phaseII?'host.mois.field.phaseii-print-include-all':'host.mois.check.include-section-all'} />
         <span>Include Section</span>
-        <PBCheckbox checked={allDetail} onChange={(c) => rows.forEach((r) => set(`detail:${r.label}`, c))} tutorialId="host.mois.check.with-detail-all" />
+        <PBCheckbox checked={allDetail} onChange={(c) => rows.forEach((r) => set(`detail:${r.label}`, c))} tutorialId={phaseII?'host.mois.field.phaseii-print-detail-all':'host.mois.check.with-detail-all'} />
         <span>With Detail</span><span>Custom Date</span><span>From</span><span>To</span>
       </div>
       {rows.map((r, i) => {
         const inc = values[`include:${r.label}`] === true
         return (
           <div key={r.label} data-tutorial-id={`host.mois.row.segment-${r.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
-            style={{ display: 'grid', gridTemplateColumns: cols, alignItems: 'center', height: 20, background: i % 2 ? '#fff' : '#ecebf0' }}>
+            style={{ display: 'grid', gridTemplateColumns: cols, alignItems: 'center', height: sourceRowHeight, background: i % 2 ? '#fff' : '#ecebf0' }}>
             <PBCheckbox checked={inc} onChange={(c) => set(`include:${r.label}`, c)}
-              tutorialId={`host.mois.check.include-${r.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`} />
+              tutorialId={(phaseII?'host.mois.field.phaseii-print-include-':'host.mois.check.include-')+r.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')} />
             <span>{r.label}</span>
-            {inc ? <PBCheckbox checked={values[`detail:${r.label}`] === true} onChange={(c) => set(`detail:${r.label}`, c)} /> : <span />}
-            <span />
-            {inc ? <PBCheckbox checked={values[`date:${r.label}`] === true} onChange={(c) => set(`date:${r.label}`, c)} /> : <span />}
-            <span /><span />
+            {inc ? <PBCheckbox checked={values[`detail:${r.label}`] === true} onChange={(c) => set(`detail:${r.label}`, c)} tutorialId={downtime?'host.mois.check.dt563-detail-'+r.label.toLowerCase().replace(/[^a-z0-9]+/g,'-'):undefined} /> : <span />}
+            {inc&&downtime&&r.label!=='Encounters'?<span style={{gridColumn:'4 / -1'}}>All Records Will Be Printed</span>:<><span />{inc ? <PBCheckbox checked={values[`date:${r.label}`] === true} onChange={(c) => set(`date:${r.label}`, c)} /> : <span />}<span /><span /></>}
           </div>
         )
       })}
@@ -272,7 +294,7 @@ function inline(text: string): ReactNode {
 }
 
 /** Renders the page markup `data/printPages.ts` documents. */
-export function ReportPage({ page, font = 'mono' }: { page: string; font?: 'mono' | 'sans' }) {
+export function ReportPage({ page, font = 'mono',sourceDowntime563=false }: { page: string; font?: 'mono' | 'sans';sourceDowntime563?:boolean }) {
   const out: ReactNode[] = []
   let cols: number[] | null = null
   page.split('\n').forEach((line, i) => {
@@ -286,7 +308,7 @@ export function ReportPage({ page, font = 'mono' }: { page: string; font?: 'mono
           display: 'grid', gridTemplateColumns: (cols ?? cells.map(() => 10)).map((c) => `${c}%`).join(' '),
           padding: '3px 0', borderBottom: head ? '2px solid #000' : '1px solid #b8b8b8',
         }}>
-          {cells.map((c, j) => <span key={j}>{inline(c)}</span>)}
+          {cells.map((c, j) => <span key={j} style={sourceDowntime563?{minWidth:0,overflowWrap:'anywhere',paddingRight:4}:undefined}>{inline(c)}</span>)}
         </div>,
       )
       return
@@ -299,7 +321,7 @@ export function ReportPage({ page, font = 'mono' }: { page: string; font?: 'mono
       const widths = lineMatch[1]!.split(',').map(Number)
       out.push(
         <div key={i} style={{ display: 'grid', gridTemplateColumns: widths.map((c) => `${c}%`).join(' '), minHeight: '1.35em' }}>
-          {lineMatch[2]!.split('|').map((c, j) => <span key={j} style={{ whiteSpace: 'pre' }}>{inline(c)}</span>)}
+          {lineMatch[2]!.split('|').map((c, j) => <span key={j} style={{ whiteSpace: sourceDowntime563?'pre-wrap':'pre',...(sourceDowntime563?{minWidth:0,overflowWrap:'anywhere',paddingRight:4}: {}) }}>{inline(c)}</span>)}
         </div>,
       )
       return
@@ -318,7 +340,7 @@ export function ReportPage({ page, font = 'mono' }: { page: string; font?: 'mono
     } else if (line === '%HR%') {
       out.push(<div key={i} style={{ borderTop: '1px solid #a0a0a0', margin: '3px 0' }} />)
     } else if (line === '%RULE%') {
-      out.push(<div key={i} style={{ borderTop: font === 'sans' ? '2px solid #000' : '1px solid #000', margin: '2px 0', width: font === 'sans' ? '100%' : '93ch' }} />)
+      out.push(<div key={i} style={{ borderTop: font === 'sans' ? '2px solid #000' : '1px solid #000', margin: '2px 0', width: sourceDowntime563||font === 'sans' ? '100%' : '93ch' }} />)
     } else if (line.startsWith('%G%')) {
       out.push(<div key={i} style={{ color: '#6d6d6d', minHeight: '1.35em' }}>{inline(line.slice(3))}</div>)
     } else if (line.startsWith('%S%')) {
@@ -330,7 +352,7 @@ export function ReportPage({ page, font = 'mono' }: { page: string; font?: 'mono
     } else if (line.startsWith('%SUB%')) {
       out.push(<div key={i} style={{ fontWeight: 700, textAlign: 'center', padding: '2px 0 6px' }}>{line.slice(5)}</div>)
     } else {
-      out.push(<div key={i} style={{ minHeight: '1.35em' }}>{inline(line) || '\u00a0'}</div>)
+      out.push(<div key={i} style={{ minHeight: '1.35em',...(sourceDowntime563?{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}:{}) }}>{inline(line) || '\u00a0'}</div>)
     }
   })
   return <>{out}</>
@@ -347,34 +369,60 @@ export function RichtextReportWindow({
      chart's records, never a sample patient's. */
   const patient = usePatient()
   const data = useLoadedChart(patient.chart)
-  const page = useMemo(() => {
+  const prescriptions=useMedRows('rx')
+  const longTerm=useMedRows('ltm'),encounterArea=useEncounterSession()
+  const phaseII=isPhaseIICompositions(patient.chart)&&report.menu==='Clinical History Segment'
+  const phaseIISummary=isPhaseIICompositions(patient.chart)&&report.menu==='Clinical Summary'
+  const [phaseIIPrintAttempted,setPhaseIIPrintAttempted]=useState(false)
+  const localPrint=cihPatientPrescriptionPrint.use()
+  const [printer,setPrinter]=useState('\\\\print01\\Office')
+  const sourceReport=report.menu==='Prescriptions for Patient'
+  const sourceMar=isPhaseI175Mar(patient.chart)&&['MAR History','Clinical History Segment'].includes(report.menu)
+  const sourceMarEditable=sourceMar&&report.menu==='Clinical History Segment'
+  const [sourceMarEdited,setSourceMarEdited]=useState<string|null>(null)
+  const sourceMarSaved=useCihMarSavedRecords();phaseI175MarPrint.use()
+  const params={ ...defaultPrintParams(report), ...lastParams.get(printParamsKey(report.menu,patient.chart)) }
+  useScreenReport({cihPatientPrescriptionReportPrinted:sourceReport&&localPrint.jobs.some(j=>j.chart===patient.chart&&j.rowIds.length>0),cihPatientPrescriptionReportPdf:sourceReport&&localPrint.jobs.some(j=>j.chart===patient.chart&&j.pdf.startsWith('%PDF-1.4'))})
+  const sourcePage = useMemo(() => {
     if (!report.build) return report.page ?? ''
-    const params = { ...defaultPrintParams(report), ...lastParams.get(report.menu) }
-    return report.build({ patient, data, params })
-  }, [data, patient, report])
+    const params = { ...defaultPrintParams(report), ...lastParams.get(printParamsKey(report.menu,patient.chart)) }
+    return downtime563PrintPage({patient,data,params,prescriptions},report.menu,longTerm)??(sourceMar?phaseI175MarPrintPage({patient,data,params,prescriptions},report.menu):null)??(phaseIISummary?phaseIIClinicalSummaryPage({patient,data,params,prescriptions},longTerm):null)??(phaseII?phaseIIClinicalHistoryPage({patient,data,params,prescriptions},longTerm,encounterArea.session.measureRows):null)??report.build({ patient, data, params, prescriptions })
+  }, [data, patient, report, prescriptions,phaseII,phaseIISummary,longTerm,encounterArea.session.measureRows,sourceMar,sourceMarSaved])
+  const sourceMarPageRef=useRef<HTMLDivElement|null>(null)
+  useEffect(()=>{if(sourceMar&&sourceMarPageRef.current)sourceMarPageRef.current.textContent=sourcePage},[sourceMar,sourcePage])
+  const page=sourceMarEdited??sourcePage
+  useEffect(()=>{if(isDowntime563(patient.chart)&&['Print Daily Appointment','Clinical History Segment'].includes(report.menu)){recordDowntime563Print({patient,data,params,prescriptions},report.menu,longTerm,page);observeDowntime563Preview(patient.chart,report.menu==='Print Daily Appointment'?'daily':'history',[page])}},[patient.chart,report.menu,page,longTerm])
+  useScreenReport(sourceMar?phaseI175MarPrintOutcomes({patient,data,params,prescriptions},report.menu,page,sourceMarEdited!==null):{})
+  useScreenReport(report.snapshot?.({patient,data,prescriptions,params:{...defaultPrintParams(report),...lastParams.get(printParamsKey(report.menu,patient.chart))}})??{})
+  useScreenReport(phaseII?phaseIIHistoryPreviewOutcomes({patient,data,params,prescriptions},longTerm,encounterArea.session.measureRows,page,phaseIIPrintAttempted):{})
+  useScreenReport(phaseIISummary?phaseIIClinicalSummaryOutcomes({patient,data,params,prescriptions},longTerm,page,phaseIIPrintAttempted):{})
+  useScreenReport(report.menu==='Reminder List for Patient'?leadershipNotificationPrintSnapshot({patient,data,params,prescriptions},page):{})
+  const closeReport=()=>{recordLeadershipReminderReport(patient.chart,report.menu,params,page);onClose?.()}
   const sans = report.font === 'sans'
   const file = `C:\\Users\\${'MOIS'}\\AppData\\Local\\Temp\\MOIS09\\${patient.chart}.rtf`
   return (
     <ModalWindow
       id="print-report"
       title={`Richtext Report: ${report.reportTitle}`}
-      onClose={() => onClose?.()}
+      onClose={closeReport}
       zIndex={80}
       windowStyle={{ width: 'min(870px, calc(100vw - 60px))', height: 'min(720px, calc(100vh - 60px))' }}
     >
       <div className="pb-row" style={{ gap: 4, padding: '3px 4px', borderBottom: '1px solid #9a9a9a', flex: 'none' }}>
-        <PBButton command="print">Print</PBButton>
+        <PBButton command="print" onClick={()=>{if(phaseII||phaseIISummary)setPhaseIIPrintAttempted(true);if(sourceMar)filePhaseI175MarPrint({patient,data,params,prescriptions},report.menu,page,sourceMarEdited!==null);if(sourceReport)filePatientPrescriptionReport(patient.chart,prescriptions,params,printer,page);if(isDowntime563(patient.chart)&&['Print Daily Appointment','Clinical History Segment'].includes(report.menu))observeDowntime563Preview(patient.chart,report.menu==='Print Daily Appointment'?'daily':'history',[page],true)}}>Print</PBButton>
         <PBButton command="print-and-attach">Print and Attach</PBButton>
         <PBButton>Fax</PBButton>
-        <PBButton onClick={onClose}>Cancel</PBButton>
+        <PBButton onClick={closeReport} command={report.menu==='Reminder List for Patient'&&leadershipNotificationPrintSnapshot({patient,data,params,prescriptions},page).leadershipReminderReportPreview?'leadership-reminder-report-close':phaseIISummary?'phaseii-summary-close':phaseII?'phaseii-history-close':report.menu==='Print Daily Appointment'?'cih-daily-report-close':undefined}>Cancel</PBButton>
         <span className="pb-form__label" style={{ marginLeft: 12 }}>Print Pages:</span>
         <PBInput w={80} />
         <span className="pb-form__label" style={{ marginLeft: 8 }}>Printer:</span>
-        <PBSelect w={190} options={['\\\\print01\\Office', 'CutePDFWriter']} />
+        <PBSelect w={190} value={printer} onChange={e=>setPrinter(e.target.value)} data-tutorial-id="host.mois.field.patient-report-printer" options={['\\\\print01\\Office', 'CutePDFWriter']} />
       </div>
       <Ribbon />
       <div
+        ref={sourceMar?sourceMarPageRef:undefined}
         data-tutorial-id="host.mois.field.report-page"
+        {...(sourceMar?{contentEditable:sourceMarEditable,suppressContentEditableWarning:true,role:"textbox","aria-readonly":!sourceMarEditable,onInput:(event:FormEvent<HTMLDivElement>)=>{if(sourceMarEditable)setSourceMarEdited(event.currentTarget.textContent??'')}}:{})}
         style={{
           flex: '1 1 auto',
           minHeight: 0,
@@ -391,7 +439,7 @@ export function RichtextReportWindow({
           letterSpacing: 'normal',
         }}
       >
-        <ReportPage page={page} font={report.font} />
+        {sourceMar?null:<ReportPage page={page} font={report.font} sourceDowntime563={isDowntime563(patient.chart)}/>}
       </div>
       <div className="pb-row" style={{ padding: '2px 6px', borderTop: '1px solid #9a9a9a', flex: 'none', color: '#404040' }}>
         FILE: {file}

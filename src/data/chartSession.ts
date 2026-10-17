@@ -18,7 +18,7 @@ import { SESSION_USER } from './session'
     here for the screens (and src/index.ts) that import it from this module. */
 export { SESSION_USER }
 
-export type CarePlanTag = { section: string; rank: string; date: string; description: string; detail: string; category: string; code: string }
+export type CarePlanTag = { sourceRecordId?: string; sourceNode?: string; sourceChart?: string; section: string; rank: string; date: string; description: string; detail: string; category: string; code: string }
 export type CarePlanSnapshot = { date: string; createdBy: string; note: string; text: string; letterhead: string }
 export type LetterDistribution = {
   orderId: string | null

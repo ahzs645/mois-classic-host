@@ -1,3 +1,9 @@
+import {imaging262} from '../data/cih-imaging262-source'
+import {CihImaging262SendReceive,CihImaging262LabResults} from './CihImaging262Source'
+import {cdxQualitySource} from '../data/cih-cdx-quality-source'
+import {CihCdxDownload} from './CihCdxQualitySource'
+import {cihArchivedLabs} from '../data/cih-archived-labs'
+import {CihArchivedSendReceive,CihArchivedLabResults} from './CihArchivedLabExchange'
 import { useState, type ReactNode } from 'react'
 import {
   INBOX_DISTRIBUTION, INTERFACE_AUDIT, LAB_DETAIL, LAB_RESULTS_COLUMNS, LAB_RESULTS_COMMANDS,
@@ -9,7 +15,7 @@ import {
   PBBand, PBButton, PBCheckbox, PBCommandRow, PBDataWindow, PBInput, PBSelect, PBTabs,
   PBViewHeader, pbSlug,
 } from '../pb'
-import { QualityReviewTab } from './CdxMessageViews'
+import { QualityReviewTab, refreshSourceQualityReviews } from './CdxMessageViews'
 import { ModalWindow } from './dialogKit'
 import { DialogFooter, ReadOnlyField } from './formKit'
 import { useRecordList } from './listKit'
@@ -30,7 +36,8 @@ import { LabActionButtons, LabActivityPanel, RoutingPanes, useLabActivity } from
    band linking to Setup / Registration. MOIS runs the download in a console
    window it closes itself, then opens a Summary of Received Items with Print
    List and Close; the stage goes straight to that summary. */
-export function SendReceiveView({ go }: { go: ExchangeGo }) {
+export function SendReceiveView({go}:{go:ExchangeGo}){const cdx=cdxQualitySource.use();const state=cihArchivedLabs.use(),imaging=imaging262.use();return imaging.enabled?<CihImaging262SendReceive go={go}/>:cdx.enabled?<CihCdxDownload/>:state.enabled?<CihArchivedSendReceive go={go}/>:<LegacySendReceiveView go={go}/>}
+function LegacySendReceiveView({ go }: { go: ExchangeGo }) {
   const [picked, setPicked] = useState(() => SEND_RECEIVE.interfaces.map(() => true))
   const [summary, setSummary] = useState(false)
   useScreenReport({
@@ -105,7 +112,8 @@ function ReceivedItemsWindow({ onClose }: { onClose: () => void }) {
    list) and a Quality Review tab — the same tab Inbound Messages carries.
    Refresh List applies the filter; double-click or Open Detail opens Patient
    Lab Detail; Match Patient there opens Manual Lab Result Processing. */
-export function LabResultsView({ onTearOff }: { onTearOff?: () => void }) {
+export function LabResultsView({onTearOff,onClose}:{onTearOff?:()=>void;onClose?:()=>void}){const state=cihArchivedLabs.use(),imaging=imaging262.use();return imaging.enabled?<CihImaging262LabResults onClose={onClose}/>:state.enabled?<CihArchivedLabResults onTearOff={onTearOff} onClose={onClose}/>:<LegacyLabResultsView onTearOff={onTearOff}/>}
+function LegacyLabResultsView({ onTearOff }: { onTearOff?: () => void }) {
   const [tab, setTab] = useState(LAB_RESULTS_TABS[0]!)
   const [status, setStatus] = useState(LAB_RESULTS_FILTERS.processingStatus[0]!)
   const [applied, setApplied] = useState(status)
@@ -133,7 +141,7 @@ export function LabResultsView({ onTearOff }: { onTearOff?: () => void }) {
           label,
           width: 93,
           onClick: label.startsWith('Open Detail') ? openDetail
-            : label.startsWith('Refresh') ? () => { setApplied(status); setCur(0) }
+            : label.startsWith('Refresh') ? () => { setApplied(status); setCur(0);refreshSourceQualityReviews() }
             : undefined,
         }))}
         right={<PBButton command="print-all-reports">Print ALL Reports</PBButton>}

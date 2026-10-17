@@ -1,14 +1,37 @@
+import {care52,care52NavigationOutcomes,care52ConditionSummaryOutcomes,care52JumpCommand,noteCare52Jump} from '../data/cih-careplan52-source'
+import {harbourRefill,isHarbourRefill} from '../data/cih-harbour-refill-source'
+import {harbourLtmCarePlanSnapshot} from '../data/cih-harbour-ltm-careplan'
+import {rxLtm263,isRxLtm263,rxLtm263CarePlanOutcomes} from '../data/cih-rx-ltm263-source'
+import {clericalCareTeamSummarySnapshot} from '../data/cih-clerical-careteam-source'
+import {cihRows,useCihRows} from './cih-demographics-session'
+import type {MoisRecord as CarePlanConnectionRecord} from '../data/charts'
+const EMPTY_CARE_CONNECTIONS:CarePlanConnectionRecord[]=[]
+import {isScp2017} from '../data/cih-scp2017-contract'
+import {scp2017State,scp2017Outcomes} from '../data/cih-scp2017-state'
+import './CihPhaseIICarePlanTearOff'
+import {phaseIISummarySurfaces,openPhaseIITearOff,openCurrentCarePlanTearOff,phaseIITearOffOutcomes} from '../data/cih-phaseii-summary-surfaces'
+import {openFrameNode} from '../host/frame-nav'
+import {PHASEII_FACILITY_ID,phaseIIFacilityTagState,phaseIIFacilityTagIndex,phaseIIFacilityTagOutcomes,followPhaseIIFacilityTag} from '../data/cih-phaseii-facility-tag'
+import {isPhaseIICompositions} from '../data/cih-phaseii-compositions'
+import {phaseIIClipboard,phaseIICopyOutcomes} from '../data/cih-phaseii-clipboard'
+import {phaseIICarePlanOutcomes} from '../data/cih-phaseii-compositions'
+import {cihCareSourceSnapshot} from '../data/cih-additional-source-followups';
 import { useMemo, useState } from 'react'
+import { usePBInstrumentation } from '../pb/instrumentation'
 import { PBCommandRow, PBDataWindow, PBTabs, PBViewHeader } from '../pb'
 import { useChartExport } from '../data/chart-records'
-import { CARE_PLAN_ACCENT, CARE_PLAN_DEFAULT_ACCENT } from '../data/carePlanRows'
+import { CARE_PLAN_ACCENT, CARE_PLAN_DEFAULT_ACCENT,carePlanRecordTarget,type CarePlanRow } from '../data/carePlanRows'
 import { carePlanSummaryRows, carePlanSummarySections, useSummarySettings } from '../data/summarySettings'
 import { deleteCarePlanSnapshot, useChartSession } from '../data/chartSession'
 import { ChartHeaderIdentity, usePatient } from '../data/patient-context'
 import type { ChartScreen } from '../data/chartScreens'
 import { useScreenReport } from '../host/screen-state'
 import { useOpenWindow } from './areaWindowRegistry'
+import { useGoalRecords } from '../data/goalRecords'
+import { useCarePlanRecords } from '../data/carePlanRecords'
 import { ChartIdentityStrip } from './patientKit'
+import { useEncounterSession } from '../host/encounterArea'
+import { useCihHealthIssueState } from '../data/cih-health-issues'
 
 /* ============================================================================
    The Care Plan summary (art. 303472).
@@ -33,13 +56,27 @@ import { ChartIdentityStrip } from './patientKit'
    record prints its name in red (Record is Required) or grey.
    ========================================================================= */
 export function CarePlanSummaryView({ screen }: { screen: ChartScreen }) {
+  const rx263=rxLtm263.use(),harbourLtm=harbourRefill.use()
+  const scp=scp2017State.use()
+  phaseIISummarySurfaces.use()
+  phaseIIClipboard.use()
+  phaseIIFacilityTagState.use()
+  const instrumentation = usePBInstrumentation()
   const patient = usePatient()
+  care52.use()
   const data = useChartExport()
+  useCihRows(patient.chart,'connection',EMPTY_CARE_CONNECTIONS)
+  const sourceConnectionRecords=cihRows(patient.chart,'connection',EMPTY_CARE_CONNECTIONS,true)
   const session = useChartSession(patient.chart)
+  const { session: encounterSession } = useEncounterSession()
+  const health = useCihHealthIssueState()
   const openWindow = useOpenWindow()
   const [tab, setTab] = useState('Current Care Plan')
   const settings = useSummarySettings(patient.chart)
-  const rows = useMemo(() => carePlanSummaryRows(data, patient.chart, session.tags), [data, patient.chart, session.tags, settings])
+  const goals = useGoalRecords(patient.chart)
+  const folders = useCarePlanRecords(patient.chart)
+  const [refresh, setRefresh] = useState(0)
+  const rows = useMemo(() => carePlanSummaryRows(data, patient.chart, session.tags, encounterSession.measureRows), [data, patient.chart, session.tags, settings, goals.goals, goals.edits, goals.deletedGoals, folders, refresh, encounterSession.measureRows, health, scp, sourceConnectionRecords, rx263, harbourLtm])
   const groups = useMemo(() => carePlanSummarySections(patient.chart, session.tags, rows), [patient.chart, session.tags, rows])
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
   const [snap, setSnap] = useState(0)
@@ -47,8 +84,13 @@ export function CarePlanSummaryView({ screen }: { screen: ChartScreen }) {
   const current = snapshots[snap]
   /* whether this chart has a snapshot / a tagged record at all: a lesson
      grades "you saved one", which a replay in the same frame must not break */
-  useScreenReport({ carePlanRows: rows.length, carePlanSnapshots: snapshots.length > 0, carePlanTags: session.tags.length > 0 })
+  useScreenReport({...care52NavigationOutcomes(patient.chart),...care52ConditionSummaryOutcomes(patient.chart,rows),...harbourLtmCarePlanSnapshot(patient.chart,rows),...rxLtm263CarePlanOutcomes(patient.chart,rows),...clericalCareTeamSummarySnapshot(patient.chart,rows),...scp2017Outcomes(patient.chart,rows),...phaseIITearOffOutcomes(patient.chart,rows),...phaseIIFacilityTagOutcomes(patient.chart),...cihCareSourceSnapshot(patient.chart),...phaseIICarePlanOutcomes(patient.chart),...phaseIICopyOutcomes(patient.chart), carePlanRows: rows.length, carePlanSnapshots: snapshots.length > 0, carePlanTags: session.tags.length > 0,
+    carePlanSnapshotCount: snapshots.length, carePlanSnapshotNotePresent: !!current?.note.trim(),
+    carePlanSnapshotAuthorPresent: !!current?.createdBy.trim(),
+    carePlanSnapshotContainsLocalGoal: !!goals.goals[0]?.goal && !!current?.text.includes(goals.goals[0].goal),
+  })
 
+  const recordLink=(row:CarePlanRow)=>{const target=carePlanRecordTarget(data,patient.chart,row);if(!target)return <span style={{color:'#1f5fbf',fontWeight:700}}>{'↪'}</span>;const command=target.node==='prefs'?'care-plan-open-prefs-'+target.id:care52JumpCommand(patient.chart,{node:target.node,id:target.id});return <button className="pb-link" title="Navigate to record" data-tutorial-id={'host.mois.command.'+command} onClick={()=>{const live=carePlanRecordTarget(data,patient.chart,row);if(!live)return;if(live.node!=='prefs')noteCare52Jump(patient.chart,{node:live.node,id:live.id});instrumentation?.report('command',{command});openFrameNode(live.node,live.id)}}>{'↪'}</button>}
   const onSnapshotTab = tab === 'Care Plan Snapshot'
   const commands = screen.commands.map((label) => label ? ({
     label,
@@ -56,7 +98,8 @@ export function CarePlanSummaryView({ screen }: { screen: ChartScreen }) {
     onClick: label === 'Create Snapshot' ? () => openWindow('report-letterhead', { purpose: 'snapshot' })
       : label === 'Distribute...' ? () => openWindow('report-letterhead', { purpose: 'distribute' })
       : label === 'Delete Snapshot' ? () => { deleteCarePlanSnapshot(patient.chart, snap); setSnap(0) }
-      : label === 'Refresh' ? () => setCollapsed(new Set())
+      : label === 'Tear Off' ? () => {if((isPhaseIICompositions(patient.chart)?openPhaseIITearOff:openCurrentCarePlanTearOff)(patient,rows))openWindow('phaseii-careplan-tear-off')}
+      : label === 'Refresh' ? () => { setCollapsed(new Set()); setRefresh(value => value + 1) }
       : undefined,
   }) : null)
 
@@ -68,14 +111,14 @@ export function CarePlanSummaryView({ screen }: { screen: ChartScreen }) {
       <PBTabs tabs={['Current Care Plan', 'Care Plan Snapshot']} active={tab} onChange={setTab} compact face>
         {!onSnapshotTab ? <div className="pb-care-summary">
           <div className="pb-row" style={{ padding: '3px 6px', gap: 22, flex: 'none' }}>
-            <button className="pb-link" data-tutorial-id="host.mois.command.expand-all" onClick={() => setCollapsed(new Set())}>Expand All</button>
-            <button className="pb-link" data-tutorial-id="host.mois.command.collapse-all" onClick={() => setCollapsed(new Set(groups))}>Collapse All</button>
+            <button className="pb-link" data-tutorial-id="host.mois.command.expand-all" onClick={() => { setCollapsed(new Set()); instrumentation?.report('command', { command: 'expand-all' }) }}>Expand All</button>
+            <button className="pb-link" data-tutorial-id="host.mois.command.collapse-all" onClick={() => { setCollapsed(new Set(groups)); instrumentation?.report('command', { command: 'collapse-all' }) }}>Collapse All</button>
             <span className="pb-row__spacer" />
-            <button className="pb-link" data-tutorial-id="host.mois.command.copy-to-clipboard">Copy to Clipboard</button>
+            <button className="pb-link" data-tutorial-id="host.mois.command.copy-to-clipboard" onClick={isPhaseIICompositions(patient.chart)||isScp2017(patient.chart)?()=>{openWindow('report-letterhead',{purpose:'copy'});instrumentation?.report('command',{command:'copy-to-clipboard'})}:undefined}>Copy to Clipboard</button>
             <button
               className="pb-link"
               data-tutorial-id="host.mois.command.print-care-plan"
-              onClick={() => openWindow('report-letterhead', { purpose: 'print' })}
+              onClick={() => { openWindow('report-letterhead', { purpose: 'print' }); instrumentation?.report('command', { command: 'print-care-plan' }) }}
             >
               Print
             </button>
@@ -93,9 +136,9 @@ export function CarePlanSummaryView({ screen }: { screen: ChartScreen }) {
                 ),
               },
               { key: 'detail', header: 'Detail' },
-              { key: 'link', header: 'Hyperlink', width: 70, align: 'center', render: () => <span style={{ color: '#1f5fbf', fontWeight: 700 }}>{'↪'}</span> },
+              { key: 'link', header: 'Hyperlink', width: 70, align: 'center', render: r => r.sourceRecordId===PHASEII_FACILITY_ID&&r.sourceNode==='admissions'&&r.sourceChart===patient.chart?<button className="pb-link" data-tutorial-id="host.mois.command.phaseii-facility-tag-link" onClick={()=>{const tag=session.tags[phaseIIFacilityTagIndex(patient.chart)];if(tag&&followPhaseIIFacilityTag(patient.chart,tag)){instrumentation?.report('command',{command:'phaseii-facility-tag-link'});openFrameNode('admissions',PHASEII_FACILITY_ID)}}}>{'↪'}</button>:recordLink(r) },
             ]}
-            rows={rows}
+            rows={rows} rowTutorialId={r=>isHarbourRefill(patient.chart)&&r.sourceNode==='ltm'&&r.sourceChart===patient.chart?'host.mois.row.harbour-ltm-careplan-'+r.sourceRecordId:isRxLtm263(patient.chart)&&r.sourceNode==='ltm'&&r.sourceChart===patient.chart?'host.mois.row.rx263-careplan-'+r.sourceRecordId:undefined}
             groups={groups} groupBy={(row) => row.section} groupLabel={(id, records) => `${id}  [${records.length}]`}
             groupTutorialId={(g) => `host.mois.group.care-plan-${g.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
             groupAccent={(g) => CARE_PLAN_ACCENT[g] ?? CARE_PLAN_DEFAULT_ACCENT} collapsed={collapsed} onCollapsedChange={setCollapsed}

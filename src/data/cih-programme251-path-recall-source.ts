@@ -1,0 +1,10 @@
+import {programme251,isProgramme251} from './cih-programme251-source'
+import {cihSavedRecallStore} from './cih-saved-recalls'
+import type {CihRecallRow} from './cih-recalls'
+import {MOIS_TODAY} from './patients'
+import {SESSION_USER} from './session'
+import {PATH251_RECALL_TABLE,PATH251_RECALL_FIXTURE,PATH251_RECALL_CODE,PATH251_RECALL_DESCRIPTION,PATH251_RECALL_DUE,PATH251_RECALL_DETAIL} from './cih-programme251-path-recall-contract'
+export const isPath251Recall=(chart:string)=>isProgramme251(chart)&&programme251.get().fixture===PATH251_RECALL_FIXTURE
+export function path251RecallChoices<T extends {code:string;description:string}>(chart:string,rows:T[]):(T|{code:string;description:string})[]{return isPath251Recall(chart)?[...PATH251_RECALL_TABLE,{code:PATH251_RECALL_CODE,description:PATH251_RECALL_DESCRIPTION}]:rows}
+export function stampPath251Recalls(chart:string,rows:CihRecallRow[]):CihRecallRow[]{return isPath251Recall(chart)?rows.map(row=>row.code===PATH251_RECALL_CODE?{...row,sourcePage:'252707167',sourceCapture:'292914262',sourceCodeProvenance:'Original292914262 visible literal code and description; independent site-example captions retained, no vendor-ID equivalence inferred',...(row.stop==='Y'?{stoppedAt:MOIS_TODAY,stoppedBy:SESSION_USER}:{})}:row):rows}
+export function path251RecallSnapshot(chart='900251'):Record<string,boolean>{if(!isPath251Recall(chart))return{};const rows=cihSavedRecallStore.get()[chart]?.saved??[],record=rows.find(row=>row.saved==='saved'&&!!row.key&&row.code===PATH251_RECALL_CODE&&row.note===PATH251_RECALL_DESCRIPTION&&row.due===PATH251_RECALL_DUE&&row.grace==='7'&&row.repeat===''&&!row.flag&&row.triggers==='Patient Arrival|Patient Discharge|Booking Appointment|Open Chart|Open Encounter Detail'&&row.detail===PATH251_RECALL_DETAIL&&row.sourcePage==='252707167'&&row.sourceCapture==='292914262');return{programme251PathServiceEndRecallSaved:!!record,programme251PathServiceEndRecallStoppedRetained:!!record&&record.stop==='Y'&&record.stoppedAt===MOIS_TODAY&&record.stoppedBy===SESSION_USER&&rows.length===1&&!record.successor&&!record.recurred}}

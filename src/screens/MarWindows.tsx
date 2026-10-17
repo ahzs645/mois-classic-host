@@ -1,3 +1,21 @@
+import {isCurrentImmHistoryDocument,currentImmHistoryEncounter} from '../data/cih-current-immunization-history-document'
+import {isPhaseI175Admin,isPhaseI175B12,phaseI175AdminEntry,validPhaseI175Admin} from '../data/cih-phasei175-admin'
+import {PHASEI175_B12} from '../data/cih-phasei175-admin-contract'
+import {isPhaseI175Mar,validPhaseI175MarEntry} from '../data/cih-phasei175-mar'
+import {isSource755,validSource755Mar} from '../data/cih-source755'
+import {isInfluenza171,validInfluenza171Entry} from '../data/cih-influenza171-source'
+import {isMar264,validMar264Entry} from '../data/cih-mar264-source'
+import {isCurrentMarCreation,currentMarCreationEntryMetadata,validCurrentMarCreationEntry} from '../data/cih-current-mar-creation'
+import {CURRENT_CREATION_RECORD_TIME} from '../data/cih-current-mar-creation-contract'
+import {isTb2017Dot,validTb2017DotMarEntry} from '../data/cih-tb2017-dot'
+import {currentMarCanModify,isCurrentMarSource,CURRENT_MAR_ROLE,CURRENT_MAR_SOURCE_NOW} from '../data/cih-current-mar-source'
+import {WorkspaceDialogFrame} from './WorkspaceDialogFrame'
+import {useOpenWindow} from './areaWindowRegistry'
+import {PBButton} from '../pb'
+import {validPhaseIIMarEntry} from '../data/cih-phaseii-mar'
+import {isPhaseIICompositions} from '../data/cih-phaseii-compositions'
+import {historicalMarCanModify,historicalMarComplementsEnabled,historicalMarDetailSnapshot} from '../data/cih-historical-mar-complements'
+import { useScreenReport } from '../host/screen-state'
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useChartExport } from '../data/chart-records'
 import type { MoisRecord } from '../data/charts'
@@ -212,7 +230,7 @@ export function MarBanner({ children }: { children?: ReactNode }) {
         }}
         cells={[
           { label: 'CHART NO.', value: p.chart },
-          { label: 'PATIENT (F/M/L)', value: name },
+          { label: 'PATIENT (F/M/L)', value: <span title={name} style={{ display: 'block', maxWidth: 218, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span> },
           { label: 'DATE OF BIRTH', value: `${p.dob}  ${p.age}` },
           { label: 'GENDER', value: <span style={{ display: 'inline-block', width: 41, textAlign: 'center' }}>{p.sex}</span> },
           { label: 'BC HEALTH NO.', value: p.bchn ?? p.insurance ?? '' },
@@ -273,7 +291,7 @@ export function MarRecordWindow({ event, order, action = '', kind, prefill, pick
       immunization was started from (c26): the drug, lot and dose */
   prefill?: Partial<MarEvent> & { orderBy?: string }
   /** a drug the Drug Code Lookup just returned: `seq` changes per pick */
-  picked?: { name: string; seq: number }
+  picked?: { name: string; seq: number;sourceCode?:string;sourceCodeSystem?:string;sourceProvenance?:string }
   /** the Medication "…" (F4): the Drug Code Lookup */
   onLookup?: () => void
   onSave: (entry: MarEvent, close: boolean) => void
@@ -285,13 +303,26 @@ export function MarRecordWindow({ event, order, action = '', kind, prefill, pick
   const area = useEncounterSession()
   const chart = usePatient().chart
   const data = useChartExport()
-  const history = isNew && kind === 'history'
+  const sourceHistorical=historicalMarComplementsEnabled(chart)
+  const canModify=historicalMarCanModify(chart,event)&&currentMarCanModify(chart,event)
+  const creationSource=isCurrentMarCreation(chart),currentSource=isCurrentMarSource(chart)||creationSource,openSourceWindow=useOpenWindow(),[correctionOpen,setCorrectionOpen]=useState(false),[correctionReason,setCorrectionReason]=useState('')
+  const history = kind === 'history' || event?.status === 'OTHER PROVIDER'
   const defaults = marDefaults(kind)
   const [med, setMed] = useState(event?.generic ?? prefill?.generic ?? '')
   const [lot, setLot] = useState(event?.lot ?? prefill?.lot ?? '')
   const [dose, setDose] = useState(event?.dose ?? prefill?.dose ?? '')
   const [unit, setUnit] = useState(event?.units ?? prefill?.units ?? '')
   const [route, setRoute] = useState(r?.str_route ?? '')
+  const [reason, setReason] = useState(r?.str_reason_for_immun ?? '')
+  const [date, setDate] = useState(event?.date ?? MOIS_TODAY)
+  const [time, setTime] = useState(event?.time ?? ((creationSource||isMar264(chart)||isPhaseI175Mar(chart)||isInfluenza171(chart)||isCurrentImmHistoryDocument(chart))&&history?'':hhmm()))
+  const [orderedBy,setOrderedBy]=useState(r?.['cih:ordered-by']??(history?'Unknown':prefill?.orderBy??DESKTOP_PROVIDER_DEFAULT))
+  const [orderDate,setOrderDate]=useState(r?.['cih:order-date']??(history?'0000.00.00':MOIS_TODAY))
+  const [orderTime,setOrderTime]=useState(r?.['cih:order-time']??(history?'':hhmm()))
+  const [location, setLocation] = useState(r?.str_location ?? (creationSource&&!history?area.session.saved.find(row=>row.id===area.activeEncounter)?.loc??'':''))
+  const [administrationNote, setAdministrationNote] = useState(r?.str_comment ?? '')
+  const [preparationNote, setPreparationNote] = useState(r?.str_prep_note ?? '')
+  const [consentNote, setConsentNote] = useState(r?.str_consent_comment ?? '')
   const [site, setSite] = useState(event?.site ?? '')
   const [series, setSeries] = useState(event?.series ?? '')
   const [informedConsent, setInformedConsent] = useState(r?.str_informed_consent ?? '')
@@ -299,23 +330,25 @@ export function MarRecordWindow({ event, order, action = '', kind, prefill, pick
   const [consentedBy, setConsentedBy] = useState(r?.str_consented_by ?? '')
   const [act, setAct] = useState(event?.status ?? (action || (isNew ? defaults.action : '')))
   const [givenBy, setGivenBy] = useState(event?.by ?? defaults.givenBy)
-  const [accurate, setAccurate] = useState('Day')
+  const [accurate, setAccurate] = useState(['Day','Month','Year'].includes(r?.str_date_accuracy??'')?r!.str_date_accuracy!:'Day')
   /* the record's encounter: the export's link, else (new) the active one */
   const [encounter, setEncounter] = useState<string>(r?.id_encounter ?? (isNew ? area.activeEncounter ?? '' : ''))
   const [encounterOpen, setEncounterOpen] = useState(false)
   const [opened] = useState(hhmm)
   /* a pick from the Drug Code Lookup lands in Medication */
-  useEffect(() => { if (picked) setMed(picked.name) }, [picked?.seq]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (picked) {setMed(picked.name);if(isNew&&isPhaseI175B12(chart)&&picked.name===PHASEI175_B12){setUnit('SOLUTION');setRoute('SUBCUTANEOUS')}} }, [picked?.seq]) // eslint-disable-line react-hooks/exhaustive-deps
   /* "If you know the friendly name, you can type that directly into this
      line … if you type td, MOIS will flip it to read Td" */
   const commitMed = (typed: string) => { const hit = friendlyNameMatch(typed); if (hit) setMed(marDrugName(hit)) }
   const opt = (value: string, list: string[]) => [...new Set(['', value, ...list])]
-  const entry = (): MarEvent => ({
+  const rawEntry = (): MarEvent => ({
     id: event?.id ?? `stage-mar-${Date.now()}`,
-    status: act || 'ADMINISTERED', date: event?.date ?? MOIS_TODAY, time: event?.time ?? hhmm(),
+    status: act || 'ADMINISTERED', date, time,
     med, generic: med, dose, units: unit, series, site, lot, by: givenBy,
-    record: { ...r, str_informed_consent: informedConsent, str_form_of_consent: consentForm, str_consented_by: consentedBy },
+    record: { stp_user_create:SESSION_USER,stp_date_create:MOIS_TODAY,...r,'ui:coded-medication-name':picked?.name===med?med:r?.['ui:coded-medication-name']===med?med:'','ui:inventory-medication-name':prefill?.generic===med&&prefill?.lot===lot?med:r?.['ui:inventory-medication-name']===med?med:'',...((picked?.sourceCode||picked?.sourceProvenance)?{str_medication_code:picked.sourceCode??'',str_medication_code_system:picked.sourceCodeSystem??'',str_medication_code_provenance:picked.sourceProvenance??''}:{}), str_informed_consent: informedConsent, str_form_of_consent: consentForm, str_consented_by: consentedBy, str_route: route, str_reason_for_immun: reason, str_location: location, str_comment: administrationNote, str_prep_note: preparationNote, str_consent_comment: consentNote, str_date_accuracy: accurate, id_encounter: encounter,...(creationSource?{'cih:ordered-by':orderedBy,'cih:order-date':orderDate,'cih:order-time':orderTime}:{}) },
   })
+  const entry=()=>isPhaseI175Admin(chart)?phaseI175AdminEntry(chart,rawEntry()):creationSource?currentMarCreationEntryMetadata(chart,rawEntry()):rawEntry()
+  const phaseIICanSave=(!isSource755(chart)||!isNew||validSource755Mar(chart,entry()))&&(!isPhaseI175Admin(chart)||validPhaseI175Admin(chart,entry()))&&(!isPhaseI175Mar(chart)||!isNew||validPhaseI175MarEntry(chart,entry()))&&(!isInfluenza171(chart)||!isNew||validInfluenza171Entry(chart,entry()))&&(!isMar264(chart)||!isNew||validMar264Entry(chart,entry()))&&(!creationSource||!isNew||validCurrentMarCreationEntry(chart,entry()))&&(!isPhaseIICompositions(chart)||!isNew||validPhaseIIMarEntry(entry()))&&(!isTb2017Dot(chart)||!isNew||validTb2017DotMarEntry(chart,entry()))
   /* the encounters Encounter ID reads: the chart export's, a transcribed
      chart's (data/marChart2429.ts), and those made this session */
   const encounters: MoisRecord[] = [
@@ -326,9 +359,11 @@ export function MarRecordWindow({ event, order, action = '', kind, prefill, pick
     ...(data?.encounter ?? []),
     ...capturedEncounters(chart),
   ]
+  useScreenReport(isCurrentImmHistoryDocument(chart)?{currentImmHistoricalAccuracyGiven:isNew&&history&&encounter===currentImmHistoryEncounter(chart)?.id&&accurate==='Day'}:{})
   const id = isNew ? MAR_WINDOWS.record : MAR_WINDOWS.detail
   const immunization = isNew && kind === 'immunization'
-  const created = r ? `${(r.stp_date_create ?? '').replace(/\//g, '.').replace(/:\d\d$/, '')}  ${r.stp_user_create ?? ''}` : isNew ? `${MOIS_TODAY}  ${opened}  ${SESSION_USER}` : ''
+  useScreenReport({ ...historicalMarDetailSnapshot(chart,event), cihMarRequiredComplete: !!route && !!site && !!reason && !!informedConsent && !!consentForm && !!consentedBy, cihMarEncounterLinked: !!encounter,...(currentSource?{cihCurrentMarSourceDetailEditable:canModify,cihCurrentMarSourceDeleteBlocked:!isNew,cihCurrentMarSourceCorrectionPrompt:correctionOpen}:{}) })
+  const created = r ? `${currentSource?(r.stp_date_create??''):(r.stp_date_create ?? '').replace(/\//g, '.').replace(/:\d\d$/, '')}  ${r.stp_user_create ?? ''}` : isNew ? `${creationSource?CURRENT_CREATION_RECORD_TIME:MOIS_TODAY+'  '+opened}  ${SESSION_USER}` : ''
   const L = (y: number, text: ReactNode) => <At x={9} y={y}>{text}</At>
   return (
     <StageWindow id={id} title={isNew ? 'Medication Administration Record' : 'Medication Administration Detail Record'}
@@ -339,25 +374,25 @@ export function MarRecordWindow({ event, order, action = '', kind, prefill, pick
       controls={!isNew}
       bodyStyle={{ background: '#fff', position: 'relative', overflow: 'hidden' }}
       footer={isNew ? <>
-        <FooterButton onClick={() => onSave(entry(), false)} tutorialId="host.mois.command.save-and-duplicate" wide={false}>Save and Duplicate</FooterButton>
+        <FooterButton disabled={!phaseIICanSave} onClick={() => {if(phaseIICanSave)onSave(entry(), false)}} tutorialId="host.mois.command.save-and-duplicate" wide={false}>Save and Duplicate</FooterButton>
         <span className="pb-footer__spacer" />
-        <FooterButton primary onClick={() => onSave(entry(), true)} tutorialId="host.mois.command.save-and-close" wide={false}>Save and Close</FooterButton>
+        <FooterButton primary disabled={!phaseIICanSave||!canModify||(!isNew&&sourceHistorical&&administrationNote===(r?.str_comment??''))} onClick={() => {if(currentSource&&!isNew){setCorrectionReason('');setCorrectionOpen(true)}else onSave(entry(), true)}} tutorialId="host.mois.command.save-and-close" wide={false}>Save and Close</FooterButton>
         <FooterButton onClick={onClose} wide={false}>Cancel</FooterButton>
       </> : <>
-        <FooterButton onClick={onDelete} tutorialId="host.mois.command.mar-delete-record" wide={false}>Delete Record</FooterButton>
+        <FooterButton disabled={!canModify||currentSource} onClick={onDelete} tutorialId="host.mois.command.mar-delete-record" wide={false}>Delete Record</FooterButton>
         <span className="pb-footer__spacer" />
-        <FooterButton primary onClick={() => onSave(entry(), true)} tutorialId="host.mois.command.save-and-close" wide={false}>Save and Close</FooterButton>
-        <FooterButton onClick={onClose} wide={false}>Close</FooterButton>
+        <FooterButton primary disabled={!canModify||(isPhaseI175Admin(chart)&&!phaseIICanSave)||(!isNew&&sourceHistorical&&administrationNote===(r?.str_comment??''))} onClick={() => {if(currentSource&&!isNew){setCorrectionReason('');setCorrectionOpen(true)}else onSave(entry(), true)}} tutorialId="host.mois.command.save-and-close" wide={false}>Save and Close</FooterButton>
+        {currentSource&&<FooterButton onClick={()=>openSourceWindow('cih-current-mar-audit',{event:event?.id})} tutorialId="host.mois.command.current-mar-audit" wide={false}>View Audit</FooterButton>}{currentSource&&<FooterButton onClick={()=>openSourceWindow('cih-current-mar-its-request',{event:event?.id})} tutorialId="host.mois.command.current-mar-its-request" wide={false}>ITS Request Draft</FooterButton>}<FooterButton onClick={onClose} wide={false}>Close</FooterButton>
       </>}>
       <MarBanner />
-      <div className="pb-mar-rec" style={isNew ? undefined : { top: -13, bottom: 13 }}>
+      <fieldset disabled={!canModify} style={{display:'contents'}}><div className="pb-mar-rec" style={isNew ? undefined : { top: -13, bottom: 13 }}>
         {isNew ? <>
           {/* a history record's order is Unknown and undated (`a405e0ac…png`) */}
           {L(61, 'Ordered By:')}
-          <At x={108} y={61}><PBLookup w={217} name="mar-ordered-by" defaultValue={history ? 'Unknown' : prefill?.orderBy ?? DESKTOP_PROVIDER_DEFAULT} /></At>
+          <At x={108} y={61}><PBLookup w={217} name="mar-ordered-by" {...(creationSource?{value:orderedBy,onChange:setOrderedBy,fieldId:"host.mois.field.current-mar-ordered-by"}:{defaultValue:history?'Unknown':prefill?.orderBy??DESKTOP_PROVIDER_DEFAULT})} /></At>
           <At x={372} y={61}>Order Date / Time:</At>
-          <At x={470} y={61}><PBInput w={72} align="center" defaultValue={history ? '0000.00.00' : MOIS_TODAY} /></At>
-          <At x={548} y={61}><PBInput w={45} align="center" defaultValue={history ? '' : opened} /></At>
+          <At x={470} y={61}><PBInput w={72} align="center" {...(creationSource?{value:orderDate,onChange:(e)=>setOrderDate(e.target.value),"data-tutorial-id":"host.mois.field.current-mar-order-date"}:{defaultValue:history?'0000.00.00':MOIS_TODAY})} /></At>
+          <At x={548} y={61}><PBInput w={45} align="center" {...(creationSource?{value:orderTime,onChange:(e)=>setOrderTime(e.target.value),"data-tutorial-id":"host.mois.field.current-mar-order-time"}:{defaultValue:history?'':opened})} /></At>
         </> : (
           /* evidence/MATRIX-R0763-ordered-by, MATRIX-R0766-date-time (MOIS DEV
              v02.31.23 at 100%): the order block is 61px of #c4e3f7 under the
@@ -383,7 +418,7 @@ export function MarRecordWindow({ event, order, action = '', kind, prefill, pick
         <hr className="pb-mar-rec__rule" style={{ top: 114, ...(isNew ? { borderTopColor: '#6c6c6c' } : null) }} />
 
         {L(127, 'Action:')}
-        <At x={110} y={127}><PBInput w={226} value={act} onChange={(e) => setAct(e.target.value)} data-tutorial-id="host.mois.field.mar-action" /></At>
+        <At x={110} y={127}><PBInput w={226} value={act} readOnly={creationSource&&(kind==='witness'||event?.status==='WITNESSED')} onChange={(e) => {if(!creationSource||(kind!=='witness'&&event?.status!=='WITNESSED'))setAct(e.target.value)}} data-tutorial-id="host.mois.field.mar-action" /></At>
         {!history && <>
           <At x={340} y={127} w={90} right>PIR SDL:</At>
           <At x={441} y={127}><PBLookup w={232} defaultValue={r?.str_pir_sdl ?? ''} /></At>
@@ -392,19 +427,19 @@ export function MarRecordWindow({ event, order, action = '', kind, prefill, pick
           {/* "Use the 'Accurate to the' drop-down menu to adjust the date of
               administration … only the year, a month & year, or a full date" */}
           {L(147, 'Date')}
-          <At x={110} y={147}><PBInput w={72} align="center" defaultValue={MOIS_TODAY} style={{ background: 'var(--pb-dw-select)' }} data-tutorial-id="host.mois.field.mar-date" /></At>
+          <At x={110} y={147}><PBInput w={72} align="center" value={date} onChange={event => setDate(event.target.value)} style={{ background: 'var(--pb-dw-select)' }} data-tutorial-id="host.mois.field.mar-date" /></At>
           <At x={196} y={147}><span style={{ color: '#8a8a8a' }}>Accurate to the</span></At>
           <At x={280} y={147}><PBSelect w={70} value={accurate} options={['Day', 'Month', 'Year']} onChange={(e) => setAccurate(e.target.value)} data-tutorial-id="host.mois.field.mar-accurate-to" /></At>
         </> : <>
           {L(147, 'Date / Time')}
-          <At x={110} y={147}><PBInput w={72} align="center" defaultValue={event?.date ?? MOIS_TODAY} /></At>
-          <At x={185} y={147}><PBInput w={45} align="center" defaultValue={event?.time ?? (isNew && kind !== 'self' ? opened : '')} /></At>
+          <At x={110} y={147}><PBInput w={72} align="center" value={date} onChange={event => setDate(event.target.value)} data-tutorial-id="host.mois.field.mar-date" /></At>
+          <At x={185} y={147}><PBInput w={45} align="center" value={time} onChange={event => setTime(event.target.value)} data-tutorial-id="host.mois.field.cih-mar-time" /></At>
         </>}
         {L(167, 'Given By:')}
         <At x={110} y={167}><PBInput w={226} value={givenBy} onChange={(e) => setGivenBy(e.target.value)} data-tutorial-id="host.mois.field.mar-given-by" /></At>
         {history && <>
           <At x={340} y={167} w={90} right>Location:</At>
-          <At x={441} y={167}><PBInput w={232} data-tutorial-id="host.mois.field.mar-location" /></At>
+          <At x={441} y={167}><PBInput w={232} value={location} onChange={event => setLocation(event.target.value)} data-tutorial-id="host.mois.field.mar-location" /></At>
         </>}
         <hr className="pb-mar-rec__rule" style={{ top: 192 }} />
 
@@ -416,34 +451,34 @@ export function MarRecordWindow({ event, order, action = '', kind, prefill, pick
           </span>
         </At>
         {L(223, 'Lot Number:')}
-        <At x={110} y={223}><PBLookup w={194} value={lot} onChange={setLot} /></At>
+        <At x={110} y={223}><PBLookup w={194} value={lot} onChange={setLot} fieldId="host.mois.field.cih-mar-lot" /></At>
         <At x={340} y={223} w={90} right>Series Number:</At>
         <At x={441} y={223}><PBInput w={61} value={series} onChange={(e) => setSeries(e.target.value)} data-tutorial-id="host.mois.field.mar-series" /></At>
         <hr className="pb-mar-rec__rule" style={{ top: 246 }} />
 
         {L(251, 'Details:')}
         <At x={110} y={251}>Dosage:</At>
-        <At x={110} y={273}><PBInput w={47} align="center" value={dose} onChange={(e) => setDose(e.target.value)} /></At>
-        <At x={162} y={273}><PBSelect w={116} value={unit} options={opt(unit, ['ML', 'MG', 'TABLET', 'SOLUTION', 'CAPSULE'])} onChange={(e) => setUnit(e.target.value)} /></At>
+        <At x={110} y={273}><PBInput w={47} align="center" data-tutorial-id="host.mois.field.cih-mar-dose" value={dose} onChange={(e) => setDose(e.target.value)} /></At>
+        <At x={162} y={273}><PBSelect w={116} data-tutorial-id="host.mois.field.cih-mar-units" value={unit} options={opt(unit, ['ML', 'MG', 'TABLET', 'SOLUTION', 'CAPSULE'])} onChange={(e) => setUnit(e.target.value)} /></At>
         <At x={0} y={305} w={101} right>Route:</At>
-        <At x={110} y={305}><PBSelect w={174} value={route} options={opt(route, ['ORAL', 'SUBCUTANEOUS', 'INTRAMUSCULAR', 'SUBLINGUAL', 'INTRAVENOUS'])} onChange={(e) => setRoute(e.target.value)} /></At>
+        <At x={110} y={305}><PBSelect w={174} data-tutorial-id="host.mois.field.cih-mar-route" value={route} options={opt(route, ['ORAL', 'SUBCUTANEOUS', 'INTRAMUSCULAR', 'SUBLINGUAL', 'INTRAVENOUS'])} onChange={(e) => setRoute(e.target.value)} /></At>
         <At x={0} y={324} w={101} right>Site:</At>
         <At x={110} y={324}>
           <PBDropDownDataWindow w={226} columns={[{ key: 'site', header: 'Site', width: 60 }, { key: 'desc', header: 'Description' }]}
-            rows={adminSites} value={site} display="desc" onSelect={(row) => setSite(String(row.site))} />
+            rows={adminSites} tutorialId="host.mois.field.cih-mar-site" value={site} display="desc" onSelect={(row) => setSite(String(row.site))} />
         </At>
         {immunization && <><Req y={305} /><Req y={324} /></>}
         <hr className="pb-mar-rec__rule" style={{ top: 350, right: 'auto', width: 359 }} />
 
         <At x={9} y={360}><span style={{ color: '#000080', fontWeight: 700, fontSize: 13 }}>Other</span></At>
         {L(382, 'Reason:')}
-        <At x={110} y={382}><PBSelect w={226} defaultValue={r?.str_reason_for_immun ?? ''} options={opt(r?.str_reason_for_immun ?? '', ['ROUTINE VACCINE', 'AS PRESCRIBED'])} /></At>
+        <At x={110} y={382}><PBSelect w={226} data-tutorial-id="host.mois.field.cih-mar-reason" value={reason} onChange={event => setReason(event.target.value)} options={opt(reason, ['ROUTINE VACCINE', 'AS PRESCRIBED', 'HIGH RISK',...(isInfluenza171(chart)?['CONTACT (HOUSEHOLD OR OTHER)','OCCUPATIONAL HAZARD']:[])])} /></At>
         {L(401, 'Informed Consent:')}
-        <At x={110} y={401}><PBSelect aria-label="Informed Consent" w={226} value={informedConsent} options={opt(informedConsent, INFORMED_CONSENT_CHOICES)} onChange={e => setInformedConsent(e.target.value)} /></At>
+        <At x={110} y={401}><PBSelect aria-label="Informed Consent" data-tutorial-id="host.mois.field.cih-mar-consent" w={226} value={informedConsent} options={opt(informedConsent, INFORMED_CONSENT_CHOICES)} onChange={e => setInformedConsent(e.target.value)} /></At>
         {L(420, 'Form of Consent:')}
-        <At x={110} y={420}><PBSelect aria-label="Form of Consent" w={226} value={consentForm} options={opt(consentForm, CONSENT_FORM_CHOICES)} onChange={e => setConsentForm(e.target.value)} /></At>
+        <At x={110} y={420}><PBSelect aria-label="Form of Consent" data-tutorial-id="host.mois.field.cih-mar-consent-form" w={226} value={consentForm} options={opt(consentForm, CONSENT_FORM_CHOICES)} onChange={e => setConsentForm(e.target.value)} /></At>
         {L(439, 'Consented By:')}
-        <At x={110} y={439}><PBSelect aria-label="Consented By" w={226} value={consentedBy} options={opt(consentedBy, CONSENTED_BY_CHOICES)} onChange={e => setConsentedBy(e.target.value)} /></At>
+        <At x={110} y={439}><PBSelect aria-label="Consented By" data-tutorial-id="host.mois.field.cih-mar-consented-by" w={226} value={consentedBy} options={opt(consentedBy, CONSENTED_BY_CHOICES)} onChange={e => setConsentedBy(e.target.value)} /></At>
         {immunization && <><Req y={382} /><Req y={401} /><Req y={420} /><Req y={439} /></>}
         <At x={9} y={455} h={26}><span style={{ lineHeight: '13px' }}>Client Facility /<br />Worksite:</span></At>
         <At x={110} y={458}><PBLookup w={226} /></At>
@@ -454,21 +489,23 @@ export function MarRecordWindow({ event, order, action = '', kind, prefill, pick
         <At x={363} y={264} h={28}><span style={{ lineHeight: '13px' }}>Administration<br />Note:</span></At>
         {/* the record's three notes: str_comment, str_prep_note and
             str_consent_comment (MATRIX-R0775 / R0776 / R0777) */}
-        <PBTextArea className="pb-mar-rec__note" style={{ top: 264 }} defaultValue={r?.str_comment ?? ''} />
+        <PBTextArea className="pb-mar-rec__note" style={{ top: 264 }} value={administrationNote} onChange={event => setAdministrationNote(event.target.value)} data-tutorial-id="host.mois.field.cih-mar-administration-note" />
         <At x={363} y={327} h={28}><span style={{ lineHeight: '13px' }}>Preparation<br />Note:</span></At>
-        <PBTextArea className="pb-mar-rec__note" style={{ top: 327 }} defaultValue={r?.str_prep_note ?? ''} />
+        <PBTextArea className="pb-mar-rec__note" style={{ top: 327 }} value={preparationNote} onChange={event => setPreparationNote(event.target.value)} data-tutorial-id="host.mois.field.cih-mar-preparation-note" />
         <At x={363} y={401} h={28}><span style={{ lineHeight: '13px' }}>Consent<br />Note:</span></At>
-        <PBTextArea className="pb-mar-rec__note" style={{ top: 401 }} defaultValue={r?.str_consent_comment ?? ''} />
+        <PBTextArea className="pb-mar-rec__note" style={{ top: 401 }} value={consentNote} onChange={event => setConsentNote(event.target.value)} data-tutorial-id="host.mois.field.cih-mar-consent-note" />
         <hr className="pb-mar-rec__rule" style={{ top: 509 }} />
 
         <At x={12} y={515}>Created:</At>
-        <At x={88} y={515}><span style={{ whiteSpace: 'pre' }}>{created}</span></At>
+        <At x={88} y={515}><span data-tutorial-id={currentSource?'host.mois.field.current-mar-created':sourceHistorical?'host.mois.field.historical-mar-created':undefined} style={{ whiteSpace: 'pre' }}>{created}</span></At>
+        {(sourceHistorical||currentSource)&&!isNew&&<><At x={9} y={539}>Last Modified:</At><At x={88} y={539}><span data-tutorial-id={currentSource?"host.mois.field.current-mar-modified":"host.mois.field.historical-mar-modified"}>{r?.stp_date_modify??''}  {r?.stp_user_modify??''}{currentSource&&r?.['cih:modifier-role']?' / '+r['cih:modifier-role']:''}</span></At></>}
         {/* a new record is linked to the active encounter (303427 "Active
             Enc"); c28: the link opens Encounter ID */}
         <At x={588} y={515} w={80} right>
           <button type="button" className="pb-link" data-tutorial-id="host.mois.field.mar-encounter" onClick={() => setEncounterOpen(true)}>ENC# {encounter || 'EMPTY'}</button>
         </At>
-      </div>
+      </div></fieldset>
+      {currentSource&&correctionOpen&&<WorkspaceDialogFrame id="current-mar-correction-reason" title="Correction audit — local training adaptation" width={570} height={260} onClose={()=>setCorrectionOpen(false)}><div style={{padding:12}}><p>The current source requires a retained audit trail. Enter the supplied correction reason; actor {SESSION_USER}, supplied role {CURRENT_MAR_ROLE}, documentary time {CURRENT_MAR_SOURCE_NOW}. No new administration or production amendment is performed.</p><PBTextArea rows={3} w="100%" value={correctionReason} onChange={e=>setCorrectionReason(e.target.value)} data-tutorial-id="host.mois.field.current-mar-correction-reason"/></div><div className="pb-cmdrow"><PBButton command="current-mar-correction-save" disabled={!canModify||!correctionReason.trim()} onClick={()=>{if(!canModify||!correctionReason.trim())return;const value=entry();onSave({...value,record:{...value.record,'cih:correction-reason':correctionReason.trim()}},true);setCorrectionOpen(false)}}>Save Correction</PBButton><PBButton command="current-mar-correction-cancel" onClick={()=>setCorrectionOpen(false)}>Cancel</PBButton></div></WorkspaceDialogFrame>}
       {encounterOpen && (
         <PreferenceEncounterDialog encounterId={encounter} encounters={encounters} zIndex={LAYER.raised}
           onChange={setEncounter} onClose={() => setEncounterOpen(false)} />
@@ -480,20 +517,21 @@ export function MarRecordWindow({ event, order, action = '', kind, prefill, pick
 /* --- Delete Record ---------------------------------------------------------
    1664605 `36f79a2d…png`: "Do you want to delete the current medication
    administration record?", Reason, Note, Continue · Cancel. */
-export function MarDeleteWindow({ onContinue, onClose }: { onContinue: () => void; onClose: () => void }) {
+export function MarDeleteWindow({ onContinue, onClose }: { onContinue: (reason:string,note:string) => void; onClose: () => void }) {
+  const [reason,setReason]=useState(''),[note,setNote]=useState('')
   return (
     <StageWindow id={MAR_WINDOWS.deleteRecord} title="Delete Record" width={446} onClose={onClose}
       bodyStyle={{ background: '#fff', padding: '12px 18px 4px' }}
       footer={<>
         <span className="pb-footer__spacer" />
-        <FooterButton primary onClick={onContinue} tutorialId="host.mois.command.mar-delete-continue">Continue</FooterButton>
+        <FooterButton primary onClick={()=>onContinue(reason,note)} tutorialId="host.mois.command.mar-delete-continue">Continue</FooterButton>
         <FooterButton onClick={onClose}>Cancel</FooterButton>
         <span className="pb-footer__spacer" />
       </>}>
       <div style={{ paddingBottom: 14 }}>Do you want to delete the current medication administration record?</div>
       <div className="pb-form" style={{ gridTemplateColumns: '80px 240px', gap: '6px 8px', padding: '0 0 10px 20px' }}>
-        <span style={{ textAlign: 'right' }}>Reason:</span><PBInput w={240} data-tutorial-id="host.mois.field.mar-delete-reason" />
-        <span style={{ textAlign: 'right' }}>Note:</span><PBTextArea rows={3} w={240} />
+        <span style={{ textAlign: 'right' }}>Reason:</span><PBInput w={240} data-tutorial-id="host.mois.field.mar-delete-reason" value={reason} onChange={event=>setReason(event.target.value)} />
+        <span style={{ textAlign: 'right' }}>Note:</span><PBTextArea rows={3} w={240} value={note} onChange={event=>setNote(event.target.value)} data-tutorial-id="host.mois.field.mar-delete-note" />
       </div>
     </StageWindow>
   )

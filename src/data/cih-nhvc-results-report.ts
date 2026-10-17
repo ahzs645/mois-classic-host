@@ -1,0 +1,18 @@
+import type {ReportSpec,RSField,RSContext} from './reportSpecs/types'
+import {cihOrders} from './cih-order-records'
+import {NHVC_CHART} from './cih-nhvc-results-source'
+const picker=(title:string)=>({title,options:['TRAINING PROVIDER (NHVC)','TRAINING NURSE NHVC']})
+const list=(label:string,id:string):RSField=>({kind:'list',label,id,count:4,w:448,dots:picker(label)})
+const statuses=['IN PROCESS','COMPLETED','RESULTS AVAILABLE','ERROR','REFER OUT']
+function included(c:RSContext,key:string,code:string){const codes=c.val(key).split(',').map(v=>v.trim()).filter(Boolean);return!codes.length||(c.val(key+'Mode')==='EXCLUDED'?!codes.includes(code):codes.includes(code))}
+function rows(c:RSContext){return cihOrders(null,NHVC_CHART).filter(r=>['type1','type2','type3'].some(k=>c.val(k)===(r.str_order_type??''))&&(!c.val('datesFrom')||(r.dtm_ord_date??'').replaceAll('/','.')>=c.val('datesFrom'))&&(!c.val('datesTo')||(r.dtm_ord_date??'').replaceAll('/','.')<=c.val('datesTo'))&&included(c,'statuses',r.str_status??'')&&['by','to','assigned'].every(prefix=>{const wanted=[1,2,3,4].map(n=>c.val(prefix+n)).filter(Boolean);return!wanted.length||wanted.some(w=>c.like(w,prefix==='by'?r.str_order_by??'':prefix==='to'?r.str_performed_by??'':r.str_assigned_to??''))})).map(r=>['900195','TRAINING, NHVC RESULTS SOURCE',(r.dtm_ord_date??'').replaceAll('/','.'),r.str_order_type??'',r.str_order_by??'',r.str_performed_by??'',r.str_description??'',r.str_status??'',r.str_priority_code??'',r.id_order??''])}
+/** Exact 112853356/114884648 parameter edition; only actual saved source chart orders are exported. */
+export const cihNhvcUnresultedReport:ReportSpec={folder:'Clinical - Main',name:'Unresulted Orders',id:'nhvc-unresulted-orders',width:529,height:736,labelW:85,provenance:'112853345 v6 IN PROCESS, MOIS2.29.16;112853356/114884648',fields:[
+ {kind:'section',label:'*Order Types:'},...[1,2,3].map(n=>({kind:'row' as const,fields:[{kind:'select' as const,id:'type'+n,options:['','LAB','IMAGE','INTERVENTION'],w:104},{kind:'text' as const,id:'concept'+n,w:324,hint:'Optional'}]})),
+ {kind:'section',label:'*Date Range (Inclusive):'},{kind:'row',label:'Start Date:',fields:[{kind:'range',id:'dates',joiner:'End Date:',w:106},{kind:'check',id:'includeBlank',text:'Include Blank Dates'}]},
+ {kind:'section',label:'Order Statuses:'},{kind:'row',fields:[{kind:'select',id:'statusesMode',options:['INCLUDED','EXCLUDED'],value:'INCLUDED',w:102},{kind:'text',id:'statuses',value:'IP',w:350,dots:{title:'Order Statuses',options:statuses,multi:true}}]},
+ {kind:'section',label:'Order Priorities:'},{kind:'row',fields:[{kind:'select',id:'priorityMode',options:['INCLUDED','EXCLUDED'],value:'INCLUDED',w:102},{kind:'text',id:'priorities',w:350,dots:{title:'Order Priorities',options:['R'],multi:true}}]},
+ {kind:'section',label:'Other Options:'},{kind:'row',fields:[{kind:'check',id:'active',text:'Include only Active Patients',checked:true},{kind:'select',id:'source',options:['','Internal','External'],hint:'Order Source',w:96}]},
+ {kind:'section',label:'Output Options:'},{kind:'check',id:'navigator',text:'Direct output to Chart Navigator for Chart Review / Mail Merge',output:'navigator'},{kind:'check',id:'excel',text:'Direct Output to Excel',output:'excel'},
+ {kind:'section',label:'Ordered By:'},list('','by'),{kind:'section',label:'Ordered To:'},list('','to'),{kind:'section',label:'Assigned To:'},{kind:'text',id:'assigned1',w:448,dots:picker('Assigned To')},
+ ],output:{title:'NHVC UNRESULTED ORDERS',head:['CHART','PATIENT','ORDER DATE','TYPE','ORDERED BY','ORDERED TO','DESCRIPTION','STATUS','PRIORITY','ORDER ID'],cols:[10,26,12,14,26,20,40,18,10,18],rows,chartCol:0}}

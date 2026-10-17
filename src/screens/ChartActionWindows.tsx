@@ -1,3 +1,4 @@
+import {root40TbAliasTaskArgs} from '../data/cih-root40-tb-alias-context'
 import { useEffect } from 'react'
 import { usePatient } from '../data/patient-context'
 import { registerAreaWindow, type AreaWindowProps } from './areaWindowRegistry'
@@ -17,7 +18,7 @@ function handOver(target: 'create-task' | 'create-message') {
   return function ChartRaised({ open }: AreaWindowProps) {
     const p = usePatient()
     useEffect(() => {
-      open(target, { chart: p.chart, patient: `${p.last}, ${p.first}`.toUpperCase() })
+      open(target, { chart: p.chart, patient: `${p.last}, ${p.first}`.toUpperCase(),...(target==='create-task'?root40TbAliasTaskArgs(p.chart):{}) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
     return null

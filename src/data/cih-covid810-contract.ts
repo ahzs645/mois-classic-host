@@ -1,0 +1,5 @@
+export const COVID810_KINDS=['community-allow','community-refusal','community-new','community-decline','community-no-email','community-confirmation','community-mod','community-pfi','community-inventory','community-slate','community-waitlist'] as const
+export type Covid810Kind=typeof COVID810_KINDS[number]
+export const COVID810_FIXTURES=Object.fromEntries(COVID810_KINDS.map(kind=>['cih-covid-procedure-'+kind,kind])) as Record<string,Covid810Kind>
+export const COVID810_PATHS=['covid810EncounterSaved','covid810ConsentAllowSaved','covid810ConsentRefusalSaved','covid810SingleConsent','covid810DeclineSaved','covid810NoEmailSaved','covid810ConfirmationSaved','covid810InventoryCancelled','covid810ClinicCancelled','covid810SlateReconciled','covid810WaitlistSaved','covid810NoExternalDelivered'] as const
+export const COVID810_WAITLIST_NOTE='Supplied clinician follow-up instruction: retain this exact No Show appointment and add the same fictional client to PH COVID BURNS LAKE / COVID-19 VACCINATIONS. No clinical eligibility or outreach is inferred.'

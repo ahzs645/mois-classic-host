@@ -1,5 +1,10 @@
+import {isPath251} from '../data/cih-programme251-path-source'
+import {isSourceBehaviour} from '../data/cih-source-behaviour'
+import {isNhvcResultsSource,stageNhvcOrder} from '../data/cih-nhvc-results-source'
+import {useScreenReport} from '../host/screen-state'
 import { useState } from 'react'
-import { useChartRecords } from '../data/chart-records'
+import {cihOrders,useCihOrderSession} from '../data/cih-order-records'
+import { useChartExport,useChartRecords } from '../data/chart-records'
 import { date } from '../data/charts/relations'
 import { type OrderLinkRow } from '../data/chartUtilities'
 import { ORDER_LINK_IDENTITY, ORDER_LINK_ORDERS, ORDER_LINK_STATUSES } from '../data/orderLinking'
@@ -87,7 +92,10 @@ export function OrderLinkingServiceDialog({ onLink, onClose }: {
   onClose: () => void
 }) {
   const patient = usePatient()
-  const records = useChartRecords('order', 'dtm_ord_date')
+  const exported=useChartRecords('order', 'dtm_ord_date'),data=useChartExport(),localOrders=useCihOrderSession()
+  const sourceNhvc=isNhvcResultsSource(patient.chart)
+  useScreenReport(sourceNhvc?{dialog:'order-linking-service'}:{})
+  const records=patient.chart==='900149'||sourceNhvc||isSourceBehaviour(patient.chart)||isPath251(patient.chart)?cihOrders(data,patient.chart,localOrders):exported
   /* "outstanding orders" only: a completed order has nothing left to link. */
   const outstanding = records.filter(r => r.str_status !== 'CM' && r.str_status !== 'COMPLETED')
   /* A chart c04 lists (3924) shows its captured orders; an exported chart
@@ -102,6 +110,7 @@ export function OrderLinkingServiceDialog({ onLink, onClose }: {
   const link = (row: OrderLinkRow) => {
     const id = encounters.session.measureSelected?.id
     if (id) {
+      if(sourceNhvc){const order=outstanding[rows.indexOf(row)];if(order?.id_order)stageNhvcOrder(patient.chart,order.id_order,row.status)}
       encounters.update((s) => {
         const orderLinks = { ...s.orderLinks }
         /* "The same button unlinks": linking a linked record again undoes it */
@@ -188,7 +197,7 @@ export function OrderLinkingServiceDialog({ onLink, onClose }: {
                        list of sixteen statuses */
                     render: (r, i) => (
                       <span
-                        data-tutorial-id={`host.mois.cell.status-${pbSlug(r.date)}`}
+                        data-tutorial-id={sourceNhvc?`host.mois.field.nhvc-link-status-${pbSlug(r.date)}`:`host.mois.cell.status-${pbSlug(r.date)}`}
                         /* the control fits the 18px band and fills the
                            column edge to edge; its face takes the row's
                            colour (salmon, zebra grey) as c04 shows */

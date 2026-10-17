@@ -1,3 +1,14 @@
+import {isSource770} from '../data/cih-source770'
+import {CihIptSourceLauncher} from './CihIptSourceWindows'
+import {IPT_CHART} from '../data/cih-ipt-contract'
+import {historicalMarComplementsEnabled} from '../data/cih-historical-mar-complements'
+import {MOIS_TODAY} from '../data/patients'
+import {cihHealthIssueRecords,useCihHealthIssueState,selectCihHealthCondition} from '../data/cih-health-issues'
+import type { MoisRecord } from '../data/charts'
+import { useCihCurrentRisks } from '../data/cih-current-risk-records'
+import { useAllergySession, riskItem, eventItem } from '../data/allergySession'
+import { mergedFolderRecords, useCarePlanRecords } from '../data/carePlanRecords'
+import { useScreenReport } from '../host/screen-state'
 import { useMemo, useState } from 'react'
 import { useChartExport } from '../data/chart-records'
 import { genderRows, insuranceCarrierRows, serviceProviderRows } from '../data/mois'
@@ -25,18 +36,53 @@ import { nameInRed } from './DemographicsView'
    ========================================================================= */
 
 type Row = SummaryRow & { section: string }
+const EMPTY_SOURCE_RISKS: MoisRecord[] = []
 
-export function PatientSummaryView({ onLookup, onStepChart, onOpenChart, onOpenSection }: {
+export function PatientSummaryView({ onLookup, onStepChart, onOpenChart, onOpenSection, onMrrReview, onCdxRequest, onPowerChartMatch, onIptNotification }: {
   /** opens the Advanced Lookup Service — the "…", and Search */
   onLookup: () => void
   onStepChart: (delta: 1 | -1) => void
   /** a chart number typed into Chart No. and committed with Enter */
   onOpenChart: (chart: string) => void
+  /** Explicit local review helper; this is not an MRR reporting/export command. */
+  onMrrReview?: () => void
+  onCdxRequest?: () => void
+  onPowerChartMatch?: () => void
+  onIptNotification?: () => void
   /** Navigate within the current chart through the shell's normal routing. */
-  onOpenSection: (node: typeof SUMMARY_LINK_NODES[keyof typeof SUMMARY_LINK_NODES], recordId?: string) => void
+  onOpenSection: (node: typeof SUMMARY_LINK_NODES[keyof typeof SUMMARY_LINK_NODES] | 'conditions', recordId?: string) => void
 }) {
   const patient = usePatient()
   const data = useChartExport()
+  const carePlan = useCarePlanRecords(patient.chart)
+  const sourceMar=historicalMarComplementsEnabled(patient.chart)
+  const sourcePreferences=sourceMar?mergedFolderRecords(carePlan,'prefs',[]).filter(record=>record.str_include_demo==='Y'&&(!record.dtm_end||record.dtm_end.replace(/\D/g,'').slice(0,8)>MOIS_TODAY.replace(/\D/g,''))):EMPTY_SOURCE_RISKS
+  const allergy = useAllergySession(patient.chart)
+  const healthIssueState=useCihHealthIssueState()
+  const localConditions=(healthIssueState[patient.chart]??EMPTY_SOURCE_RISKS).filter(record=>record.str_sensitive!=='Y')
+  const sourceRisks = useCihCurrentRisks()
+  const sourceRiskRows = sourceRisks[patient.chart] ?? EMPTY_SOURCE_RISKS
+  const summaryData = useMemo(() => {
+    if (!data) return data
+    const risk = [...mergedFolderRecords(carePlan, 'risks', data.risk), ...sourceRiskRows.map((record): MoisRecord => ({ ...record, str_code: record.str_risk_code ?? '', str_description: record.str_risk_term ?? '', str_comment: record.str_note ?? '' }))].filter(record => record.str_sensitive !== 'Y' && record.str_negation !== 'Y')
+    const localRisks = allergy.risks.filter(record => !record.input.stopped).map(riskItem)
+    const localEvents = allergy.events.map(eventItem)
+    return {
+      ...data,...(sourceMar?{chart_preference:[...sourcePreferences,...data.chart_preference]}:{}), risk,health_issue:cihHealthIssueRecords(data,patient.chart,healthIssueState).filter(record=>record.str_sensitive!=='Y'),
+      allergy: [...localRisks.map(item => item.record), ...data.allergy],
+      reaction_risk: [...allergy.risks.filter(record => !record.input.stopped).flatMap(record => (record.input.reactions ?? []).map(reaction => ({ id_allergy: record.id, str_reaction: reaction.term.toUpperCase() }))), ...data.reaction_risk],
+      adverse_event: [...localEvents.map(item => ({ ...item.record, str_report_type: item.record.str_intolerance_type })), ...data.adverse_event],
+      reaction_event: [...allergy.events.flatMap(record => record.input.reactions.map(reaction => ({ id_adverse_event: record.id, str_reaction: reaction.term.toUpperCase() }))), ...data.reaction_event],
+    }
+  }, [data, carePlan, allergy, sourceRiskRows,healthIssueState,patient.chart,sourceMar,sourcePreferences])
+  useScreenReport({
+    ...(sourceMar?{cihHistoricalMarPreferenceSummaryCount:sourcePreferences.length}:{}),
+    cihLocalConditionSummaryVisible:localConditions.length>0,
+    cihCurrentRiskSummaryVisible: sourceRiskRows.some(record => record.id_risk?.startsWith('cih-current-risk-')),
+    cihImmunizationRiskSummaryVisible: summaryData?.risk.some(record => record.str_code?.startsWith('RF')) ?? false,
+    ...(isSource770(patient.chart)?{source770SummaryVisible:allergy.risks.length>0&&allergy.events.length>0,source770LegacySummaryVisible:allergy.risks.length>0}:{}),
+    cihReactionSummaryVisible: allergy.risks.some(record => !record.input.stopped) && (summaryData?.allergy.some(record => record.id_allergy?.startsWith('session-risk-')) ?? false),
+  })
   const [typed, setTyped] = useState(patient.chart)
   const [lastDays, setLastDays] = useState('60')
   const [requiredDays, setRequiredDays] = useState('90')
@@ -44,7 +90,19 @@ export function PatientSummaryView({ onLookup, onStepChart, onOpenChart, onOpenS
   /* Administration ▸ Chart Summaries: the bands a saved PATIENT SUMMARY
      configuration adds (art. 303353, "Last 3 INR Values") */
   const config = useSavedSummary('patient')
-  const bands = (lastDays: string) => withAddedBands(summarySections(patient, data, lastDays), addedSummaryBands(config, data?.measure ?? []))
+  const bands = (lastDays: string) => {
+    const sections = summarySections(patient, summaryData, lastDays).map(section => sourceRiskRows.length > 0 && section.id === 'health-risks' ? { ...section, title: 'RISKS FOR CONDITIONS' } : section)
+    // A fictional chart has no captured export. Its actual saved source records
+    // still belong on Summary, without borrowing another chart's clinical data.
+    if (sourceRiskRows.length && !sections.some(section => section.id === 'health-risks')) sections.push({ id: 'health-risks', title: 'RISKS FOR CONDITIONS', rows: sourceRiskRows.map(record => ({ recordId: record.id_risk, date: record.dtm_start ?? '', description: record.str_risk_term ?? '', detail: record.str_note ?? '', link: 'Risks For Conditions' })) })
+    if(localConditions.length&&!sections.some(section=>section.id==='issues'))sections.push({id:'issues',title:'HEALTH ISSUES',rows:localConditions.map(record=>({recordId:record.id_health_issue,date:record.dtm_start??'',description:record.str_problem_name??'',link:'Health Issues'}))})
+    if(sourceMar&&!sections.some(section=>section.id==='preferences'))sections.push({id:'preferences',title:'PREFERENCES',rows:sourcePreferences.map(record=>({recordId:record.id_chart_preference,date:record.dtm_start??'',description:record.str_preference??'',detail:record.str_instruction_code??'',instructionComment:record.str_instruction,link:'Preferences'}))})
+    if(isSource770(patient.chart)&&!data){
+      sections.push({id:'risks',title:'REACTION RISKS',accent:'#ec1918',rows:allergy.risks.filter(r=>!r.input.stopped).map(r=>({recordId:r.id,date:r.input.firstOccurrence??'',description:r.input.agentTerm,detail:(r.input.reactions??[]).map(x=>x.term).join(', '),link:'Reaction Risks'}))});
+      sections.push({id:'adverse',title:'ADVERSE EVENTS',accent:'#ffff00',rows:allergy.events.map(e=>({recordId:e.id,date:e.input.onset,description:e.input.agents.map(a=>a.agent).join(', '),detail:e.input.reactions.map(r=>r.term).join(', '),link:'Events'}))});
+    }
+    return withAddedBands(sections, addedSummaryBands(config, data?.measure ?? []))
+  }
   /* MOIS opens the summary with every section collapsed but the first; the
      frame remounts this window per chart, so the state starts over there */
   const [collapsed, setCollapsed] = useState<Set<string>>(
@@ -68,7 +126,7 @@ export function PatientSummaryView({ onLookup, onStepChart, onOpenChart, onOpenS
       for (const r of s.rows) rows.push({ ...r, section: s.id })
     }
     return { rows, captions, accents, order, counts }
-  }, [lastDays, patient, requiredDays, data, config])
+  }, [lastDays, patient, requiredDays, data, config, summaryData,healthIssueState,sourcePreferences,allergy])
 
   const commands: PBCommand[] = [
     { label: 'New Chart' },
@@ -113,7 +171,7 @@ export function PatientSummaryView({ onLookup, onStepChart, onOpenChart, onOpenS
          nothing else, the way a form's LinkToMois button shows it. The module
          name is the tooltip and the accessible name, not printed text. */
       render: (r) => (r.link
-        ? (
+        ? r.recordId?.startsWith('cih-health-issue-') ? <PBButton bare command={`cih-source-condition-summary-open-${r.recordId}`} className="pb-link pb-link--mois" title="Open Condition in MOIS" aria-label="Open Condition in MOIS" onClick={()=>{selectCihHealthCondition(patient.chart,r.recordId!);onOpenSection('conditions',r.recordId)}}/> : r.recordId?.startsWith('cih-current-risk-') ? <PBButton bare command="cih-source-risk-summary-open" className="pb-link pb-link--mois" title={`Open ${r.link} in MOIS`} aria-label={`Open ${r.link} in MOIS`} onClick={() => { if (r.link) onOpenSection(SUMMARY_LINK_NODES[r.link], r.recordId) }} /> : (
           <button
             type="button"
             className="pb-link pb-link--mois"
@@ -142,7 +200,7 @@ export function PatientSummaryView({ onLookup, onStepChart, onOpenChart, onOpenS
           </span>
         ) : undefined}
       />
-      <PBCommandRow commands={commands} />
+      <PBCommandRow commands={commands} right={patient.chart===IPT_CHART ? <CihIptSourceLauncher/> : onIptNotification ? <PBButton command="cih-ipt-review-open" onClick={onIptNotification}>IPT Notification Review (Local)</PBButton> : onPowerChartMatch ? <PBButton command="cih-powerchart-match-open" onClick={onPowerChartMatch}>MOIS / PowerChart Identity</PBButton> : onCdxRequest ? <PBButton command="cih-cdx-team-open" onClick={onCdxRequest}>CDX Team Request (Local)</PBButton> : onMrrReview ? <PBButton command="cih-mrr-review" onClick={onMrrReview}>MRR Source Review (Local)</PBButton> : undefined} />
 
       {/* ---- chart identification ----
            Widths are the field borders detected in `patient-summary-loaded.png`
@@ -253,9 +311,9 @@ export function PatientSummaryView({ onLookup, onStepChart, onOpenChart, onOpenS
           to their right lands on nothing in particular, which is why it can
           only be transcribed, not derived. */}
       <div className="pb-summarybar">
-        <button className="pb-link" onClick={() => setCollapsed(new Set())}>Expand All</button>
+        <PBButton bare command="expand-all" className="pb-link" onClick={() => setCollapsed(new Set())}>Expand All</PBButton>
         <BarGap w={21} />
-        <button className="pb-link" onClick={() => setCollapsed(new Set(captions.keys()))}>Collapse All</button>
+        <PBButton bare command="collapse-all" className="pb-link" onClick={() => setCollapsed(new Set(captions.keys()))}>Collapse All</PBButton>
         {/* every label sits in a run that ends where the capture ends it, so a
             wider or narrower face moves the text, never the controls */}
         <BarGap w={278} label="In the last" />

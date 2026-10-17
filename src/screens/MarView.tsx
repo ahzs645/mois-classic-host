@@ -1,8 +1,22 @@
+import {isCurrentImmHistoryDocument,currentImmHistoryDuplicateBlocked} from '../data/cih-current-immunization-history-document'
+import {currentImmDocumentaryMarSeed,isCurrentImmDocumentaryTask,currentImmDocumentaryTaskContext} from '../data/cih-current-immunization-documentary-task'
+import {influenza171Outcomes} from '../data/cih-influenza171-source'
+import {source755MarOutcomes,publishSource755Mar} from '../data/cih-source755'
+import {isCurrentMarCreation,projectCurrentMarCreationMar,buildCurrentMarCreationOrder,currentMarCreationOutcomes,validCurrentMarCreationEntry} from '../data/cih-current-mar-creation'
+import {isTb2017Dot,tb2017DotOutcomes} from '../data/cih-tb2017-dot'
+import './CihCurrentMarRequest'
+import {currentMarSourceSeed,currentMarSourceOutcomes,currentMarCorrection,isCurrentMarSource} from '../data/cih-current-mar-source'
+import {phaseIIMarOutcomes} from '../data/cih-phaseii-mar'
+import {historicalMarForeignSeed,historicalMarComplementSnapshot,historicalMarCorrection,historicalMarDeletion} from '../data/cih-historical-mar-complements'
+import {historicalMarOutcomes} from '../data/cih-historical-immunization'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { isOn, useSystemSetting } from '../data/accessSettings'
 import { useChartExport } from '../data/chart-records'
+import {isPhaseI175Admin,publishPhaseI175Admin} from '../data/cih-phasei175-admin'
+import {isPhaseI175Mar,phaseI175MarOutcomes} from '../data/cih-phasei175-mar'
 import { marDrugName } from '../data/marDrugCodes'
 import { capturedMar } from '../data/marChart2429'
+import { projectCihMarSaved } from '../data/cihMarSaved'
 import type { ImmunizationLot } from '../data/marImmunizationLots'
 import { marOrdersFromExport, practiceOrder, type MarEvent, type MarOrder } from '../data/marOrders'
 import { ChartHeaderIdentity, usePatient } from '../data/patient-context'
@@ -13,7 +27,7 @@ import { useEncounterSession } from '../host/encounterArea'
 import { useScreenReport } from '../host/screen-state'
 import { useScreenWindow, useSessionState } from '../host/screen-windows'
 import {
-  PBButton, PBCommandRow, PBDataWindow, PBInput, PBLookup, PBRadio, PBSelect, PBViewHeader, pbSlug,
+  PBButton, PBCommandRow, PBDataWindow, PBInput, PBLookup, PBRadio, PBSelect, PBViewHeader, pbSlug, usePBInstrumentation,
   type PBMenuItem,
 } from '../pb'
 import { useOpenWindow } from './areaWindowRegistry'
@@ -115,8 +129,8 @@ import './mar.css'
    ========================================================================= */
 
 type Sel = { order: string; event?: string }
-type MarSession = {
-  added: MarOrder[]; deleted: string[]; cancelled: string[]
+export type MarSession = {
+  added: MarOrder[]; deleted: string[]; cancelled: string[]; deletionReasons?:Record<string,{reason:string;note:string}>
   /** a dose closed off from its order: event id → what changed */
   changes?: Record<string, Partial<MarEvent>>
   /** doses a reschedule added to an order: order id → events */
@@ -145,13 +159,16 @@ export function MarView() {
   const data = useChartExport()
   const patient = usePatient()
   const win = useScreenWindow()
+  const instrumentation=usePBInstrumentation()
   const openFrame = useOpenWindow()
   const area = useEncounterSession()
   const ordering = isOn(useSystemSetting('MAR Ordering'))
-  const requireEncounter = isOn(useSystemSetting('MAR Require Encounter'))
-  const [session, setSession] = useSessionState<MarSession>(`mar:${patient.chart}`, { added: [], deleted: [], cancelled: [] })
+  const requiredEncounterSetting=useSystemSetting('MAR Require Encounter')
+  const requireEncounter = isOn(requiredEncounterSetting)||isCurrentMarCreation(patient.chart)
+  const [session, setSession] = useSessionState<MarSession>(`mar:${patient.chart}`, currentImmDocumentaryMarSeed(patient.chart)??currentMarSourceSeed(patient.chart)??historicalMarForeignSeed(patient.chart,area.activeEncounter??'')??{ added: [], deleted: [], cancelled: [] })
   const [defaults, setDefaults] = useSessionState<MarDefaults>('mar:defaults', {})
-  const views = ordering ? ALL_VIEWS : ALL_VIEWS.filter((v) => v !== 'Group by Parent Order')
+  // Source32286290 explicitly defaults Group by Parent Order; keep its five-choice New chooser independent of the training Ordering setting.
+  const views = ordering||isCurrentMarCreation(patient.chart) ? ALL_VIEWS : ALL_VIEWS.filter((v) => v !== 'Group by Parent Order')
   const [viewPick, setView] = useState(defaults.view ?? 'Group by Parent Order')
   const view = views.includes(viewPick) ? viewPick : 'Group by Medication'
   const [asc, setAsc] = useState(defaults.asc ?? false)
@@ -165,7 +182,7 @@ export function MarView() {
   const [menuFor, setMenuFor] = useState<'order' | 'event'>('order')
   const [record, setRecord] = useState('')
   const [choice, setChoice] = useState(0)
-  const [picked, setPicked] = useState<{ name: string; seq: number } | undefined>(undefined)
+  const [picked, setPicked] = useState<{ name: string; seq: number;sourceCode?:string;sourceCodeSystem?:string;sourceProvenance?:string } | undefined>(undefined)
 
   /* the export's orders, the stage's running order, and what was added here;
      a cancelled order and its doses read CANCELLED; a closed-off dose
@@ -173,7 +190,7 @@ export function MarView() {
   const allOrders = useMemo<MarOrder[]>(() => {
     /* a chart whose TRAINING MAR is transcribed (data/marChart2429.ts) lists
        that, without the stage's practice order */
-    const all = [...session.added, ...(capturedMar(patient.chart) ?? [practiceOrder(), ...marOrdersFromExport(data)])]
+    const all = [...session.added, ...(isTb2017Dot(patient.chart)||isCurrentMarCreation(patient.chart)||isPhaseI175Admin(patient.chart)||isCurrentImmDocumentaryTask(patient.chart)||isCurrentImmHistoryDocument(patient.chart)||currentImmHistoryDuplicateBlocked(patient.chart)?[]:capturedMar(patient.chart) ?? [practiceOrder(), ...marOrdersFromExport(data)])]
     return all
       .map((o) => ({
         ...o,
@@ -238,16 +255,27 @@ export function MarView() {
 
   /* `row` is the selected line's anchor slug, which host.mois.selectRow grades */
   const selRow = !selOrder ? '' : selEvent ? `mar-${pbSlug(selEvent.status)}-${pbSlug(selEvent.date)}` : `mar-order-${pbSlug(selOrder.med).slice(0, 40)}`
-  useScreenReport({ record, rows: orders.length, draft: false, row: selRow, marView: pbSlug(view) })
+  const lastAdded = session.added[0]?.events[0]
+  const lastSaved = lastAdded ? { ...lastAdded, ...(session.changes?.[lastAdded.id] ?? {}) } : undefined
+  const committedEvents=session.added.filter(order=>!session.deleted.includes(order.id)).flatMap(order=>order.events.filter(event=>!session.deleted.includes(event.id)).map(event=>({...event,...session.changes?.[event.id]})))
+  useEffect(()=>{publishSource755Mar(patient.chart,committedEvents);projectCihMarSaved(patient.chart,committedEvents);publishPhaseI175Admin(patient.chart,committedEvents,session.added);projectCurrentMarCreationMar(patient.chart,session)},[patient.chart,session])
+  useScreenReport(source755MarOutcomes(patient.chart,committedEvents));useScreenReport(influenza171Outcomes(patient.chart,committedEvents));
+  useScreenReport(historicalMarOutcomes(committedEvents));useScreenReport(phaseIIMarOutcomes(patient.chart,committedEvents));useScreenReport(tb2017DotOutcomes(patient.chart,committedEvents))
+  useScreenReport({cihMarDeletedCount:session.deleted.length,cihMarDeleteReasonSaved:Object.values(session.deletionReasons??{}).some(entry=>!!entry.reason.trim()),cihMarSeriesSaved:committedEvents.some(event=>/^\d+$/.test(event.series)),cihMarHighRiskSaved:committedEvents.some(event=>event.series==='1'&&event.record?.str_reason_for_immun==='HIGH RISK'),cihMarHistoricalSaved:committedEvents.some(event=>event.status==='OTHER PROVIDER'&&!!event.date&&!!event.generic),cihMarRoutineSeriesSaved:committedEvents.filter(event=>['1','2','3'].includes(event.series)&&event.record?.str_reason_for_immun==='ROUTINE VACCINE').length,cihMarInvalidSeriesSaved:committedEvents.some(event=>event.series==='0'&&!!event.record?.str_comment),cihMarDividedDoseSaved:committedEvents.some(first=>committedEvents.some(second=>first.id!==second.id&&first.generic===second.generic&&first.date===second.date&&first.lot===second.lot&&first.time!==second.time&&!!first.site&&!!second.site&&first.site!==second.site&&!!first.dose&&!!second.dose&&first.record?.str_comment?.includes('DIVIDED DOSE')&&second.record?.str_comment?.includes('DIVIDED DOSE')))})
+  useScreenReport({ cihMarSelectedDividedPart:selEvent?.record?.str_comment?.includes('Part1 of2')?1:selEvent?.record?.str_comment?.includes('Part2 of2')?2:0,cihPartialMarSaved:lastSaved?.generic==='DTaP-IPV-HB'&&lastSaved.record?.str_comment?.includes('SYRINGE-TRAINING-0926')===true&&lastSaved.record.str_comment.includes('Hib component was not administered')&&lastSaved.record.str_medication_code_provenance?.includes('CIH32286305')===true,record, rows: orders.length, draft: false, row: selRow, marView: pbSlug(view), cihMarSaved: !!lastSaved, cihMarEncounterSaved: !!lastSaved?.record?.id_encounter, cihMarEdited: Object.keys(session.changes ?? {}).length > 0, cihMarHistorySaved: lastSaved?.status === 'OTHER PROVIDER' && lastSaved?.record?.str_date_accuracy === 'Day' && lastSaved?.record?.str_informed_consent === 'UNKNOWN' && !!lastSaved?.record?.str_location && !!lastSaved?.by && !!lastSaved?.generic, cihMarHistorical: lastSaved?.status === 'OTHER PROVIDER', cihMarFieldsSaved: !!lastSaved?.record?.str_route && !!lastSaved?.site && !!lastSaved?.record?.str_reason_for_immun && !!lastSaved?.record?.str_informed_consent && !!lastSaved?.record?.str_form_of_consent && !!lastSaved?.record?.str_consented_by, cihMarNotesSaved: !!lastSaved?.record?.str_comment && !!lastSaved?.record?.str_prep_note && !!lastSaved?.record?.str_consent_comment })
 
   /* ---- what the windows write ---------------------------------------- */
   const addOrder = (order: MarOrder) => setSession((s) => ({ ...s, added: [order, ...s.added] }))
+  useScreenReport(historicalMarComplementSnapshot(patient.chart,committedEvents,session))
+  useScreenReport(currentMarSourceOutcomes(patient.chart,committedEvents,session))
+  useScreenReport(currentMarCreationOutcomes(patient.chart,committedEvents,session))
+  useScreenReport(phaseI175MarOutcomes(patient.chart,committedEvents,session.added))
   const changeEvent = (id: string, patch: Partial<MarEvent>) => setSession((s) => ({ ...s, changes: { ...(s.changes ?? {}), [id]: { ...(s.changes?.[id] ?? {}), ...patch } } }))
   const oneDose = (entry: MarEvent, orderBy = DESKTOP_PROVIDER_DEFAULT): MarOrder => ({
     id: newId('stage-order'),
-    orderDate: MOIS_TODAY, orderTime: entry.time, med: entry.generic || '(no medication)', orderBy,
+    orderDate: (((isPhaseI175Mar(patient.chart)||isCurrentImmHistoryDocument(patient.chart))&&entry.status==='OTHER PROVIDER')||isPhaseI175Admin(patient.chart))?'':MOIS_TODAY, orderTime: isPhaseI175Admin(patient.chart)?'':entry.time, med: entry.generic || '(no medication)', orderBy:(((isPhaseI175Mar(patient.chart)||isCurrentImmHistoryDocument(patient.chart))&&entry.status==='OTHER PROVIDER')||isPhaseI175Admin(patient.chart))?'Unknown':orderBy,
     detail: `${[entry.dose, entry.units].filter(Boolean).join(' ')}   for 1 DOSE`, dosage: entry.dose, dosageUnit: entry.units,
-    frequency: '', duration: '1', durationUnit: 'DOSE', route: '', signed: { action: 'SIGNED', note: '', on: `${MOIS_TODAY} - ${DESKTOP_PROVIDER_DEFAULT}` },
+    frequency: '', duration: '1', durationUnit: 'DOSE', route: entry.record?.str_route ?? '', signed: { action: (((isPhaseI175Mar(patient.chart)||isCurrentImmHistoryDocument(patient.chart))&&entry.status==='OTHER PROVIDER')||isPhaseI175Admin(patient.chart))?'':'SIGNED', note: '', on: (((isPhaseI175Mar(patient.chart)||isCurrentImmHistoryDocument(patient.chart))&&entry.status==='OTHER PROVIDER')||isPhaseI175Admin(patient.chart))?'':`${MOIS_TODAY} - ${DESKTOP_PROVIDER_DEFAULT}` },
     created: `${MOIS_TODAY}  ${DESKTOP_PROVIDER_DEFAULT}`, modified: '', events: [{ ...entry, id: newId('stage-event') }],
   })
   const blankEvent = (status: string, med: string, extra: Partial<MarEvent> = {}): MarEvent => ({
@@ -255,6 +283,7 @@ export function MarView() {
   })
 
   const startNew = () => {
+    if(currentImmHistoryDuplicateBlocked(patient.chart))return
     /* MAR Require Encounter: "MOIS will show an Error message that prevents
        a new MAR record from being created" */
     if (requireEncounter && !area.activeEncounter) { win.open(MAR_ACTION_WINDOWS.requireEncounter); return }
@@ -307,15 +336,16 @@ export function MarView() {
 
   const who = { chart: patient.chart, patient: `${patient.last}, ${patient.first}`.toUpperCase() }
   const linkedTo = ['MEDICATION ADMINISTRATION', selEvent?.date, selEvent?.generic].filter(Boolean).join(' ')
+  const documentaryTaskContext=currentImmDocumentaryTaskContext(patient.chart,selEvent)
   const workflow: PBMenuItem[] = [
-    { label: 'Create Task', onSelect: () => openFrame('create-task', { ...who, linkedTo }) },
+    { label: 'Create Task', disabled:isCurrentImmDocumentaryTask(patient.chart)&&!documentaryTaskContext, onSelect: () => {if(isCurrentImmDocumentaryTask(patient.chart)&&!documentaryTaskContext)return;openFrame('create-task', { ...who, linkedTo,...documentaryTaskContext })} },
     { label: 'Create Message', onSelect: () => openFrame('create-message', { ...who, linkedTo }) },
     { label: 'Create Reminder' },
     { label: 'Create Recall', onSelect: () => openFrame('create-recall', who) },
     { label: 'View Recalls', onSelect: () => openFrame('patient-recall-list', who) },
   ]
   const eventMenu: PBMenuItem[] = !selEvent ? [] : [
-    { label: 'New …', onSelect: startNew },
+    { label: 'New …', disabled:currentImmHistoryDuplicateBlocked(patient.chart), onSelect: startNew },
     { label: 'Open Record', onSelect: openRecord },
     { label: 'Refresh' },
     { sep: true },
@@ -329,7 +359,7 @@ export function MarView() {
     ] : [...workflow, { label: 'Tag to Care Plan', onSelect: () => openFrame('tag-to-care-plan') }]),
   ]
   const orderMenu: PBMenuItem[] = [
-    { label: 'New …', onSelect: startNew },
+    { label: 'New …', disabled:currentImmHistoryDuplicateBlocked(patient.chart), onSelect: startNew },
     { label: 'Open Parent Order', disabled: !selOrder || !ordering, onSelect: openOrder },
     { label: 'Refresh' },
     { sep: true },
@@ -444,7 +474,12 @@ export function MarView() {
         onCurrentChange={(i) => setSel({ order: listRows[i]!.order, event: listRows[i]!.id })}
         onActivate={(r) => win.open(r.status === 'SCHEDULED' ? MAR_ACTION_WINDOWS.scheduled : MAR_WINDOWS.detail, { event: r.id })}
         rowClassName={(r) => (r.struck ? 'pb-dw--struck' : r.status === 'SCHEDULED' ? (r.date < MOIS_TODAY ? 'pb-mar-event--overdue' : 'pb-mar-event--scheduled') : undefined)}
-        rowTutorialId={(r) => `host.mois.row.mar-${pbSlug(r.status)}-${pbSlug(r.date)}`}
+        rowTutorialId={(r) => {
+          const matches=listRows.filter(candidate=>candidate.status===r.status&&candidate.date===r.date)
+          if(matches.length===1)return `host.mois.row.mar-${pbSlug(r.status)}-${pbSlug(r.date)}`
+          const nativeIndex=session.added.slice().reverse().flatMap(order=>order.events).findIndex(event=>event.id===r.id)
+          return nativeIndex>=0?`host.mois.row.mar-record-${nativeIndex+1}`:`host.mois.row.mar-record-${pbSlug(r.id)}`
+        }}
         columns={[
           { key: 'date', header: 'Date', width: 78, align: 'center' },
           { key: 'status', header: 'Status', width: 124 },
@@ -532,13 +567,14 @@ export function MarView() {
       <PBCommandRow
         commands={[
           /* c20: 94 · 103 · 94 · 94 px, and none greyed with no row picked */
-          { label: 'New …', onClick: startNew, exactWidth: 94 },
+          { label: 'New …', disabled:currentImmHistoryDuplicateBlocked(patient.chart), onClick: startNew, exactWidth: 94 },
           { label: 'Open Parent Order', disabled: !ordering, onClick: openOrder, exactWidth: 103 },
           { label: 'Open Record', onClick: openRecord, exactWidth: 94 },
           { label: 'Refresh', onClick: () => setRecord(''), exactWidth: 94 },
         ]}
       />
       <ChartIdentityStrip />
+      {currentImmHistoryDuplicateBlocked(patient.chart)&&<p role="note">The supplied fictional Panorama check says this immunization already exists. Retain the existing record; no duplicate historical MAR is created. This local exercise does not query Panorama.</p>}
       {/* c20: fields at 90px, Record Limits ▾ and View ▾ both at 448px */}
       <div className="pb-mar-filter" data-tutorial-id="host.mois.group.mar-filters">
         <span>Record Status:</span>
@@ -587,7 +623,8 @@ export function MarView() {
               changeEvent(closes.e.id, { ...entry, id: closes.e.id, date: MOIS_TODAY })
               setRecord(pbSlug(entry.status))
             } else {
-              addOrder(oneDose(entry))
+              if(isCurrentMarCreation(patient.chart)&&!validCurrentMarCreationEntry(patient.chart,entry))return
+              addOrder(isCurrentMarCreation(patient.chart)?buildCurrentMarCreationOrder(patient.chart,entry,newId('stage-order'),newId('stage-event')):oneDose(entry))
               setRecord('saved')
             }
             if (close) win.close()
@@ -599,17 +636,19 @@ export function MarView() {
           key={detailTarget.e.id}
           event={detailTarget.e}
           order={detailTarget.o}
-          onClose={win.close}
-          onSave={() => win.close()}
+          onClose={()=>{instrumentation?.report('closeDialog',{});win.close()}}
+          onSave={(entry) => { const historical=historicalMarCorrection(patient.chart,detailTarget.e,entry);if(!historical)return;const next=currentMarCorrection(patient.chart,detailTarget.e,historical);if(!next)return;changeEvent(detailTarget.e.id, { ...next, id: detailTarget.e.id }); setRecord('saved'); win.close() }}
           onDelete={() => win.open(MAR_WINDOWS.deleteRecord, { event: detailTarget.e.id })}
         />
       )}
       {win.is(MAR_WINDOWS.deleteRecord) && (
         <MarDeleteWindow
           onClose={() => win.open(MAR_WINDOWS.detail, { event: argEvent })}
-          onContinue={() => {
+          onContinue={(reason,note) => {
             const id = argEvent ?? detailTarget?.e.id
-            if (id) setSession((s) => ({ ...s, deleted: [...s.deleted, id] }))
+            const original=id?orders.flatMap(order=>order.events).find(event=>event.id===id):undefined
+            if(isCurrentMarSource(patient.chart)||isCurrentMarCreation(patient.chart)||!historicalMarDeletion(patient.chart,original,reason,note))return
+            if (id) setSession((s) => ({ ...s, deleted: [...s.deleted, id],deletionReasons:{...s.deletionReasons,[id]:{reason,note}} }))
             setSel(null)
             setRecord('deleted')
             win.close()
@@ -727,7 +766,7 @@ export function MarView() {
         <MarDrugCodeLookupWindow
           onClose={() => (lookupParent ? win.open(lookupParent, parentArgs) : win.close())}
           onPick={(drug) => {
-            setPicked((p) => ({ name: marDrugName(drug), seq: (p?.seq ?? 0) + 1 }))
+            setPicked((p) => ({ name: marDrugName(drug),sourceCode:drug.sourceCode,sourceCodeSystem:drug.sourceCodeSystem,sourceProvenance:drug.sourceProvenance, seq: (p?.seq ?? 0) + 1 }))
             if (lookupParent) win.open(lookupParent, parentArgs)
             else win.close()
           }}

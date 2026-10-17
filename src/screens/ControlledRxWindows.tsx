@@ -1,4 +1,8 @@
+import {usePBInstrumentation} from '../pb/instrumentation'
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import {cihCppSourceProfile,cihCppConfiguration,cihCppPrinter} from '../data/cih-cpp-source'
+import {cppSourceSummary,type CppSourceFields} from '../data/cih-cpp-contract'
+import {CppSourceEditor} from './CppSourceEditor'
 import { FN_CONTROLLED_RX, isOn, useSpecialFunction, useSystemSetting } from '../data/accessSettings'
 import type { DrugRow } from '../data/medications'
 import { usePatient } from '../data/patient-context'
@@ -93,14 +97,15 @@ export const isScheduleOneA = (d: Pick<DrugRow, 'atc'> | Pick<Med, 'atc'> | unde
 
 /** Whether the desktop user may write a controlled prescription now. */
 export function useControlledRx(): boolean {
+  const source=cihCppSourceProfile.use()
   const enabled = isOn(useSystemSetting('Enable Controlled Prescriptions Feature'))
   const who = useSystemSetting('Who can create controlled prescriptions').toUpperCase()
   const permitted = useSpecialFunction(FN_CONTROLLED_RX)
-  return enabled && (who.startsWith('E') || permitted)
+  return cihCppConfiguration.get()?enabled&&who==='P'&&permitted:source.enabled || enabled && (who.startsWith('E') || permitted)
 }
 
 /** The CPP details a prescribing window fills, kept on the draft row. */
-export type CppDetails = {
+export type CppDetails = CppSourceFields & {
   date: string; indication: string; description: string; prn: boolean
   start: string; amount: string; units: string; route: string; frequency: string; forN: string; forUnit: string; multistep: boolean
   witness: string; carries: string; noDelivery: boolean; noAdapt: boolean; noSubstitute: boolean; comment: string
@@ -130,6 +135,7 @@ function addDays(date: string, n: number): string {
 
 /** What the sheet prints, computed from the details. */
 export function cppSummary(c: CppDetails) {
+  if(c.sourceEdition==='cih-2.31.23')return cppSourceSummary(c)
   const perDay = PER_DAY[c.frequency] ?? 1
   const days = Math.max(0, Number(c.forN) || 0) * (c.forUnit === 'Weeks' ? 7 : 1)
   const amount = Number(c.amount) || 0
@@ -174,7 +180,7 @@ function PatientBand() {
   )
 }
 
-function MoisWebWindow({ id, width, height, onClose, children }: { id: string; width: number; height: number; onClose: () => void; children: ReactNode }) {
+export function MoisWebWindow({ id, width, height, onClose, children }: { id: string; width: number; height: number; onClose: () => void; children: ReactNode }) {
   useScreenReport({ dialog: id })
   return (
     <ModalWindow id={id} title="MOIS" onClose={onClose} controls portal="inline" zIndex={86}
@@ -194,6 +200,8 @@ export function CppSheet({ med, c, signature, duplicate = false, scale = 1 }: {
 }) {
   const p = usePatient()
   const s = cppSummary(c)
+  const strength=c.sourceEdition&&/TABLET|CAPSULE/i.test(med.med)?Number(med.med.match(/(\d+(?:\.\d+)?)\s*MG/i)?.[1]??0):0
+  const dailyMg=c.sourceEdition&&['Tablet','Capsule'].includes(c.units)&&strength?(c.prn?Number(c.prnMax||0):s.daily)*strength:c.sourceEdition&&c.units==='Millilitre'?0:s.daily
   const [py, pm, pd] = c.date.split('.')
   const [by, bm, bd] = p.dob.split('.')
   const [sy, sm, sd] = (c.start || '').split('.')
@@ -232,12 +240,12 @@ export function CppSheet({ med, c, signature, duplicate = false, scale = 1 }: {
         <div style={{ ...row, textAlign: 'center', ...small, fontWeight: 700 }}>THIS AREA MUST BE COMPLETED IN FULL FOR OPIOID AGONIST TREATMENT</div>
         <div style={{ ...row, display: 'flex', justifyContent: 'space-around' }}><span>START DATE: {trio(sd, sm, sy)}</span><span>END DATE: {trio(ed, em, ey)}</span></div>
         <div style={{ ...row, display: 'flex', gap: 20 }}>
-          <span>TOTAL DAILY DOSE <span style={blue}>{s.daily ? `${s.daily}${s.unit}` : ''}</span> <span style={blue}>{s.daily ? inWords(s.daily) : ''}</span> {s.unit.toLowerCase()}/day</span>
+          <span>TOTAL DAILY DOSE <span style={blue}>{c.sourceEdition&&c.multistep?'See Below':dailyMg?`${dailyMg}${c.sourceEdition?'MG':s.unit}`:''}</span> <span style={blue}>{dailyMg?inWords(dailyMg):''}</span> {c.sourceEdition?'mg':s.unit.toLowerCase()}/day</span>
           <span>DAYS PER WEEK OF DAILY WITNESSED INGESTION <span style={blue}>{c.witness !== 'None' ? c.witness : ''}</span></span>
         </div>
         <div style={row}>{c.noDelivery ? '☒' : '☐'} NOT AUTHORIZED FOR DELIVERY</div>
       </div>
-      <div style={{ ...row, minHeight: 70 }}><span style={small}>DIRECTION FOR USE, INDICATION FOR THERAPY, OR SPECIAL INSTRUCTIONS</span><div style={blue}>{s.directions.replace(' DISPENSE', ', DISPENSE')}</div>{c.comment && <div style={blue}>{c.comment}</div>}</div>
+      <div style={{ ...row, minHeight: c.sourceEdition?120:70 }}><span style={small}>DIRECTION FOR USE, INDICATION FOR THERAPY, OR SPECIAL INSTRUCTIONS</span><div style={{...blue,whiteSpace:'pre-line'}}>{s.directions.replace(' DISPENSE', ', DISPENSE')}</div>{c.sourceEdition&&<>{c.witness!=='None'&&<div style={blue}>WITNESS {c.witness} / CARRY {c.carries}</div>}{c.noAdapt&&<div style={blue}>DO NOT ADAPT</div>}{c.noSubstitute&&<div style={blue}>DO NOT SUBSTITUTE</div>}</>}{c.comment && <div style={blue}>{c.comment}</div>}{c.sourceEdition&&<div style={{...blue,marginTop:20}}>{c.indication==='Dual OAT'?'(Dual OAT) ':c.indication==='Prescribed safer supply'?'(Safer Alternative) ':''}{c.description}</div>}</div>
       <div style={{ display: 'flex', ...row }}>
         <div style={{ background: '#bdbdbd', padding: '2px 6px', fontWeight: 700, textAlign: 'center', width: 140 }}>NO REFILLS PERMITTED<br />VOID AFTER 5 DAYS</div>
         <div style={{ flex: '1 1 auto', paddingLeft: 6 }}>
@@ -250,8 +258,8 @@ export function CppSheet({ med, c, signature, duplicate = false, scale = 1 }: {
         </div>
       </div>
       <div style={{ display: 'flex', ...row }}>
-        <div style={{ flex: '1 1 auto' }}><span style={small}>PRESCRIBER&apos;S CONTACT INFORMATION</span><div>{STAGE_USER}</div></div>
-        <div style={{ width: 120 }}><span style={blue}>42-90210</span><br /><span style={small}>PRESCRIBER ID</span><br /><span style={small}>FOLIO</span></div>
+        <div style={{ flex: '1 1 auto' }}><span style={small}>PRESCRIBER&apos;S CONTACT INFORMATION</span><div>{c.sourceEdition?'TRAINING PRESCRIBER':STAGE_USER}</div></div>
+        <div style={{ width: 120 }}><span style={blue}>{c.sourceEdition?'TRAINING-001':'42-90210'}</span><br /><span style={small}>PRESCRIBER ID</span><br /><span style={small}>FOLIO</span></div>
       </div>
       <div style={{ background: '#d8d8d8', textAlign: 'center', fontWeight: 700, padding: 2 }}>PHARMACY USE ONLY</div>
       <div style={{ display: 'flex', padding: '2px 6px 18px' }}><span style={{ ...small, flex: 1 }}>RECEIVED BY: PATIENT OR AGENT SIGNATURE</span><span style={{ ...small, flex: 1 }}>SIGNATURE OF DISPENSING PHARMACIST</span></div>
@@ -260,7 +268,7 @@ export function CppSheet({ med, c, signature, duplicate = false, scale = 1 }: {
 }
 
 /* --- the prescribing window ------------------------------------------------ */
-export function CppPrescribingWindow({ med, initial, onSave, onPrint, onClose }: {
+function GenericCppPrescribingWindow({ med, initial, onSave, onPrint, onClose }: {
   med: Med
   initial?: CppDetails
   onSave: (c: CppDetails) => void
@@ -346,14 +354,24 @@ export function CppPrescribingWindow({ med, initial, onSave, onPrint, onClose }:
   )
 }
 
+export function CppPrescribingWindow(props:{med:Med;initial?:CppDetails;onSave:(c:CppDetails)=>void;onPrint:(c:CppDetails)=>void;onClose:()=>void}) {
+ const profile=cihCppSourceProfile.use()
+ return profile.enabled?<CppSourceEditor {...props}/>:<GenericCppPrescribingWindow {...props}/>
+}
+
 /* --- the print window, with the signature pad ----------------------------- */
 export function CppPrintWindow({ med, c, onPrint, onClose }: {
   med: Med
   c: CppDetails
-  onPrint: () => void
+  onPrint: (signed?:boolean) => void
   onClose: () => void
 }) {
   const [strokes, setStrokes] = useState<string[]>([])
+  const instrumentation=usePBInstrumentation()
+  const strokePoints=useRef(0)
+  const finishStroke=()=>{if(drawing.current&&strokePoints.current>1)instrumentation?.report("drawStroke",{field:"cpp-signature-pad",pointCount:strokePoints.current});drawing.current=false}
+  const sourceProfile=cihCppSourceProfile.use()
+  const sourcePrinter=cihCppPrinter.use()
   const drawing = useRef(false)
   const pad = useRef<SVGSVGElement>(null)
   useScreenReport({ cppSigned: strokes.length > 0 })
@@ -364,7 +382,7 @@ export function CppPrintWindow({ med, c, onPrint, onClose }: {
   return (
     <MoisWebWindow id={CPP_WINDOWS.print} width={1160} height={860} onClose={onClose}>
       <div style={{ display: 'flex', gap: 10, padding: '10px 14px', alignItems: 'center', flex: 'none' }}>
-        <WebButton id="print-sheet" style={ORANGE} onClick={onPrint}>&#128424; Print</WebButton>
+        <WebButton id="print-sheet" style={ORANGE} onClick={()=>onPrint(strokes.length>0)}>&#128424; Print</WebButton>
         <WebButton id="print-close" style={PLAIN} onClick={onClose}>&#10005; Close</WebButton>
         <span style={{ flex: '1 1 auto' }} />
         <span>Prescription template</span>
@@ -372,6 +390,7 @@ export function CppPrintWindow({ med, c, onPrint, onClose }: {
           <option>BC CONTROLLED PRESCRIPTION PRINTER FRIENDLY SHEET</option>
         </select>
       </div>
+      {sourceProfile.enabled&&<div style={{padding:'8px 14px',color:'#07559a'}} data-tutorial-id="host.mois.group.cpp-print-device">Printing to {sourcePrinter.printer}</div>}
       <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', background: '#4a4a4a', margin: '0 14px', padding: 18, display: 'flex', justifyContent: 'center' }}>
         <div style={{ background: '#fff', padding: '14px 18px', display: 'flex', gap: 18 }}>
           <div><div style={{ textAlign: 'center', fontSize: 10 }}>---------BC CONTROLLED PRESCRIPTION FORM---------</div><CppSheet med={med} c={c} signature={strokes} /></div>
@@ -387,10 +406,10 @@ export function CppPrintWindow({ med, c, onPrint, onClose }: {
         </div>
         <svg ref={pad} data-tutorial-id="host.mois.field.cpp-signature-pad" viewBox="0 0 520 90" preserveAspectRatio="none"
           style={{ flex: '1 1 auto', background: 'repeating-conic-gradient(#f1f1f1 0% 25%, #fff 0% 50%) 50% / 16px 16px', touchAction: 'none' }}
-          onPointerDown={(e) => { drawing.current = true; const pt = point(e); setStrokes((s) => [...s, pt]) }}
-          onPointerMove={(e) => { if (!drawing.current) return; const pt = point(e); setStrokes((s) => [...s.slice(0, -1), `${s[s.length - 1]} ${pt}`]) }}
-          onPointerUp={() => { drawing.current = false }}
-          onPointerLeave={() => { drawing.current = false }}>
+          onPointerDown={(e) => { drawing.current = true; strokePoints.current=1; const pt = point(e); setStrokes((s) => [...s, pt]) }}
+          onPointerMove={(e) => { if (!drawing.current) return; strokePoints.current++; const pt = point(e); setStrokes((s) => [...s.slice(0, -1), `${s[s.length - 1]} ${pt}`]) }}
+          onPointerUp={finishStroke}
+          onPointerLeave={finishStroke}>
           {strokes.map((pts, i) => <polyline key={i} points={pts} fill="none" stroke="#000" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />)}
         </svg>
       </div>
@@ -401,7 +420,7 @@ export function CppPrintWindow({ med, c, onPrint, onClose }: {
 /* --- Data Exchange ▸ Attach Files, TYPE Controlled Rx --------------------- */
 
 /** A controlled prescription's attached copy: its folio and signing method. */
-export type CppAttachment = { folio: string; method: string }
+export type CppAttachment = { folio: string; method: string; file?:string }
 
 /** Folios filed this session, by prescription id. */
 export function useCppAttachments() {
@@ -478,12 +497,12 @@ export function ControlledRxRecordBlock({ onReady }: {
 export function useFileControlledRx() {
   const [, setAttachments] = useCppAttachments()
   const area = useEncounterSession()
-  return (pending: { med: Med; attachment: CppAttachment } | null) => {
+  return (pending: { med: Med; attachment: CppAttachment } | null,file?:string) => {
     if (!pending) return
     const target = `rx:${pending.med.id}`
     /* "When adding a second attachment to a CPP entry, the information from
        the previous attachment will be overwritten" */
-    setAttachments((a) => ({ ...a, [pending.med.id]: pending.attachment }))
+    setAttachments((a) => ({ ...a, [pending.med.id]: {...pending.attachment,...(file?{file}:{})} }))
     area.update((s) => ({ ...s, attachments: { ...s.attachments, [target]: Math.max(1, s.attachments[target] ?? 0) } }))
   }
 }

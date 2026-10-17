@@ -1,3 +1,5 @@
+import {isClericalCareTeam} from './cih-clerical-careteam-source'
+import {CLERICAL_CARETEAM_SECTION} from './cih-clerical-careteam-contract'
 /* ============================================================================
    Summary Settings — what the Care Plan Summary shows for the open chart
    (Patient Chart ▸ Care Plan ▸ Summary Settings, art. 303514).
@@ -105,6 +107,7 @@ const byOrder = (a: SummarySection, b: SummarySection) => num(a.order) - num(b.o
 export function effectiveSections(chart: string, tags: CarePlanTag[] = []): SummarySection[] {
   const { sections, elements } = read(chart)
   const out = [...sections].sort(byOrder)
+  if(isClericalCareTeam(chart)&&!out.some(s=>s.label===CLERICAL_CARETEAM_SECTION))out.push({label:CLERICAL_CARETEAM_SECTION,order:String(out.reduce((max,s)=>Math.max(max,num(s.order)===Number.MAX_SAFE_INTEGER?0:num(s.order)),0)+10),type:'SYSTEM'})
   let top = out.reduce((m, s) => Math.max(m, num(s.order) === Number.MAX_SAFE_INTEGER ? 0 : num(s.order)), 0)
   for (const label of [...tags.map((t) => t.section || 'GENERAL'), ...elements.map((e) => e.section)]) {
     if (label && !out.some((s) => s.label === label)) {
@@ -293,11 +296,11 @@ const rankOf = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? Numb
  * the Sections list's order. Within a section the gathered folder rows come
  * first, then tags and elements by Rank.
  */
-export function carePlanSummaryRows(data: MoisChartExport | null, chart: string, tags: CarePlanTag[]): SummaryRow[] {
+export function carePlanSummaryRows(data: MoisChartExport | null, chart: string, tags: CarePlanTag[], localMeasures: Record<string, string>[] = []): SummaryRow[] {
   const sections = effectiveSections(chart, tags)
-  const base: SummaryRow[] = carePlanRows(data, [])
+  const base: SummaryRow[] = carePlanRows(data, [], chart, localMeasures)
   const ranked: { rank: number; row: SummaryRow }[] = []
-  tags.forEach((t) => ranked.push({ rank: rankOf(t.rank), row: { section: t.section || 'GENERAL', date: t.date, description: t.description, detail: t.detail, comment: '', link: '↪' } }))
+  tags.forEach((t) => ranked.push({ rank: rankOf(t.rank), row: { section: t.section || 'GENERAL', date: t.date, description: t.description, detail: t.detail, comment: '', link: '↪', sourceRecordId:t.sourceRecordId, sourceNode:t.sourceNode, sourceChart:t.sourceChart } }))
   for (const e of read(chart).elements) {
     const found = resolveElement(data, e)
     if (!found.length) {

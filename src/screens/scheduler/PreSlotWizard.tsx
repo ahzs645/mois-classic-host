@@ -1,3 +1,5 @@
+import {mhkScheduling,isMhkScheduling,commitMhkCreatedSlots,mhkSchedulingSnapshot} from '../../data/cih-mhk-scheduling'
+import {useScreenReport} from '../../host/screen-state'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { PBButton, PBCheckbox, PBDataWindow, PBInput, PBRadio, PBSelect } from '../../pb'
 import { VISIT_CODE_FILL, visitCodeRows, weekdayOf } from '../../data/daybook'
@@ -41,7 +43,7 @@ const hhmm = (t: number) => [String(Math.floor(t / 60)).padStart(2, '0'), String
 
 export type PreSlotPlan = {
   provider: string; from: string; to: string; code: string; blocks: number
-  days: number[]; every: number; start: number; weeks: number | null; stop: number
+  days: number[]; every: number; start: number; weeks: number | null; stop: number; online?: boolean
 }
 
 type Slot = { offset: number; hr: string; mn: string; code: string; n: string }
@@ -72,6 +74,13 @@ function PreSlotWizard({ args, close, open }: AreaWindowProps) {
   const s = useSchedulerStore()
   const here = s.current ?? { provider: DESKTOP_PROVIDER_DEFAULT, offset: 0, key: '' }
   const tomorrow = here.offset + 1
+  const mhk=mhkScheduling.use()
+  const [starting,setStarting]=useState(tomorrow)
+  const [startText,setStartText]=useState(stampOf(tomorrow))
+  const [stopText,setStopText]=useState(stampOf(tomorrow+6))
+  const [online,setOnline]=useState(true)
+  const dateOffset=(date:string)=>{const normalized=date.replaceAll('-','.');if(!/^\d{4}\.\d{2}\.\d{2}$/.test(normalized))return;const parts=normalized.split('.').map(Number);if(parts.length!==3||parts.some(v=>!Number.isFinite(v)))return;const proposed=new Date(parts[0]!,parts[1]!-1,parts[2]!);if(proposed.getFullYear()!==parts[0]||proposed.getMonth()+1!==parts[1]||proposed.getDate()!==parts[2])return;const epoch=stampOf(0).split('.').map(Number);const diff=Math.round((proposed.getTime()-new Date(epoch[0]!,epoch[1]!-1,epoch[2]!).getTime())/86400000);return Number.isFinite(diff)?diff:undefined}
+  useScreenReport(mhkSchedulingSnapshot())
   const [from, setFrom] = useState('08:00')
   const [to, setTo] = useState('16:00')
   const [code, setCode] = useState('')
@@ -105,7 +114,7 @@ function PreSlotWizard({ args, close, open }: AreaWindowProps) {
     const plan: PreSlotPlan = {
       provider: here.provider, from, to, code, blocks,
       days, every: how === '1' ? 1 : how === '2' ? 2 : other,
-      start: tomorrow, weeks: until === 'weeks' ? weeks : null, stop,
+      start: starting, weeks: until === 'weeks' ? weeks : null, stop, ...(mhk.enabled?{online}:{ }),
     }
     open('pre-slot-preview', { plan: JSON.stringify(plan) })
   }
@@ -119,18 +128,18 @@ function PreSlotWizard({ args, close, open }: AreaWindowProps) {
             <div style={{ padding: '4px 6px' }}>
               <div data-tutorial-id="host.mois.field.preslot-booking-mode">
                 <Section n={1} title="Booking Mode">
-                  <div className="pb-row" style={{ gap: 6 }}><span style={{ width: 96 }}>Online Schedule:</span><PBCheckbox label="Create slots for online booking with myhealthkey" checked /></div>
+                  <div className="pb-row" style={{ gap: 6 }}><span style={{ width: 96 }}>Online Schedule:</span><PBCheckbox label="Create slots for online booking with myhealthkey" checked={online} onChange={mhk.enabled?setOnline:undefined} tutorialId={mhk.enabled?"host.mois.field.mhk-preslot-online":undefined} /></div>
                   <div className="pb-row" style={{ gap: 6, marginTop: 3 }}><span style={{ width: 96 }}>Service Location:</span><PBSelect w={150} options={['MAIN OFFICE (DEFAULT)']} /></div>
                 </Section>
               </div>
               <div data-tutorial-id="host.mois.field.preslot-slot-detail">
                 <Section n={2} title="Slot Detail">
-                  <div className="pb-row" style={{ gap: 6 }}><span style={{ width: 96 }}>Starting at:</span><PBInput w={60} value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-                  <div className="pb-row" style={{ gap: 6, marginTop: 3 }}><span style={{ width: 96 }}>Stopping at:</span><PBInput w={60} value={to} onChange={(e) => setTo(e.target.value)} /></div>
-                  <div className="pb-row" style={{ gap: 6, marginTop: 3 }}><span style={{ width: 96 }}>Visit Code:</span><PBSelect w={60} options={['', ...Object.keys(VISIT_CODE_FILL)]} value={code} onChange={(e) => pickCode(e.target.value)} /></div>
+                  <div className="pb-row" style={{ gap: 6 }}><span style={{ width: 96 }}>Starting at:</span><PBInput w={60} value={from} data-tutorial-id={mhk.enabled?"host.mois.field.mhk-preslot-from":undefined} onChange={(e) => setFrom(e.target.value)} /></div>
+                  <div className="pb-row" style={{ gap: 6, marginTop: 3 }}><span style={{ width: 96 }}>Stopping at:</span><PBInput w={60} value={to} data-tutorial-id={mhk.enabled?"host.mois.field.mhk-preslot-to":undefined} onChange={(e) => setTo(e.target.value)} /></div>
+                  <div className="pb-row" style={{ gap: 6, marginTop: 3 }}><span style={{ width: 96 }}>Visit Code:</span><PBSelect w={60} options={['', ...Object.keys(VISIT_CODE_FILL)]} value={code} data-tutorial-id={mhk.enabled?"host.mois.field.mhk-preslot-code":undefined} onChange={(e) => pickCode(e.target.value)} /></div>
                   <div className="pb-row" style={{ gap: 6, marginTop: 3 }}>
                     <span style={{ width: 96 }}>Duration (blocks):</span>
-                    <PBInput w={60} value={String(blocks)} onChange={(e) => setBlocks(Math.max(1, Number(e.target.value) || 1))} />
+                    <PBInput w={60} value={String(blocks)} data-tutorial-id={mhk.enabled?"host.mois.field.mhk-preslot-blocks":undefined} onChange={(e) => setBlocks(Math.max(1, Number(e.target.value) || 1))} />
                     <span>{blocks * 5} minute slots - 1 block = 5 minutes</span>
                   </div>
                 </Section>
@@ -140,33 +149,33 @@ function PreSlotWizard({ args, close, open }: AreaWindowProps) {
                   <div className="pb-row" style={{ gap: 4, flexWrap: 'wrap' }}>
                     {DAYS.map((d, i) => (
                       <span key={d} style={{ background: days.includes(i) ? '#7fe27f' : undefined, padding: '0 2px' }}>
-                        <PBCheckbox label={d} checked={days.includes(i)} onChange={(v) => setDays(v ? [...days, i] : days.filter((x) => x !== i))} />
+                        <PBCheckbox label={d} checked={days.includes(i)} tutorialId={mhk.enabled?`host.mois.field.mhk-preslot-day-${i}`:undefined} onChange={(v) => setDays(v ? [...days, i] : days.filter((x) => x !== i))} />
                       </span>
                     ))}
                   </div>
                 </Section>
                 <Section n={4} title="How often">
                   <div style={{ display: 'grid', gap: 4 }}>
-                    <PBRadio name="ps-how" label="Every week" checked={how === '1'} onChange={() => setHow('1')} />
-                    <PBRadio name="ps-how" label="Every other week" checked={how === '2'} onChange={() => setHow('2')} />
+                    <PBRadio name="ps-how" label="Every week" checked={how === '1'} tutorialId={mhk.enabled?"host.mois.field.mhk-preslot-every-week":undefined} onChange={() => setHow('1')} />
+                    <PBRadio name="ps-how" label="Every other week" checked={how === '2'} tutorialId={mhk.enabled?"host.mois.field.mhk-preslot-every-other":undefined} onChange={() => setHow('2')} />
                     <span className="pb-row" style={{ gap: 30 }}>
-                      <PBRadio name="ps-how" label="Other" checked={how === 'other'} onChange={() => setHow('other')} />
-                      {how === 'other' && <span className="pb-row" style={{ gap: 6 }}>Every <PBInput w={40} value={String(other)} onChange={(e) => setOther(Math.max(1, Number(e.target.value) || 1))} /> weeks</span>}
+                      <PBRadio name="ps-how" label="Other" checked={how === 'other'} tutorialId={mhk.enabled?"host.mois.field.mhk-preslot-custom":undefined} onChange={() => setHow('other')} />
+                      {how === 'other' && <span className="pb-row" style={{ gap: 6 }}>Every <PBInput w={40} value={String(other)} data-tutorial-id={mhk.enabled?"host.mois.field.mhk-preslot-every":undefined} onChange={(e) => setOther(Math.max(1, Number(e.target.value) || 1))} /> weeks</span>}
                     </span>
                   </div>
                 </Section>
               </div>
               <div data-tutorial-id="host.mois.field.preslot-timeframe">
                 <Section n={5} title="Timeframe">
-                  <div className="pb-row" style={{ gap: 6 }}><span style={{ width: 80 }}>Starting On:</span><PBInput w={80} value={stampOf(tomorrow)} readOnly /><span style={{ color: '#606060' }}>{spelled(tomorrow)}</span></div>
+                  <div className="pb-row" style={{ gap: 6 }}><span style={{ width: 80 }}>Starting On:</span><PBInput w={80} value={mhk.enabled?startText:stampOf(starting)} readOnly={!mhk.enabled} data-tutorial-id={mhk.enabled?"host.mois.field.mhk-preslot-start":undefined} onChange={e=>{setStartText(e.target.value);const next=dateOffset(e.target.value);if(next!==undefined)setStarting(next)}} /><span style={{ color: '#606060' }}>{spelled(starting)}</span></div>
                   <div className="pb-row" style={{ gap: 6, marginTop: 3 }}>
                     <span style={{ width: 80 }}>Repeat until:</span>
-                    <PBRadio name="ps-until" label="Stop date of" checked={until === 'stop'} onChange={() => setUntil('stop')} />
-                    {until === 'stop' && <><PBInput w={80} value={stampOf(stop)} onChange={() => setStop(stop)} /><span style={{ color: '#606060' }}>{spelled(stop)}</span></>}
+                    <PBRadio name="ps-until" label="Stop date of" checked={until === 'stop'} tutorialId={mhk.enabled?"host.mois.field.mhk-preslot-until-stop":undefined} onChange={() => setUntil('stop')} />
+                    {until === 'stop' && <><PBInput w={80} value={mhk.enabled?stopText:stampOf(stop)} data-tutorial-id={mhk.enabled?"host.mois.field.mhk-preslot-stop":undefined} onChange={e=>{if(mhk.enabled){setStopText(e.target.value);const next=dateOffset(e.target.value);if(next!==undefined)setStop(next)}}} /><span style={{ color: '#606060' }}>{spelled(stop)}</span></>}
                   </div>
                   <div className="pb-row" style={{ gap: 6, marginTop: 3, paddingLeft: 86 }}>
-                    <PBRadio name="ps-until" label="For the next" checked={until === 'weeks'} onChange={() => setUntil('weeks')} />
-                    {until === 'weeks' && <><PBInput w={40} value={String(weeks)} onChange={(e) => setWeeks(Math.max(1, Number(e.target.value) || 1))} /><span>weeks</span><span style={{ color: '#606060' }}>{spelled(tomorrow + weeks * 7 - 2)}</span></>}
+                    <PBRadio name="ps-until" label="For the next" checked={until === 'weeks'} tutorialId={mhk.enabled?"host.mois.field.mhk-preslot-until-weeks":undefined} onChange={() => setUntil('weeks')} />
+                    {until === 'weeks' && <><PBInput w={40} value={String(weeks)} data-tutorial-id={mhk.enabled?"host.mois.field.mhk-preslot-weeks":undefined} onChange={(e) => setWeeks(Math.max(1, Number(e.target.value) || 1))} /><span>weeks</span><span style={{ color: '#606060' }}>{spelled(starting + weeks * 7 - 2)}</span></>}
                   </div>
                 </Section>
               </div>
@@ -174,7 +183,7 @@ function PreSlotWizard({ args, close, open }: AreaWindowProps) {
           </div>
         </div>
         <div className="pb-row" style={{ justifyContent: 'center', gap: 10, padding: '6px 0 8px', flex: 'none', background: 'var(--pb-face)' }}>
-          <PBButton style={{ minWidth: 90 }} command="preview" onClick={preview}>Preview...</PBButton>
+          <PBButton style={{ minWidth: 90 }} command="preview" disabled={mhk.enabled&&(dateOffset(startText)===undefined||until==='stop'&&(dateOffset(stopText)===undefined||starting>stop)||!days.length||minutes(from)>=minutes(to))} onClick={preview}>Preview...</PBButton>
           <PBButton style={{ minWidth: 90 }} onClick={close}>Cancel</PBButton>
         </div>
     </ModalWindow>
@@ -184,6 +193,7 @@ function PreSlotWizard({ args, close, open }: AreaWindowProps) {
 type PreviewRow = { key: string; type: 'EXISTING' | 'NEW' | 'CONFLICT'; hr: string; mn: string; code: string; slots: string; chart: string; first: string; last: string; reason: string; loc: string; as: string }
 
 function PreSlotPreview({ args, close }: AreaWindowProps) {
+  const mhk=mhkScheduling.use()
   const s = useSchedulerStore()
   const plan = useMemo(() => JSON.parse(str(args.plan) || 'null') as PreSlotPlan | null, [args.plan])
   const [dropped, setDropped] = useState<Set<string>>(() => new Set())
@@ -214,12 +224,15 @@ function PreSlotPreview({ args, close }: AreaWindowProps) {
   const day = dates[dayIdx]
   const rows = day === undefined ? [] : rowsFor(day)
 
+  useScreenReport(mhk.enabled?{...mhkSchedulingSnapshot(),mhkPreviewExisting:counts.reduce((n,c)=>n+c.existing,0),mhkPreviewNew:counts.reduce((n,c)=>n+c.created,0),mhkPreviewConflicts:counts.reduce((n,c)=>n+c.conflicts,0),mhkPreviewRemoved:dropped.size}: {})
   const createSlots = () => {
     if (!plan) return
+    const before=new Set(schedulerStore.get().added.map(a=>a.key))
     for (const off of dates) {
       const keep = rowsFor(off).filter((r) => r.type !== 'EXISTING')
       schedulerStore.createSlots(plan.provider, off, keep.map((r) => ({ hr: r.hr, mn: r.mn, code: r.code, n: r.slots })))
     }
+    if(mhk.enabled){const keys=schedulerStore.get().added.filter(a=>!before.has(a.key)).map(a=>a.key);commitMhkCreatedSlots(keys);if(plan.online===false)mhkScheduling.set(state=>({...state,online:{...state.online,...Object.fromEntries(keys.map(key=>[key,false]))}}))}
     close()
   }
 
@@ -237,7 +250,8 @@ function PreSlotPreview({ args, close }: AreaWindowProps) {
               }}>Remove All Conflicts</PBButton>
             </div>
             <PBDataWindow
-              rows={counts.map((c) => ({ day: stampOf(c.off), existing: String(c.existing), created: String(c.created), conflicts: String(c.conflicts) }))}
+              rows={counts.map((c) => ({ off:c.off, day: stampOf(c.off), existing: String(c.existing), created: String(c.created), conflicts: String(c.conflicts) }))}
+              rowTutorialId={mhk.enabled?r=>`host.mois.row.mhk-preslot-day-${r.off}`:undefined}
               current={dayIdx}
               onCurrentChange={setDayIdx}
               columns={[
@@ -252,14 +266,15 @@ function PreSlotPreview({ args, close }: AreaWindowProps) {
           <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', border: '1px solid #646464', background: '#fff' }}>
             <div className="pb-band" style={{ display: 'flex' }}>
               <span>Encounters for {day === undefined ? '' : spelled(day)}</span><span style={{ flex: 1 }} />
-              <PBButton size="sm" onClick={() => ticked.selectAll(rows.filter((r) => r.type === 'CONFLICT').map((r) => r.key))}>Select All</PBButton>
-              <PBButton size="sm" onClick={() => { setDropped(new Set([...dropped, ...ticked.ticked])); ticked.clear() }}>Remove Selected</PBButton>
+              <PBButton size="sm" command={mhk.enabled?"mhk-preslot-select-all":undefined} onClick={() => ticked.selectAll(rows.filter((r) => r.type === 'CONFLICT').map((r) => r.key))}>Select All</PBButton>
+              <PBButton size="sm" command={mhk.enabled?"mhk-preslot-remove-selected":undefined} onClick={() => { setDropped(new Set([...dropped, ...ticked.ticked])); ticked.clear() }}>Remove Selected</PBButton>
             </div>
             <PBDataWindow
               rows={rows}
+              rowTutorialId={mhk.enabled?r=>`host.mois.row.mhk-preslot-${r.type.toLowerCase()}-${r.hr}${r.mn}`:undefined}
               rowFill={(r) => (r.type === 'CONFLICT' ? '#ffff9e' : undefined)}
               columns={[
-                { key: 'sel', header: 'Select', width: 44, align: 'center', render: (r) => (r.type === 'CONFLICT' ? <PBCheckbox checked={ticked.has(r.key)} onChange={(v) => ticked.set(r.key, v)} /> : null) },
+                { key: 'sel', header: 'Select', width: 44, align: 'center', render: (r) => (r.type === 'CONFLICT' ? <PBCheckbox checked={ticked.has(r.key)} tutorialId={mhk.enabled?`host.mois.cell.mhk-preslot-conflict-${r.hr}${r.mn}`:undefined} onChange={(v) => ticked.set(r.key, v)} /> : null) },
                 { key: 'type', header: 'Type', width: 74 },
                 { key: 'hr', header: 'HR', width: 28, align: 'center' },
                 { key: 'mn', header: 'MN', width: 28, align: 'center' },

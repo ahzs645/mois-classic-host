@@ -1,3 +1,6 @@
+import {usePatient} from '../data/patient-context'
+import {censusScanEnabled,censusScanningOutcomes,saveCensusInbound,undoCensusInbound,censusScanSource} from '../data/cih-census-scanning'
+import {useCihDocuments} from '../data/cih-document-session'
 import { useState } from 'react'
 import { MOIS_TODAY } from '../data/patients'
 import { SRFAX_ENABLED_ROW, isYes, useSystemSetting } from '../data/systemSettings'
@@ -72,6 +75,12 @@ const RECORD_TYPES = ['', 'Consult', 'Document', 'Imaging', 'Measure', 'Procedur
 type InFile = { name: string; order: number; attached?: boolean }
 
 function InboundDocumentsView({ close, openNode, open }: FolderViewProps) {
+  const sourcePatient=usePatient()
+  censusScanSource.use()
+  const documents=useCihDocuments()
+  const sourceScan=censusScanEnabled('900159')
+  const [sourceNote,setSourceNote]=useState('')
+  useScreenReport(censusScanningOutcomes('900159'))
   const srfax = isYes(useSystemSetting(SRFAX_ENABLED_ROW))
   const [folder, setFolder] = useState('Scanning Folder')
   const [ocr, setOcr] = useState(false)
@@ -83,7 +92,7 @@ function InboundDocumentsView({ close, openNode, open }: FolderViewProps) {
   const [type, setType] = useState('')
   const [clear, setClear] = useState(false)
   const [notice, setNotice] = useState<null | 'disabled' | 'unavailable' | 'none'>(null)
-  const files = lists[folder] ?? []
+  const files = sourceScan?documents.files.filter(f=>(f.folder??'Temp')==='Temp').map(f=>({name:f.name,order:lists[folder]?.find(row=>row.name===f.name)?.order??0,attached:f.attached})):lists[folder] ?? []
   const ticked = files.filter((f) => f.order > 0)
   const current = files[cur]
   useScreenReport({ folder: pbSlug(folder), attached: files.filter((f) => f.attached).length, checked: ticked.length, rows: files.length, fax: notice === 'disabled' ? 'disabled' : notice === 'unavailable' ? 'unavailable' : null })
@@ -95,11 +104,13 @@ function InboundDocumentsView({ close, openNode, open }: FolderViewProps) {
   }
   const attach = () => {
     if (!current || current.attached) return
+    if(sourceScan){if(saveCensusInbound(chart,type,sourceNote,current.name)){setCur(0);if(clear){setType('');setChart('');setSourceNote('')}}return}
     setFiles([...files.filter((_, i) => i !== cur), { ...current, attached: true, order: 0 }])
     if (clear) { setType(''); setChart('') }
   }
   const unattach = () => {
     if (!current?.attached) return
+    if(sourceScan){undoCensusInbound(chart,current.name);setCur(0);return}
     setFiles([{ ...current, attached: false }, ...files.filter((_, i) => i !== cur)])
     setCur(0)
   }
@@ -161,7 +172,7 @@ function InboundDocumentsView({ close, openNode, open }: FolderViewProps) {
             {tab === 'Preview' ? (
               <div style={{ flex: '1 1 auto', minHeight: 0, background: '#808080', padding: 10, overflow: 'auto' }} data-tutorial-id="host.mois.field.inbound-preview">
                 <div style={{ background: '#fff', maxWidth: 520, margin: '0 auto', minHeight: 320, padding: 24, fontFamily: 'var(--pb-font-mono, monospace)' }}>
-                  {current ? <>Dr. Bill<br />2000 - Central Street<br /><br />{current.name}</> : null}
+                  {sourceScan?<><b>FICTIONAL PROVIDED ADMINISTRATIVE PAPER</b><br/>{current?.name}<br/>Chart900159 — no clinical worksheet payload. Actual PDF bytes are retained in the record attachment viewer.</>:current ? <>Dr. Bill<br />2000 - Central Street<br /><br />{current.name}</> : null}
                 </div>
               </div>
             ) : (
@@ -178,15 +189,15 @@ function InboundDocumentsView({ close, openNode, open }: FolderViewProps) {
             <PBCheckbox label="Clear After Attaching" checked={clear} onChange={setClear} tutorialId="host.mois.field.clear-after-attaching" />
           </>}>Record</PBBand>
           <div style={{ background: 'linear-gradient(#1e86c8, #0b5fa0)', color: '#fff', padding: '4px 8px', display: 'grid', gridTemplateColumns: '80px 110px 1fr 40px 110px', gap: '3px 6px', alignItems: 'center' }}>
-            <span>CHART NUM:</span><PBLookup w={104} value={chart} onChange={setChart} name="inbound-chart" />
-            <span />
+            <span>CHART NUM:</span><PBLookup w={104} value={chart} onChange={setChart} name="inbound-chart" fieldId="host.mois.field.inbound-chart" />
+            <span>{sourceScan&&chart===sourcePatient.chart?`${sourcePatient.last}, ${sourcePatient.first}`:null}</span>
             <span>BCHN:</span><span />
             <span>TYPE:</span>
             <PBSelect w={104} options={RECORD_TYPES} value={type} onChange={(e) => setType(e.target.value)} data-tutorial-id="host.mois.field.record-type" />
             <span />
-            <span>DOB:</span><span />
+            <span>DOB:</span><span>{sourceScan&&chart===sourcePatient.chart?sourcePatient.dob:null}</span>
           </div>
-          <div style={{ flex: '1 1 auto', background: 'var(--pb-face)' }} />
+          {sourceScan?<div className="pb-row" style={{padding:6,gap:8}}><span>Note:</span><PBInput value={sourceNote} onChange={e=>setSourceNote(e.target.value)} data-tutorial-id="host.mois.field.census-inbound-note" w="100%"/><small>Neutral supplied PDF; clinical worksheet not reconstructed.</small></div>:<div style={{ flex: '1 1 auto', background: 'var(--pb-face)' }} />}
         </div>
         <div style={{ width: 220, flex: 'none', display: 'flex', flexDirection: 'column', gap: 3 }}>
           <div className="pb-groupbox" style={{ flex: '1 1 auto' }}>

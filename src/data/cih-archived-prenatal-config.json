@@ -1,0 +1,888 @@
+{
+  "sourcePageId": "90751081",
+  "catalogWindowId": "source-90751081",
+  "formType": "archived-prenatal",
+  "title": "Prenatal Assessment",
+  "provenance": "Archived: Prenatal Assessment Documentation Standard · MOIS2.27.21 · COMPLETE · fictional local documentation",
+  "sectionTitle": "Prenatal Assessment Documentation Standard",
+  "fields": [
+    [
+      "perinatal-3900-time-of-assessment-1",
+      "Time of Assessment",
+      ""
+    ],
+    [
+      "perinatal-3900-method-of-contact-2",
+      "Method of Contact",
+      ""
+    ],
+    [
+      "perinatal-3900-number-of-weeks-pregnant-3",
+      "Number of Weeks Pregnant",
+      ""
+    ],
+    [
+      "perinatal-3900-estimated-date-of-delivery-4",
+      "Estimated Date of Delivery",
+      ""
+    ],
+    [
+      "perinatal-3900-trimester-5",
+      "Trimester",
+      ""
+    ],
+    [
+      "perinatal-3900-first-pregnancy-6",
+      "First Pregnancy",
+      ""
+    ],
+    [
+      "perinatal-3900-birth-interval-less-than-2-years-7",
+      "Birth Interval Less Than 2 Years",
+      ""
+    ],
+    [
+      "perinatal-3900-planned-pregnancy-8",
+      "Planned Pregnancy",
+      ""
+    ],
+    [
+      "perinatal-3900-gravida-9",
+      "Gravida",
+      ""
+    ],
+    [
+      "perinatal-3900-term-10",
+      "Term",
+      ""
+    ],
+    [
+      "perinatal-3900-preterm-11",
+      "Preterm",
+      ""
+    ],
+    [
+      "perinatal-3900-abortion-induced-12",
+      "Abortion (Induced)",
+      ""
+    ],
+    [
+      "perinatal-3900-abortion-spontaneous-13",
+      "Abortion (Spontaneous)",
+      ""
+    ],
+    [
+      "perinatal-3900-living-14",
+      "Living",
+      ""
+    ],
+    [
+      "perinatal-3900-relevant-medical-history-15",
+      "Relevant Medical History",
+      ""
+    ],
+    [
+      "perinatal-3900-obstetrical-history-16",
+      "Obstetrical History",
+      ""
+    ],
+    [
+      "perinatal-3900-aware-of-importance-of-prenatal-care-17",
+      "Aware of Importance of Prenatal Care",
+      ""
+    ],
+    [
+      "perinatal-3900-access-to-a-primary-care-provider-pcp-18",
+      "Access to a Primary Care Provider (PCP)",
+      ""
+    ],
+    [
+      "perinatal-3900-plans-for-newborn-19",
+      "Plans for Newborn",
+      ""
+    ],
+    [
+      "perinatal-3900-planned-location-of-birth-20",
+      "Planned Location of Birth",
+      ""
+    ],
+    [
+      "perinatal-3900-medication-use-prescription-over-the-counter-otc-herbal-21",
+      "Medication Use (Prescription, Over-the-Counter (OTC), Herbal)",
+      ""
+    ],
+    [
+      "perinatal-3900-prenatal-care-22",
+      "Prenatal Care",
+      ""
+    ],
+    [
+      "perinatal-3900-maintains-a-balance-of-sleep-and-activity-23",
+      "Maintains a Balance of Sleep and Activity",
+      ""
+    ],
+    [
+      "perinatal-3900-adjusting-activities-as-pregnancy-progresses-24",
+      "Adjusting Activities as Pregnancy Progresses",
+      ""
+    ],
+    [
+      "perinatal-3900-physical-activity-levels-25",
+      "Physical Activity Levels",
+      ""
+    ],
+    [
+      "perinatal-3900-adequate-rest-sleep-26",
+      "Adequate Rest/Sleep",
+      ""
+    ],
+    [
+      "perinatal-3900-sedentary-behavior-screen-time-27",
+      "Sedentary Behavior/ Screen Time",
+      ""
+    ],
+    [
+      "perinatal-3900-height-in-centimeters-cm-28",
+      "Height-in centimeters (cm)",
+      ""
+    ],
+    [
+      "perinatal-3900-pre-pregnancy-weight-in-kilograms-kg-29",
+      "Pre-Pregnancy Weight-in kilograms (kg)",
+      ""
+    ],
+    [
+      "perinatal-3900-pre-pregnancy-body-mass-index-bmi-30",
+      "Pre-Pregnancy Body Mass Index (BMI)",
+      ""
+    ],
+    [
+      "perinatal-3900-current-weight-kg-31",
+      "Current Weight (kg)",
+      ""
+    ],
+    [
+      "perinatal-3900-history-of-dieting-for-weight-management-32",
+      "History of Dieting for Weight Management",
+      ""
+    ],
+    [
+      "perinatal-3900-concerns-about-gestational-weight-gain-33",
+      "Concerns about Gestational Weight Gain",
+      ""
+    ],
+    [
+      "perinatal-3900-vital-signs-34",
+      "Vital Signs",
+      ""
+    ],
+    [
+      "perinatal-3900-history-of-dental-health-issues-35",
+      "History of Dental Health Issues",
+      ""
+    ],
+    [
+      "perinatal-3900-dental-services-on-schedule-36",
+      "Dental Services on Schedule",
+      ""
+    ],
+    [
+      "perinatal-3900-dental-oral-health-status-37",
+      "Dental/Oral Health Status",
+      ""
+    ],
+    [
+      "perinatal-3900-elimination-38",
+      "Elimination",
+      ""
+    ],
+    [
+      "perinatal-3900-communicable-disease-cd-infection-39",
+      "Communicable Disease (CD) Infection",
+      ""
+    ],
+    [
+      "perinatal-3900-immunization-status-40",
+      "Immunization Status",
+      ""
+    ],
+    [
+      "perinatal-3900-restricted-diet-or-specialized-dietary-needs-41",
+      "Restricted Diet or Specialized Dietary Needs",
+      ""
+    ],
+    [
+      "perinatal-3900-awareness-of-dietary-recommendations-for-pregnancy-42",
+      "Awareness of Dietary Recommendations for Pregnancy",
+      ""
+    ],
+    [
+      "perinatal-3900-use-of-multivitamin-mineral-supplement-with-folic-acid-iron-and-vitami-43",
+      "Use of Multivitamin-Mineral Supplement with Folic Acid, Iron, and Vitamin D",
+      ""
+    ],
+    [
+      "perinatal-3900-evidence-of-household-food-insecurity-44",
+      "Evidence of Household Food Insecurity",
+      ""
+    ],
+    [
+      "perinatal-3900-awareness-of-food-safety-recommendations-45",
+      "Awareness of Food Safety Recommendations",
+      ""
+    ],
+    [
+      "perinatal-3900-nutrition-risk-indicators-46",
+      "Nutrition Risk Indicators",
+      ""
+    ],
+    [
+      "perinatal-3900-existing-mental-health-disorder-47",
+      "Existing Mental Health Disorder",
+      ""
+    ],
+    [
+      "perinatal-3900-informed-consent-obtained-to-administer-edinburgh-perinatal-depression-48",
+      "Informed Consent Obtained to Administer Edinburgh Perinatal Depression Scale (EPDS)",
+      ""
+    ],
+    [
+      "perinatal-3900-epds-score-49",
+      "EPDS Score",
+      ""
+    ],
+    [
+      "perinatal-3900-response-to-epds-question-10-regarding-thoughts-of-self-harm-50",
+      "Response to EPDS Question #10 Regarding Thoughts of Self-Harm",
+      ""
+    ],
+    [
+      "perinatal-3900-mental-health-51",
+      "Mental Health",
+      ""
+    ],
+    [
+      "perinatal-3900-social-health-52",
+      "Social Health",
+      ""
+    ],
+    [
+      "perinatal-3900-emotional-health-53",
+      "Emotional Health",
+      ""
+    ],
+    [
+      "perinatal-3900-spiritual-health-54",
+      "Spiritual Health",
+      ""
+    ],
+    [
+      "perinatal-3900-alcohol-use-55",
+      "Alcohol Use",
+      ""
+    ],
+    [
+      "perinatal-3900-alcohol-use-drinks-week-drinks-per-event-56",
+      "Alcohol Use (Drinks/Week, Drinks per Event)",
+      ""
+    ],
+    [
+      "perinatal-3900-alcohol-use-by-others-in-the-home-57",
+      "Alcohol Use by Others in the Home",
+      ""
+    ],
+    [
+      "perinatal-3900-cannabis-use-58",
+      "Cannabis Use",
+      ""
+    ],
+    [
+      "perinatal-3900-cannabis-use-method-of-use-frequency-amount-per-use-59",
+      "Cannabis Use (Method of Use, Frequency, Amount per Use)",
+      ""
+    ],
+    [
+      "perinatal-3900-tobacco-use-commercial-in-the-last-6-months-smoke-and-smoke-less-60",
+      "Tobacco Use (Commercial) in the Last 6 Months (Smoke and Smoke-less)",
+      ""
+    ],
+    [
+      "perinatal-3900-tobacco-use-commercial-in-the-last-7-days-smoke-and-smoke-less-61",
+      "Tobacco Use (Commercial) in the Last 7 Days (Smoke and Smoke-less)",
+      ""
+    ],
+    [
+      "perinatal-3900-tobacco-use-number-of-single-use-day-62",
+      "Tobacco Use (Number of Single Use/Day)",
+      ""
+    ],
+    [
+      "perinatal-3900-vapour-use-in-the-last-6-months-63",
+      "Vapour Use in the Last 6 Months",
+      ""
+    ],
+    [
+      "perinatal-3900-vapour-use-in-the-last-7-days-64",
+      "Vapour Use in the Last 7 Days",
+      ""
+    ],
+    [
+      "perinatal-3900-vapour-use-number-of-single-use-day-65",
+      "Vapour Use (Number of Single Use/Day)",
+      ""
+    ],
+    [
+      "perinatal-3900-exposure-to-second-hand-and-or-third-hand-smoke-tobacco-cannabis-other-66",
+      "Exposure to Second-Hand and/or Third-Hand Smoke (Tobacco, Cannabis, Other Combustibles and Vapour)",
+      ""
+    ],
+    [
+      "perinatal-3900-substance-use-67",
+      "Substance Use",
+      ""
+    ],
+    [
+      "perinatal-3900-substance-use-substance-pattern-method-frequency-68",
+      "Substance Use (Substance, Pattern, Method, Frequency)",
+      ""
+    ],
+    [
+      "perinatal-3900-substance-use-by-others-in-the-home-69",
+      "Substance Use by Others in the Home",
+      ""
+    ],
+    [
+      "perinatal-3900-naloxone-kit-offered-70",
+      "Naloxone Kit Offered",
+      ""
+    ],
+    [
+      "perinatal-3900-aware-of-infectious-and-environmental-hazards-71",
+      "Aware of Infectious and Environmental Hazards",
+      ""
+    ],
+    [
+      "perinatal-3900-aware-of-physical-hazards-72",
+      "Aware of Physical Hazards",
+      ""
+    ],
+    [
+      "perinatal-3900-exposure-to-hazards-in-pregnancy-73",
+      "Exposure to Hazards in Pregnancy",
+      ""
+    ],
+    [
+      "perinatal-3900-exposure-to-physical-other-abuse-74",
+      "Exposure to Physical/Other Abuse",
+      ""
+    ],
+    [
+      "perinatal-3900-relationship-safety-75",
+      "Relationship Safety",
+      ""
+    ],
+    [
+      "perinatal-3900-injury-prevention-in-pregnancy-76",
+      "Injury Prevention in Pregnancy",
+      ""
+    ],
+    [
+      "perinatal-3900-awareness-of-prenatal-education-options-77",
+      "Awareness of Prenatal Education Options",
+      ""
+    ],
+    [
+      "perinatal-3900-prenatal-education-preferences-78",
+      "Prenatal Education Preferences",
+      ""
+    ],
+    [
+      "perinatal-3900-awareness-of-fetal-growth-and-development-79",
+      "Awareness of Fetal Growth and Development",
+      ""
+    ],
+    [
+      "perinatal-3900-aware-of-physical-changes-occurring-coming-80",
+      "Aware of Physical Changes Occurring/ Coming",
+      ""
+    ],
+    [
+      "perinatal-3900-aware-of-comfort-measures-in-pregnancy-81",
+      "Aware of Comfort Measures in Pregnancy",
+      ""
+    ],
+    [
+      "perinatal-3900-aware-of-warning-signs-medical-attention-82",
+      "Aware of Warning Signs/Medical Attention",
+      ""
+    ],
+    [
+      "perinatal-3900-concerns-about-pregnancy-labour-and-delivery-83",
+      "Concerns about Pregnancy, Labour, and Delivery",
+      ""
+    ],
+    [
+      "perinatal-3900-has-realistic-expectations-84",
+      "Has Realistic Expectations",
+      ""
+    ],
+    [
+      "perinatal-3900-evidence-of-coping-skills-85",
+      "Evidence of Coping Skills",
+      ""
+    ],
+    [
+      "perinatal-3900-prenatal-knowledge-86",
+      "Prenatal Knowledge",
+      ""
+    ],
+    [
+      "perinatal-3900-has-a-birth-plan-87",
+      "Has a Birth Plan",
+      ""
+    ],
+    [
+      "perinatal-3900-aware-of-signs-of-labour-88",
+      "Aware of Signs of Labour",
+      ""
+    ],
+    [
+      "perinatal-3900-aware-of-birthing-process-89",
+      "Aware of Birthing Process",
+      ""
+    ],
+    [
+      "perinatal-3900-access-to-labour-and-delivery-support-90",
+      "Access to Labour and Delivery Support",
+      ""
+    ],
+    [
+      "perinatal-3900-preparation-for-birth-91",
+      "Preparation for Birth",
+      ""
+    ],
+    [
+      "perinatal-3900-previous-breastfeeding-experience-92",
+      "Previous Breastfeeding Experience",
+      ""
+    ],
+    [
+      "perinatal-3900-knowledge-about-breastfeeding-93",
+      "Knowledge about Breastfeeding",
+      ""
+    ],
+    [
+      "perinatal-3900-provide-education-materials-about-breastfeeding-and-use-of-human-milk-94",
+      "Provide Education Materials about Breastfeeding and Use of Human Milk",
+      ""
+    ],
+    [
+      "perinatal-3900-provide-opportunity-to-discuss-concerns-and-information-regarding-infa-95",
+      "Provide Opportunity to Discuss Concerns and Information Regarding Infant Feeding",
+      ""
+    ],
+    [
+      "perinatal-3900-support-informed-decision-making-about-infant-feeding-96",
+      "Support Informed Decision Making about Infant Feeding",
+      ""
+    ],
+    [
+      "perinatal-3900-informed-decision-not-to-breastfeed-97",
+      "Informed Decision Not to Breastfeed",
+      ""
+    ],
+    [
+      "perinatal-3900-provide-written-materials-on-preparation-storage-and-feeding-of-human--98",
+      "Provide Written Materials on Preparation, Storage, and Feeding of Human Milk Substitutes",
+      ""
+    ],
+    [
+      "perinatal-3900-awareness-of-equipment-supplies-and-resources-required-to-safely-trans-99",
+      "Awareness of Equipment, Supplies, and Resources Required to Safely Transport and Care for Newborn",
+      ""
+    ],
+    [
+      "perinatal-3900-access-to-postpartum-support-100",
+      "Access to Postpartum Support",
+      ""
+    ],
+    [
+      "perinatal-3900-preparation-for-parenthood-101",
+      "Preparation for Parenthood",
+      ""
+    ],
+    [
+      "perinatal-3900-spouse-partner-involved-102",
+      "Spouse/ Partner Involved",
+      ""
+    ],
+    [
+      "perinatal-3900-personal-support-system-103",
+      "Personal Support System",
+      ""
+    ],
+    [
+      "perinatal-3900-social-services-currently-involved-104",
+      "Social Services Currently Involved",
+      ""
+    ],
+    [
+      "perinatal-3900-access-to-support-105",
+      "Access to Support",
+      ""
+    ],
+    [
+      "perinatal-3900-highest-level-of-education-106",
+      "Highest Level of Education",
+      ""
+    ],
+    [
+      "perinatal-3900-stable-housing-107",
+      "Stable Housing",
+      ""
+    ],
+    [
+      "perinatal-3900-number-of-places-lived-in-last-2-years-108",
+      "Number of Places Lived in Last 2 Years",
+      ""
+    ],
+    [
+      "perinatal-3900-adequate-financing-109",
+      "Adequate Financing",
+      ""
+    ],
+    [
+      "perinatal-3900-aware-of-community-support-resources-110",
+      "Aware of Community Support Resources",
+      ""
+    ],
+    [
+      "perinatal-3900-access-to-resources-111",
+      "Access to Resources",
+      ""
+    ],
+    [
+      "perinatal-3900-variance-vulnerability-112",
+      "Variance/ Vulnerability",
+      ""
+    ],
+    [
+      "perinatal-3900-internal-request-for-service-referral-113",
+      "Internal Request for Service/ Referral",
+      ""
+    ],
+    [
+      "perinatal-3900-external-referral-114",
+      "External Referral",
+      ""
+    ]
+  ],
+  "fieldInstructions": {
+    "perinatal-3900-time-of-assessment-1": "The hour (24 hour clock) closest whole number to the time of assessment is entered\nAssessment may occur at various points of times throughout pregnancy, based on needs and preferences of client",
+    "perinatal-3900-method-of-contact-2": "Physical location where assessment is conducted\nAssessment may occur in a variety of settings, based on needs and preferences of client",
+    "perinatal-3900-number-of-weeks-pregnant-3": "Indicates estimated gestational age of fetus at time of assessment\nCalculate in weeks from the first day of client’s last menstrual period (LMP). This value will populate into Measures",
+    "perinatal-3900-estimated-date-of-delivery-4": "Indicates expected date of birth by using the LMP (if known) or confirmed EDD by using ultrasound\nDetermine EDD using history, with tools such as or EDD calculator . Early ultrasound (ideally between 11 to 14 weeks) is a more accurate assessment of gestation age than LMP. Once prenatal client has completed initial ultrasound, use confirmed EDD",
+    "perinatal-3900-trimester-5": "Indicates trimester period applicable to this assessment\nEstimated weeks of gestation at time of assessment, places client’s pregnancy in set trimester",
+    "perinatal-3900-first-pregnancy-6": "Indicates client’s first time being pregnant\nThis indicates a client’s first confirmed pregnancy",
+    "perinatal-3900-birth-interval-less-than-2-years-7": "Indicates period of time between current pregnancy and previous birth\nAssess client’s physical and psychological adjustment if birth interval is less than two years",
+    "perinatal-3900-planned-pregnancy-8": "Defined by prenatal client’s response to the question\nAssess client’s adjustment to pregnancy, preparation for parenthood, and psychosocial status",
+    "perinatal-3900-gravida-9": "The total number of confirmed pregnancies that client has had (regardless of outcome)\nThis includes all confirmed pregnancies including current one. Refer to BC Antenatal Record (PSBC 1905 and 1905A): Guide for Completion.",
+    "perinatal-3900-term-10": "All pregnancies ending in birth 37 weeks gestation or after\nThis includes all pregnancies with birth occurring after 37 weeks gestation",
+    "perinatal-3900-preterm-11": "All pregnancies with birth occurring between 20 – 36 completed weeks of gestation\nThis includes the total number of previous pregnancies with birth occurring between 20 – 36 completed weeks gestation",
+    "perinatal-3900-abortion-induced-12": "Loss of pregnancies (medically induced) before 20 weeks\nThis includes all medically induced abortions before 20 weeks gestation and weighing under 500 gm",
+    "perinatal-3900-abortion-spontaneous-13": "Loss of pregnancies (spontaneous miscarriage) before 20 weeks\nThis includes all spontaneous miscarriages before 20 weeks gestation and weighing under 500 gm. Refer to BC Antenatal Record (PSBC 1905 and 1905A): Guide for Completion for more detail",
+    "perinatal-3900-living-14": "The total number of living children\nThe number of living children the client has given birth to",
+    "perinatal-3900-relevant-medical-history-15": "Indicates any relevant medical history\nReview and discuss relevant medical history that the client reports from previous or current pregnancy",
+    "perinatal-3900-obstetrical-history-16": "Indicates obstetrical history status\nReview and discuss obstetrical history with client. Prenatal care that is family centered, encourages active participation",
+    "perinatal-3900-aware-of-importance-of-prenatal-care-17": "Indicates aware of importance of prenatal care\nEngage and encourage active participation of the client and their family, this promotes optimal health and well-being for both client and baby. Regular, routine or risk related prenatal care is one of the best ways to promote a healthy birth",
+    "perinatal-3900-access-to-a-primary-care-provider-pcp-18": "Specify type of PCP who will be providing prenatal care (add PCP to Connections tab)\nFamily-centered care is informing the client of their right to choose the type of PCP they wish to have, but can be dependent on medical circumstances/risk and availability. Explore any barriers with access to PCP and prenatal care",
+    "perinatal-3900-plans-for-newborn-19": "Indicates plans for the guardianship of newborn\nIf undecided, explore options: parenting or adoption. Include follow up counselling, if needed",
+    "perinatal-3900-planned-location-of-birth-20": "Indicates planned location to deliver baby\nExplore plans on where client is planning to deliver her baby. If a hospital birth, encourage pre-admission, if a home birth/other location, encourage connecting with a Midwife. Refer to Baby’s Best Chance (BBC) Preparing to Give Birth",
+    "perinatal-3900-medication-use-prescription-over-the-counter-otc-herbal-21": "Indicates medication use (including prescription, OTC, and herbal)\nAll medication use during pregnancy is relevant to be noted, include type of medication, frequency and dosage, if known Consult or refer to PCP as needed. (See Nutrition Category regarding multivitamin-mineral supplement use)",
+    "perinatal-3900-prenatal-care-22": "Overall assessment of prenatal care\nEncourage client and their family to actively engage in prenatal care, which promotes optimal health and well-being for both client and baby",
+    "perinatal-3900-maintains-a-balance-of-sleep-and-activity-23": "Assess ability to manage activities for daily living, including ability to balance sleep and activity\nExplore ability to manage daily care needs for client and family. If there are no contraindications to physical activity (after consulting PCP), encourage to be physically active throughout pregnancy",
+    "perinatal-3900-adjusting-activities-as-pregnancy-progresses-24": "Assess ability to adjust activities as her pregnancy progresses\nAppropriate balance and level of activity needs adjusting as pregnancy progresses",
+    "perinatal-3900-physical-activity-levels-25": "Assess prenatal physical activity level\nDiscuss personally chosen and appropriate daily physical activity as being beneficial to building healthy lifestyle habits, as well as association with reducing risk of pregnancy complications and improving maternal physical and mental health",
+    "perinatal-3900-adequate-rest-sleep-26": "Assess ability to obtain adequate rest/sleep prenatally\nExplore client’s understanding of balancing adequate rest and sleep to maintain wellness during pregnancy",
+    "perinatal-3900-sedentary-behavior-screen-time-27": "Assess daily sedentary behavior and screen time\nExplore awareness of limiting sedentary behavior and screen time as being beneficial to building healthy lifestyle habits",
+    "perinatal-3900-height-in-centimeters-cm-28": "Height measurement at time of assessment (cm)\nRecord height in metric",
+    "perinatal-3900-pre-pregnancy-weight-in-kilograms-kg-29": "Weight of client before conception (kg)\nUnless a weight is already recorded in the chart, document client's recalled pre-pregnancy weight, in kg",
+    "perinatal-3900-pre-pregnancy-body-mass-index-bmi-30": "Pre-pregnancy BMI is calculated based on pre-pregnant weight and height\nCalculate once only, using pre-pregnancy weight. MOIS does not calculate BMI automatically; use the Pregnancy Weight Gain Calculator - Health Canada. The use of BMI for individual assessment is problematic as it does not account for body composition or body fat distribution. Many pregnancies experience weight gain outside the recommendations and have positive outcomes.",
+    "perinatal-3900-current-weight-kg-31": "Weight measurement at time of assessment (kg)\nRecord current weight in metric. Weight measurements are one of several screening tools. Weight gain is normal and will vary from person to person",
+    "perinatal-3900-history-of-dieting-for-weight-management-32": "Indicates a history of dieting for weight management\nA history of dieting or patient concerns about gestational weight gain can impact relationship with food and nutritional intake. Additional supports may be beneficial.",
+    "perinatal-3900-concerns-about-gestational-weight-gain-33": "Indicates concerns about gestational weight gain",
+    "perinatal-3900-vital-signs-34": "Assess blood pressure (BP), pulse, temperature measurements\nExplain expected normal ranges of vital signs for individual prenatal client. Refer to Pre-Eclampsia (HealthLink BC).",
+    "perinatal-3900-history-of-dental-health-issues-35": "Indicates a history of dental health issues\nIf a history of dental health issues, explore capacity to access dental health care treatment",
+    "perinatal-3900-dental-services-on-schedule-36": "Indicates receives regular routine dental care\nExplore importance of dental services, dental /oral health, knowledge, means and ability to care for her dental/oral health during pregnancy. Explore capacity to attend dental care services",
+    "perinatal-3900-dental-oral-health-status-37": "Assess mouth, teeth and gums, and mouth care practices\nExplore importance of dental services, dental /oral health, knowledge, means and ability to care for her dental/oral health during pregnancy. Explore capacity to attend dental care services",
+    "perinatal-3900-elimination-38": "Assess bowel and bladder function\nClient understands normal bowel and bladder function in pregnancy and knows when to seek medical advice. Refer to BBC",
+    "perinatal-3900-communicable-disease-cd-infection-39": "Indicates CD infection currently and historically, if relevant\nClient is knowledgeable about CD infections that can have negative effects in pregnancy; they engage with screening tests in pregnancy and takes precautions to avoid known exposure. Refer to PSBC Maternity Care Pathway",
+    "perinatal-3900-immunization-status-40": "Indicates routine immunizations are up to date according to available records or client’s recall\nClient engages in evidence based vaccine prevention including influenza vaccine during flu season, as per BCCDC Immunization Manual, Special Populations. They are aware of her rubella and varicella immunity, and takes precautions if immunity is low",
+    "perinatal-3900-restricted-diet-or-specialized-dietary-needs-41": "Indicates following a restricted diet or has specialized dietary needs\nIf concerns identified, client may benefit from a connection with a Local NH dietitian or Dietitian Services at HealthLink BC",
+    "perinatal-3900-awareness-of-dietary-recommendations-for-pregnancy-42": "Indicates awareness of dietary recommendations for pregnancy\nProvide information if client is seeking guidance regarding healthy eating for pregnancy. See Prenatal nutrition NH public webpage",
+    "perinatal-3900-use-of-multivitamin-mineral-supplement-with-folic-acid-iron-and-vitami-43": "Indicates use of multivitamin-mineral supplement, which includes folic acid, iron and vitamin D (i.e. prenatal vitamin)\nIf client is not regularly taking a multivitamin-mineral supplement with folic acid , iron , and vitamin D , explore barriers to intake",
+    "perinatal-3900-evidence-of-household-food-insecurity-44": "Indicates barriers to accessing a safe, sufficient and nutritious amount of food in the household\nConsider asking, \"Within the past 12 months, did you and other household members worry that food would run out before you got money to buy more?\" If evidence of household food insecurity, connect to financial aid opportunities as a first step. See NH Household food insecurity: Guidelines for health professionals",
+    "perinatal-3900-awareness-of-food-safety-recommendations-45": "Indicates awareness of safe food practices\nExplore knowledge, capacity and skills for safe food choices and safe food preparation and storage. Refer to BCCDC Food Safety & Pregnancy",
+    "perinatal-3900-nutrition-risk-indicators-46": "Indicates evidence of poor nutrition status or increased nutritional risk, which may require further assessment, intervention, or referral\nExplore risk factors that affect client’s ability to eat well during pregnancy. Explore needs and offer supports and referrals, where appropriate",
+    "perinatal-3900-existing-mental-health-disorder-47": "Indicates an existing mental health disorder\nMental health disorders can be well supported (medically and socially), with medication and a social plan. Refer client for counselling through IPT M ental H ealth Clinician, if available , o r to Specialized Services for enhanced support . Some communities may have a M ental H ealth Coordinator as part of the IPT that can support the referral process . See BC Reproductive Mental Health Program",
+    "perinatal-3900-informed-consent-obtained-to-administer-edinburgh-perinatal-depression-48": "Consent to administer the EPDS\nEPDS is recommended to be administered to assess for depression/anxiety between 28-32 weeks of pregnancy. Present information on purpose, benefits and potential risks with administering the EPDS screening. Refer to the NH clinical practice standard Prenatal Services and Perinatal Services BC (PSBC) Edinburgh Postnatal Depression Scale (EPDS).",
+    "perinatal-3900-epds-score-49": "Complete the EPDS form calculator, if consent obtained.\nScore is system derived from the completion of the EPDS form calculator. See PSBC EPDS Scoring Guide",
+    "perinatal-3900-response-to-epds-question-10-regarding-thoughts-of-self-harm-50": "Defined by response to EPDS question #10 regarding thoughts of self-harm.\nFor variance values and appropriate PCN follow up, refer to NH Perinatal Depression: Screening, Prevention, Early Intervention and Referral and Suicide Screening and Intervention",
+    "perinatal-3900-mental-health-51": "Indicates mental health status\nMental, social and emotional health conditions can be well supported (medically and socially), with a treatment or monitoring plan. Encourage discussions with PCP, referral to counselling and support resources. Refer to PSBC Best Practice Guidelines for Mental Health Disorders in the Perinatal Period Offer client resources such as BC Reproductive Mental Health Program or Pacific Postpartum Society resources",
+    "perinatal-3900-social-health-52": "Indicates social health status",
+    "perinatal-3900-emotional-health-53": "Indicates emotional health status",
+    "perinatal-3900-spiritual-health-54": "Indicates spiritual health status\nSpiritual health beliefs can often give support and strength to a client, especially during more stressful life events",
+    "perinatal-3900-alcohol-use-55": "Indicates current and/ or alcohol use during this pregnancy\nExplore and assess alcohol use leading up to pregnancy and during pregnancy, including number of drinks/week and per event. If revealed that alcohol use was stopped during pregnancy inquire as to when. Refer to PSBC Prenatal Care Pathway and Centre of Excellence for Women’s Health Doorways to Conversation . Assess for alcohol use by others in the home. Offer support, connection to preventive measures and referrals (as needed).",
+    "perinatal-3900-alcohol-use-drinks-week-drinks-per-event-56": "Indicates the number of drinks per week and the number of drinks per event",
+    "perinatal-3900-alcohol-use-by-others-in-the-home-57": "Indicates alcohol use by others in the home",
+    "perinatal-3900-cannabis-use-58": "Indicates current and /or cannabis use during this pregnancy\nExplore and assess cannabis use leading up to pregnancy and during pregnancy, including method of use, frequency and amount per use. If revealed that cannabis use was stopped during pregnancy, inquire as to when. Refer to PSBC Prenatal Care Pathway , PSBC Cannabis Use and Centre of Excellence for Women’s Health Doorways to Conversation . Offer support, connection to preventive measures and referrals (as needed)",
+    "perinatal-3900-cannabis-use-method-of-use-frequency-amount-per-use-59": "Indicates the method of use, frequency and amount used",
+    "perinatal-3900-tobacco-use-commercial-in-the-last-6-months-smoke-and-smoke-less-60": "Indicates tobacco use (commercial smoke and smokeless) in the last 6 months\n“Tobacco use” refers to the use of commercial tobacco products like cigarettes and chewing tobacco as opposed to traditional or ceremonial uses of tobacco . Explore and assess commercial tobacco use (smoke and smoke-less) in both the last 6 months and last 7 days, including the number of single use product/day. If revealed that tobacco use was stopped during pregnancy, inquire as to when. Refer to Type of Tobacco Product for more detail. Refer to PSBC Prenatal Care Pathway and NH Pregnancy: Tobacco and Vapour Products and Three A's Approach: Brief Intervention . Offer support and referrals (as needed)",
+    "perinatal-3900-tobacco-use-commercial-in-the-last-7-days-smoke-and-smoke-less-61": "Indicates tobacco use (commercial smoke and smokeless) in the last 7 days",
+    "perinatal-3900-tobacco-use-number-of-single-use-day-62": "Indicates the number of single use tobacco product per day",
+    "perinatal-3900-vapour-use-in-the-last-6-months-63": "Indicates vapour use in the last 6 months\nExplore and assess vapour use in both the last 6 months and last 7 days, including the number of single use product/day. If revealed that vapour use was stopped during pregnancy, inquire as to when. Refer to NH Pregnancy: Tobacco and Vapour Products and Three A's Approach: Brief Intervention . Offer support and referrals (as needed)",
+    "perinatal-3900-vapour-use-in-the-last-7-days-64": "Indicates vapour use in the last 7 days",
+    "perinatal-3900-vapour-use-number-of-single-use-day-65": "Indicates the number of single use vapour product per day",
+    "perinatal-3900-exposure-to-second-hand-and-or-third-hand-smoke-tobacco-cannabis-other-66": "Indicates exposure to second-hand and/or third had smoke (tobacco, cannabis, other combustibles)\nExplore and discuss second and third hand smoke and vapour exposures, the risks to pregnancy and family members; discuss options eliminating exposure. Refer to NH Second and Third-Hand Smoke . Address smoke and vapour exposure by using NH Three A's Approach: Brief Intervention",
+    "perinatal-3900-substance-use-67": "Indicates current and/ or substance use during this pregnancy\nExplore and assess substance use leading up to pregnancy and during pregnancy, including type of substance(s), pattern, method and frequency. If revealed that use was stopped during pregnancy, inquire as to when. Refer to PSBC Prenatal Care Pathway and Centre of Excellence for Women’s Health Doorways to Conversation . Offer support, connection to preventive measures and referrals (as needed)",
+    "perinatal-3900-substance-use-substance-pattern-method-frequency-68": "Indicates the type, pattern, method and frequency of substance use",
+    "perinatal-3900-substance-use-by-others-in-the-home-69": "Indicates substance use by others in the home",
+    "perinatal-3900-naloxone-kit-offered-70": "Indicates that a naloxone kit was offered\nOffer a naloxone kit to clients and their family members; allows for greater access to life saving measures",
+    "perinatal-3900-aware-of-infectious-and-environmental-hazards-71": "Indicates aware of infectious and environmental hazards\nExplore awareness of infectious, environmental, and physical hazards that could have negative effects in pregnancy and precautions to avoid them. Assess for possible exposure to pregnancy related hazards. Refer to PSBC Prenatal Care Pathway and HealthLinkBC",
+    "perinatal-3900-aware-of-physical-hazards-72": "Indicates aware of physical hazards",
+    "perinatal-3900-exposure-to-hazards-in-pregnancy-73": "Indicates exposure to hazards in pregnancy",
+    "perinatal-3900-exposure-to-physical-other-abuse-74": "Indicates exposure to physical, or other abuse\nAssess awareness of what constitutes exposure to physical and other abuse, (including domestic, spousal/partner and other relationships). Refer to local resources or community support. Refer to PSBC Prenatal Care Pathway , VictimL inkBC and HealthLinkBC . Refer to Ministry of Children and Families (MCFD), Ministry of Health (MoH) and Delegated Aboriginal Agencies Collaborative Practice Protocol Agreement Compassionate and trauma-informed care helps to promote respect, resilience, and trust. Watch this NH Indigenous Health video about Compassionate-Informed Care and review T rauma-Informed Practice resources from Centre for Excellent in Women’s Health",
+    "perinatal-3900-relationship-safety-75": "Indicates relationship safety\nAssess relationship with an intimate partner, including physical, sexual, emotional, spiritual and financial safety. Refer to MCFD, MoH and Delegated Aboriginal Agencies Collaborative Practice Protocol Agreement . Refer to PSBC Prenatal Care Pathway , VictimL inkBC and HealthLinkBC Compassionate and trauma-informed care helps to promote respect, resilience, and trust. Watch this NH Indigenous Health video about Compassionate-Informed Care and review T rauma-Informed Practice resources from Centre for Excellent in Women’s Health",
+    "perinatal-3900-injury-prevention-in-pregnancy-76": "Indicates overall injury prevention in pregnancy\nDiscuss safety related topics and refer to safety information resources in the Adult Safety Quick Reference Guide . Assess awareness of injury prevention precautions as client’s pregnancy progresses",
+    "perinatal-3900-awareness-of-prenatal-education-options-77": "Indicates awareness of prenatal education options\nExplore prenatal education options and resources in community",
+    "perinatal-3900-prenatal-education-preferences-78": "Indicates the type(s) of prenatal education preferences\nExplore and discuss personal choices of prenatal education, there may be a variety of options in the community to connect with other expectant parents Refer to online or booklet option BBC , if client wishing Encourage sign up for SmartMom (free text messaging program) Encourage clients to visit the Prenatal Classes and Education NH webpage for more information",
+    "perinatal-3900-awareness-of-fetal-growth-and-development-79": "Indicates awareness of fetal growth and development\nExplore and engage discussion of fetal growth and development through family centered care",
+    "perinatal-3900-aware-of-physical-changes-occurring-coming-80": "Indicates awareness of physical changes occurring and coming soon\nExplore current and anticipatory physical changes to anticipate as pregnancy progresses",
+    "perinatal-3900-aware-of-comfort-measures-in-pregnancy-81": "Indicates awareness of comfort measures in pregnancy\nDiscuss problem solving or sourcing out comfort measures during her pregnancy. Refer to BBC",
+    "perinatal-3900-aware-of-warning-signs-medical-attention-82": "Indicates aware of warning signs that require medical attention\nDiscuss warning signs which require medical attention, inform to call HealthLinkBC (811) , book with PCP or attend ER for follow up",
+    "perinatal-3900-concerns-about-pregnancy-labour-and-delivery-83": "Indicates concerns about the pregnancy, labour or delivery\nExplore concerns about pregnancy, labour or delivery that can be discussed with the team of health care providers",
+    "perinatal-3900-has-realistic-expectations-84": "Indicates realistic expectations about pregnancy, labour and delivery\nExplore knowledge of realistic anticipatory expectations, support client in discussion. Provide guidance and evidence based information",
+    "perinatal-3900-evidence-of-coping-skills-85": "Indicates evidence of coping skills\nExplore coping skills and supports to manage emotional, physical and lifestyle changes",
+    "perinatal-3900-prenatal-knowledge-86": "Indicates overall assessment of client’s prenatal knowledge\nDiscuss and engage client in learning about pregnancy and birthing process. Refer to BBC",
+    "perinatal-3900-has-a-birth-plan-87": "Indicates has a birth plan\nExplore client’s preferences during labour, birth, and the days following birth. Refer to BBC Your Birth Wishes",
+    "perinatal-3900-aware-of-signs-of-labour-88": "Indicates aware of the signs of labour\nDiscuss signs of labour and the steps to take for follow up",
+    "perinatal-3900-aware-of-birthing-process-89": "Indicates aware of the birthing process\nDiscuss individual options during the stages of the labour and birthing process. Refer to BBC",
+    "perinatal-3900-access-to-labour-and-delivery-support-90": "Indicates access to labour and delivery support\nExplore preparing for supports as labour and delivery approaches",
+    "perinatal-3900-preparation-for-birth-91": "Indicates aware of preparations for birth\nExplore preparing for birth of baby by gathering information about the birthing process, options, supports and household arrangements",
+    "perinatal-3900-previous-breastfeeding-experience-92": "Indicates previous breastfeeding experience\nDiscuss previous breastfeeding experience",
+    "perinatal-3900-knowledge-about-breastfeeding-93": "Indicates knowledge about breastfeeding\nA client who has been provided with information about the importance and process of breastfeeding, is more likely to initiate and maintain breastfeeding. Explore local resources for breastfeeding support and education. Refer to PSBC Breastfeeding resources and Baby's Best Chance , Learning to breastfeed NH public webpage",
+    "perinatal-3900-provide-education-materials-about-breastfeeding-and-use-of-human-milk-94": "Indicates provided with educational materials about breastfeeding and using human milk.\nExplain and offer educational materials regarding breastfeeding with follow up support. Refer to PSBC Breastfeeding resources and Baby's Best Chance",
+    "perinatal-3900-provide-opportunity-to-discuss-concerns-and-information-regarding-infa-95": "Indicates client received opportunity to discuss concerns and information regarding infant feeding\nDiscuss concerns about infant feeding. Discuss all items in check box list (i.e. importance, risks and costs of human milk substitutes, difficulty of reversing decision once breastfeeding is stopped) A client who is given opportunity to discuss concerns and have questions answered is better able to make an informed choice. Refer to PSBC Breastfeeding resources, PSBC and Ministry of Health (MH) Infant Formula: What You Need to Know and Informed Decision Making: Having Meaningful Conversations Regarding Infant Feeding",
+    "perinatal-3900-support-informed-decision-making-about-infant-feeding-96": "Indicates client received support to make an informed decision about infant feeding (select all that apply) Check box choices: Importance of Breastfeeding for Baby, Mother, Family, and Community; Health Consequences and Risks of Not Breastfeeding for Baby and Mother; Risks and Costs of Human Milk Substitutes; Difficulty of Reversing Decision Once Breastfeeding is Stopped\"",
+    "perinatal-3900-informed-decision-not-to-breastfeed-97": "Indicates an informed decision not to breastfeed\nA client has the right to make an about using . PCN supports by providing information, guidance and education",
+    "perinatal-3900-provide-written-materials-on-preparation-storage-and-feeding-of-human--98": "Indicates provided with written materials on preparation, storage and feeding of human milk substitute, (if applicable)\nExplain and offer written educational materials for safe preparation, storage, feeding and transportation of with follow up. Refer to PSBC and MH Infant Formula: What You Need to Know",
+    "perinatal-3900-awareness-of-equipment-supplies-and-resources-required-to-safely-trans-99": "Indicates awareness of equipment, supplies and resources required to safely transport and care for newborn\nExplore knowledge and awareness of what will be required to care for her newborn safely, including options to obtain items needed",
+    "perinatal-3900-access-to-postpartum-support-100": "Indicates access to postpartum support\nEngage in discussion regarding planning ahead for access to resources and supports",
+    "perinatal-3900-preparation-for-parenthood-101": "Indicates preparation for parenthood\nExplore readiness and adjustment with transitioning to role of becoming a client",
+    "perinatal-3900-spouse-partner-involved-102": "Indicates spouse or partner involvement\nAssess partner/spouse involvement. A client with a supportive spouse/partner has increased support to cope with stresses in pregnancy and early motherhood",
+    "perinatal-3900-personal-support-system-103": "Indicates a personal support system\nAssess personal support system. A client with personal and community supports has increased resources to assist in managing the stresses in pregnancy and early motherhood",
+    "perinatal-3900-social-services-currently-involved-104": "Indicates whether client or their immediate family are currently receiving social services support\nIf currently involved with Ministry of Children & Family Development, it may be helpful to make a revised supportive plan, with client consent. Review NH Memo End of MCFD birth alerts . MCFD Voluntary Prenatal Intervention Services Orientation . Refer to MCFD, MoH and Delegated Aboriginal Agencies Collaborative Practice Protocol Agreement",
+    "perinatal-3900-access-to-support-105": "Indicates access to support\nExplore local community support options for client to connect with peers and other expectant parents",
+    "perinatal-3900-highest-level-of-education-106": "Indicates highest level of education\nA client’s educational level can often be a factor in determining the economic and social environment and stability. Explore ongoing learning and education opportunities of interest",
+    "perinatal-3900-stable-housing-107": "Indicates stable housing situation\nStable, safe and secure housing supports a client’s physical, psychological and social well-being If a client is at risk for unstable, unsafe or insecure housing discuss options",
+    "perinatal-3900-number-of-places-lived-in-last-2-years-108": "Number of places the client has lived in during the past 2 years\nStable, safe and secure housing supports a client’s physical, psychological and social well-being If a client is at risk for unstable, unsafe or insecure housing discuss options",
+    "perinatal-3900-adequate-financing-109": "Indicates access to adequate finances\nExplore whether there is adequate finances to meet their and their family's changing essential needs",
+    "perinatal-3900-aware-of-community-support-resources-110": "Indicates aware of community support resources\nThere may be a variety of community and support resources available: POP, Friendship Center, and drop in programs that may be of interest to client. Explore any possible barriers to access",
+    "perinatal-3900-access-to-resources-111": "Indicates access to resources\nThere may be a variety of community and support resources available: POP, Friendship Center, and drop in programs that may be of interest to client. Explore any possible barriers to access",
+    "perinatal-3900-variance-vulnerability-112": "Indicates variances or vulnerabilities have been identified\nVariance and vulnerability identified early on in a client’s pregnancy allows for time, resources and supports to be discussed and decided on",
+    "perinatal-3900-internal-request-for-service-referral-113": "Internal request for service or referral that has been consented to\nThis includes internal additional supports and services the client may benefit from, (utilizing shared C-MOIS or other standard referral process)",
+    "perinatal-3900-external-referral-114": "External referral that has been consented to\nThis includes external additional supports and services the client may benefit from, (utilizing standard referral process)"
+  },
+  "fieldSections": {
+    "perinatal-3900-time-of-assessment-1": "Assessment Occurrence",
+    "perinatal-3900-method-of-contact-2": "Assessment Occurrence",
+    "perinatal-3900-number-of-weeks-pregnant-3": "Present Pregnancy",
+    "perinatal-3900-estimated-date-of-delivery-4": "Present Pregnancy",
+    "perinatal-3900-trimester-5": "Present Pregnancy",
+    "perinatal-3900-first-pregnancy-6": "Present Pregnancy",
+    "perinatal-3900-birth-interval-less-than-2-years-7": "Present Pregnancy",
+    "perinatal-3900-planned-pregnancy-8": "Present Pregnancy",
+    "perinatal-3900-gravida-9": "Obstetrical History",
+    "perinatal-3900-term-10": "Obstetrical History",
+    "perinatal-3900-preterm-11": "Obstetrical History",
+    "perinatal-3900-abortion-induced-12": "Obstetrical History",
+    "perinatal-3900-abortion-spontaneous-13": "Obstetrical History",
+    "perinatal-3900-living-14": "Obstetrical History",
+    "perinatal-3900-relevant-medical-history-15": "Obstetrical History",
+    "perinatal-3900-obstetrical-history-16": "Obstetrical History",
+    "perinatal-3900-aware-of-importance-of-prenatal-care-17": "Prenatal Care",
+    "perinatal-3900-access-to-a-primary-care-provider-pcp-18": "Prenatal Care",
+    "perinatal-3900-plans-for-newborn-19": "Prenatal Care",
+    "perinatal-3900-planned-location-of-birth-20": "Prenatal Care",
+    "perinatal-3900-medication-use-prescription-over-the-counter-otc-herbal-21": "Prenatal Care",
+    "perinatal-3900-prenatal-care-22": "Prenatal Care",
+    "perinatal-3900-maintains-a-balance-of-sleep-and-activity-23": "Physical Activity, Rest/Sleep, and Sedentary Behaviour",
+    "perinatal-3900-adjusting-activities-as-pregnancy-progresses-24": "Physical Activity, Rest/Sleep, and Sedentary Behaviour",
+    "perinatal-3900-physical-activity-levels-25": "Physical Activity, Rest/Sleep, and Sedentary Behaviour",
+    "perinatal-3900-adequate-rest-sleep-26": "Physical Activity, Rest/Sleep, and Sedentary Behaviour",
+    "perinatal-3900-sedentary-behavior-screen-time-27": "Physical Activity, Rest/Sleep, and Sedentary Behaviour",
+    "perinatal-3900-height-in-centimeters-cm-28": "Physiological",
+    "perinatal-3900-pre-pregnancy-weight-in-kilograms-kg-29": "Physiological",
+    "perinatal-3900-pre-pregnancy-body-mass-index-bmi-30": "Physiological",
+    "perinatal-3900-current-weight-kg-31": "Physiological",
+    "perinatal-3900-history-of-dieting-for-weight-management-32": "Physiological",
+    "perinatal-3900-concerns-about-gestational-weight-gain-33": "Physiological",
+    "perinatal-3900-vital-signs-34": "Physiological",
+    "perinatal-3900-history-of-dental-health-issues-35": "Physiological",
+    "perinatal-3900-dental-services-on-schedule-36": "Physiological",
+    "perinatal-3900-dental-oral-health-status-37": "Physiological",
+    "perinatal-3900-elimination-38": "Physiological",
+    "perinatal-3900-communicable-disease-cd-infection-39": "Physiological",
+    "perinatal-3900-immunization-status-40": "Physiological",
+    "perinatal-3900-restricted-diet-or-specialized-dietary-needs-41": "Nutrition",
+    "perinatal-3900-awareness-of-dietary-recommendations-for-pregnancy-42": "Nutrition",
+    "perinatal-3900-use-of-multivitamin-mineral-supplement-with-folic-acid-iron-and-vitami-43": "Nutrition",
+    "perinatal-3900-evidence-of-household-food-insecurity-44": "Nutrition",
+    "perinatal-3900-awareness-of-food-safety-recommendations-45": "Nutrition",
+    "perinatal-3900-nutrition-risk-indicators-46": "Nutrition",
+    "perinatal-3900-existing-mental-health-disorder-47": "Psychosocial",
+    "perinatal-3900-informed-consent-obtained-to-administer-edinburgh-perinatal-depression-48": "Psychosocial",
+    "perinatal-3900-epds-score-49": "Psychosocial",
+    "perinatal-3900-response-to-epds-question-10-regarding-thoughts-of-self-harm-50": "Psychosocial",
+    "perinatal-3900-mental-health-51": "Psychosocial",
+    "perinatal-3900-social-health-52": "Psychosocial",
+    "perinatal-3900-emotional-health-53": "Psychosocial",
+    "perinatal-3900-spiritual-health-54": "Psychosocial",
+    "perinatal-3900-alcohol-use-55": "Tobacco and Substance Use",
+    "perinatal-3900-alcohol-use-drinks-week-drinks-per-event-56": "Tobacco and Substance Use",
+    "perinatal-3900-alcohol-use-by-others-in-the-home-57": "Tobacco and Substance Use",
+    "perinatal-3900-cannabis-use-58": "Tobacco and Substance Use",
+    "perinatal-3900-cannabis-use-method-of-use-frequency-amount-per-use-59": "Tobacco and Substance Use",
+    "perinatal-3900-tobacco-use-commercial-in-the-last-6-months-smoke-and-smoke-less-60": "Tobacco and Substance Use",
+    "perinatal-3900-tobacco-use-commercial-in-the-last-7-days-smoke-and-smoke-less-61": "Tobacco and Substance Use",
+    "perinatal-3900-tobacco-use-number-of-single-use-day-62": "Tobacco and Substance Use",
+    "perinatal-3900-vapour-use-in-the-last-6-months-63": "Tobacco and Substance Use",
+    "perinatal-3900-vapour-use-in-the-last-7-days-64": "Tobacco and Substance Use",
+    "perinatal-3900-vapour-use-number-of-single-use-day-65": "Tobacco and Substance Use",
+    "perinatal-3900-exposure-to-second-hand-and-or-third-hand-smoke-tobacco-cannabis-other-66": "Tobacco and Substance Use",
+    "perinatal-3900-substance-use-67": "Tobacco and Substance Use",
+    "perinatal-3900-substance-use-substance-pattern-method-frequency-68": "Tobacco and Substance Use",
+    "perinatal-3900-substance-use-by-others-in-the-home-69": "Tobacco and Substance Use",
+    "perinatal-3900-naloxone-kit-offered-70": "Tobacco and Substance Use",
+    "perinatal-3900-aware-of-infectious-and-environmental-hazards-71": "Safety in Pregnancy",
+    "perinatal-3900-aware-of-physical-hazards-72": "Safety in Pregnancy",
+    "perinatal-3900-exposure-to-hazards-in-pregnancy-73": "Safety in Pregnancy",
+    "perinatal-3900-exposure-to-physical-other-abuse-74": "Safety in Pregnancy",
+    "perinatal-3900-relationship-safety-75": "Safety in Pregnancy",
+    "perinatal-3900-injury-prevention-in-pregnancy-76": "Safety in Pregnancy",
+    "perinatal-3900-awareness-of-prenatal-education-options-77": "Prenatal K nowledge",
+    "perinatal-3900-prenatal-education-preferences-78": "Prenatal K nowledge",
+    "perinatal-3900-awareness-of-fetal-growth-and-development-79": "Prenatal K nowledge",
+    "perinatal-3900-aware-of-physical-changes-occurring-coming-80": "Prenatal K nowledge",
+    "perinatal-3900-aware-of-comfort-measures-in-pregnancy-81": "Prenatal K nowledge",
+    "perinatal-3900-aware-of-warning-signs-medical-attention-82": "Prenatal K nowledge",
+    "perinatal-3900-concerns-about-pregnancy-labour-and-delivery-83": "Prenatal K nowledge",
+    "perinatal-3900-has-realistic-expectations-84": "Prenatal K nowledge",
+    "perinatal-3900-evidence-of-coping-skills-85": "Prenatal K nowledge",
+    "perinatal-3900-prenatal-knowledge-86": "Prenatal K nowledge",
+    "perinatal-3900-has-a-birth-plan-87": "Preparation for Birth",
+    "perinatal-3900-aware-of-signs-of-labour-88": "Preparation for Birth",
+    "perinatal-3900-aware-of-birthing-process-89": "Preparation for Birth",
+    "perinatal-3900-access-to-labour-and-delivery-support-90": "Preparation for Birth",
+    "perinatal-3900-preparation-for-birth-91": "Preparation for Birth",
+    "perinatal-3900-previous-breastfeeding-experience-92": "Breastfeeding and Infant Feeding",
+    "perinatal-3900-knowledge-about-breastfeeding-93": "Breastfeeding and Infant Feeding",
+    "perinatal-3900-provide-education-materials-about-breastfeeding-and-use-of-human-milk-94": "Breastfeeding and Infant Feeding",
+    "perinatal-3900-provide-opportunity-to-discuss-concerns-and-information-regarding-infa-95": "Breastfeeding and Infant Feeding",
+    "perinatal-3900-support-informed-decision-making-about-infant-feeding-96": "Breastfeeding and Infant Feeding",
+    "perinatal-3900-informed-decision-not-to-breastfeed-97": "Breastfeeding and Infant Feeding",
+    "perinatal-3900-provide-written-materials-on-preparation-storage-and-feeding-of-human--98": "Breastfeeding and Infant Feeding",
+    "perinatal-3900-awareness-of-equipment-supplies-and-resources-required-to-safely-trans-99": "Preparation for Parenthood",
+    "perinatal-3900-access-to-postpartum-support-100": "Preparation for Parenthood",
+    "perinatal-3900-preparation-for-parenthood-101": "Preparation for Parenthood",
+    "perinatal-3900-spouse-partner-involved-102": "Support",
+    "perinatal-3900-personal-support-system-103": "Support",
+    "perinatal-3900-social-services-currently-involved-104": "Support",
+    "perinatal-3900-access-to-support-105": "Support",
+    "perinatal-3900-highest-level-of-education-106": "Resources",
+    "perinatal-3900-stable-housing-107": "Resources",
+    "perinatal-3900-number-of-places-lived-in-last-2-years-108": "Resources",
+    "perinatal-3900-adequate-financing-109": "Resources",
+    "perinatal-3900-aware-of-community-support-resources-110": "Resources",
+    "perinatal-3900-access-to-resources-111": "Resources",
+    "perinatal-3900-variance-vulnerability-112": "Variance/ Vulnerability",
+    "perinatal-3900-internal-request-for-service-referral-113": "Request for Service/ Referral",
+    "perinatal-3900-external-referral-114": "Request for Service/ Referral"
+  },
+  "readonlyFields": [
+    "perinatal-3900-epds-score-49",
+    "perinatal-3900-response-to-epds-question-10-regarding-thoughts-of-self-harm-50"
+  ],
+  "mandatory": [],
+  "sourceSections": [
+    "Assessment Occurrence",
+    "Obstetrical History",
+    "Present Pregnancy",
+    "Obstetrical History",
+    "General Health",
+    "Prenatal Care",
+    "Physical Activity, Rest/Sleep, and Sedentary Behaviour",
+    "Physiological",
+    "Nutrition",
+    "Psychosocial",
+    "Tobacco and Substance Use",
+    "Safety/ Injury Prevention",
+    "Safety in Pregnancy",
+    "Prenatal Education",
+    "Prenatal K nowledge",
+    "Preparation for Birth",
+    "Breastfeeding and Infant Feeding",
+    "Preparation for Parenthood",
+    "Support/ Resources",
+    "Support",
+    "Resources",
+    "Variance/ Vulnerability",
+    "Request for Service/ Referral"
+  ],
+  "sourceStatusFlags": [],
+  "sourceDocumentMetadata": {
+    "MOIS Module": "Patient Chart",
+    "MOIS Folder": "Encounter/Dynamic Forms",
+    "MOIS Version": "02.29.16",
+    "Page Status": "COMPLETE"
+  },
+  "sourceLabelMetadata": [
+    {
+      "name": "dynamic_form",
+      "namespace": "global"
+    },
+    {
+      "name": "mois",
+      "namespace": "global"
+    },
+    {
+      "name": "mois_standard",
+      "namespace": "global"
+    },
+    {
+      "name": "perinatal",
+      "namespace": "global"
+    },
+    {
+      "name": "standard",
+      "namespace": "global"
+    }
+  ],
+  "creatorOnly": true,
+  "sourceEdition": "CIH90751081 MOIS2.27.21",
+  "signReasons": [
+    "Complete"
+  ],
+  "unsignReasons": [
+    "Correction",
+    "Incomplete"
+  ],
+  "commitSignature": true,
+  "showPrevious": true,
+  "epdsBindings": [
+    {
+      "score": "perinatal-3900-epds-score-49",
+      "response10": "perinatal-3900-response-to-epds-question-10-regarding-thoughts-of-self-harm-50"
+    }
+  ]
+}

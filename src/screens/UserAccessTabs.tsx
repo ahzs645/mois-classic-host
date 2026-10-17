@@ -1,3 +1,4 @@
+import {isMhkSourceAccess,mhkAccess,mhkAccessOutcomes} from '../data/cih-mhk-source'
 import { useScreenReport } from '../host/screen-state'
 import { useMemo, useState, type ReactNode } from 'react'
 import { PBBand, PBCheckbox, PBDataWindow, PBRadio, pbSlug, type PBTreeNode } from '../pb'
@@ -115,6 +116,8 @@ export function windowAccessRows(module: string): WindowAccessRow[] {
 }
 
 export function ModuleWindowAccessTab({ override = false, pad = PANE_PAD }: { override?: boolean; pad?: string }) {
+  const sourceAccess=mhkAccess.use()
+  useScreenReport(mhkAccessOutcomes())
   const [modRow, setModRow] = useState(0)
   const module = MODULE_ACCESS_ROWS[modRow]?.module ?? MODULE_ACCESS_ROWS[0]!.module
   /* the right pane follows the module selected on the left */
@@ -126,7 +129,7 @@ export function ModuleWindowAccessTab({ override = false, pad = PANE_PAD }: { ov
   ))
   const [last, setLast] = useState<string | null>(null)
   useScreenReport(last ? { cell: last, checked: Boolean(ticks[last]) } : {})
-  const tick = (cell: string) => (v: boolean) => { setTicks((t) => ({ ...t, [cell]: v })); setLast(cell) }
+  const tick = (cell: string) => (v: boolean) => { if(isMhkSourceAccess()){const node=windowRows.findIndex(row=>row.node==='myhealthkey');if(cell===`window-override-${pbSlug(module)}:${node}`)mhkAccess.set(s=>({...s,draft:{...s.draft,override:v}}));if(cell===`window-access-${pbSlug(module)}:${node}`)mhkAccess.set(s=>({...s,draft:{...s.draft,access:v}}))};setTicks((t) => ({ ...t, [cell]: v })); setLast(cell) }
   const [winRow, setWinRow] = useState(0)
   /* by module and row, so each module's tree keeps its own levels */
   const [level, setLevel] = useState<Record<string, string>>({})
@@ -216,9 +219,9 @@ export function ModuleWindowAccessTab({ override = false, pad = PANE_PAD }: { ov
                 render: (r: WindowAccessRow, i: number) => (
                   <PBCheckbox
                     label="Override"
-                    checked={Boolean(ticks[`window-override-${key(i)}`] ?? r.override)}
+                    checked={isMhkSourceAccess()&&r.node==='myhealthkey'?sourceAccess.draft.override:Boolean(ticks[`window-override-${key(i)}`] ?? r.override)}
                     onChange={tick(`window-override-${key(i)}`)}
-                    tutorialId={`host.mois.cell.window-override-${pbSlug(r.node)}-${i}`}
+                    tutorialId={isMhkSourceAccess()&&r.node==='myhealthkey'?'host.mois.field.mhk-source-access-override':`host.mois.cell.window-override-${pbSlug(r.node)}-${i}`}
                   />
                 ),
               }]
@@ -232,9 +235,9 @@ export function ModuleWindowAccessTab({ override = false, pad = PANE_PAD }: { ov
               render: (r: WindowAccessRow, i: number) => (
                 <PBCheckbox
                   label="Access"
-                  checked={ticks[`window-access-${key(i)}`] ?? Boolean(r.access)}
+                  checked={isMhkSourceAccess()&&r.node==='myhealthkey'?sourceAccess.draft.access:ticks[`window-access-${key(i)}`] ?? Boolean(r.access)}
                   onChange={tick(`window-access-${key(i)}`)}
-                  tutorialId={`host.mois.cell.window-access-${pbSlug(r.node)}-${i}`}
+                  tutorialId={isMhkSourceAccess()&&r.node==='myhealthkey'?'host.mois.field.mhk-source-access-enable':`host.mois.cell.window-access-${pbSlug(r.node)}-${i}`}
                 />
               ),
             },
@@ -250,8 +253,9 @@ export function ModuleWindowAccessTab({ override = false, pad = PANE_PAD }: { ov
                       <PBRadio
                         name={`wa-${key(i)}`}
                         label={lv}
-                        checked={(level[key(i)] ?? r.level) === lv}
-                        onChange={() => setLevel({ ...level, [key(i)]: lv })}
+                        checked={(isMhkSourceAccess()&&r.node==='myhealthkey'?sourceAccess.draft.level:level[key(i)] ?? r.level) === lv}
+                        tutorialId={isMhkSourceAccess()&&r.node==='myhealthkey'?`host.mois.field.mhk-source-access-${pbSlug(lv)}`:undefined}
+                        onChange={() => {setLevel({ ...level, [key(i)]: lv });if(isMhkSourceAccess()&&r.node==='myhealthkey')mhkAccess.set(s=>({...s,draft:{...s.draft,level:lv}}))}}
                       />
                     </span>
                   ))}

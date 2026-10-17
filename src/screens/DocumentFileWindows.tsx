@@ -1,4 +1,7 @@
-import type { ReactNode } from 'react'
+import {isPaperRecovery2023Record} from '../data/cih-paper-recovery2023-source'
+import {CihPaperRecovery2023Viewer} from './CihPaperRecovery2023'
+import { documentAttachmentBinding, useCihDocumentAttachments } from '../data/cih-document-attachments'
+import { useState, type ReactNode } from 'react'
 import { useSystemSetting } from '../data/accessSettings'
 import { useChartAttachment } from '../data/charts/attachments'
 import type { MoisRecord } from '../data/charts'
@@ -6,6 +9,7 @@ import { usePatient } from '../data/patient-context'
 import { registerScreenWindows, useScreenWindow } from '../host/screen-windows'
 import { PBButton, PBMessageBox } from '../pb'
 import { DesktopLayer, ModalWindow } from './dialogKit'
+import { MoveReportPrintWindow } from './MoveReportPrintWindow'
 import { MoisViewerWindow, paperFormPageSize } from './MoisViewerWindow'
 
 /* ============================================================================
@@ -90,10 +94,11 @@ function missingText(r: MoisRecord): string {
 /** The opened document: the viewer, the letter's text, or the message box. */
 export function DocumentFileWindow({ record, onClose }: { record: MoisRecord; onClose: () => void }) {
   const { chart } = usePatient()
+  const [printing, setPrinting] = useState(false)
   const viewerMode = useSystemSetting('MOIS Viewer Mode').toUpperCase()
   const file = useChartAttachment(chart, record.str_link)
   let body: ReactNode = null
-  if (file.status === 'missing') {
+  if(isPaperRecovery2023Record(chart,record)){body=<CihPaperRecovery2023Viewer record={record} onClose={onClose}/>} else if (file.status === 'missing') {
     body = (
       <PBMessageBox
         title="Documents"
@@ -107,18 +112,21 @@ export function DocumentFileWindow({ record, onClose }: { record: MoisRecord; on
     )
   } else if (file.status === 'ready' && file.attachment.kind === 'pdf') {
     const form = record.str_note ?? record.str_source_code ?? ''
-    body = <MoisViewerWindow embedded={viewerMode !== 'S'} form={form} fileName={record.str_link} pageSize={paperFormPageSize(form)} onClose={onClose} />
+    body = <MoisViewerWindow embedded={viewerMode !== 'S'} form={form} fileName={record.str_link} pageSize={paperFormPageSize(form)} onPrint={() => setPrinting(true)} onClose={onClose} />
   } else if (file.status === 'ready') {
     body = <DocumentTextWindow record={record} text={file.text ?? ''} onClose={onClose} />
   }
-  return body && <DesktopLayer>{body}</DesktopLayer>
+  return body && <DesktopLayer>{body}{printing && <MoveReportPrintWindow node="documents" record={record} onClose={() => setPrinting(false)} />}</DesktopLayer>
 }
 
 /** Documents' double-click and the window it opens; inert off Documents. */
 export function useDocumentFile({ active, records }: { active: boolean; records: (MoisRecord | undefined)[] }) {
   const slot = useScreenWindow()
+  const attachments = useCihDocumentAttachments()
+  const { chart } = usePatient()
   const index = active && slot.is(DOCUMENT_FILE_WINDOW) && typeof slot.window?.args?.index === 'number' ? slot.window.args.index : -1
-  const record = index >= 0 ? records[index] : undefined
+  const source = index >= 0 ? records[index] : undefined
+  const record: MoisRecord | undefined = source ? { ...source, str_link: documentAttachmentBinding(chart, source, attachments).file ?? '' } : undefined
   return {
     /** a double-click (or Enter) on the folder's row `index` */
     open: (index: number) => { if (active && records[index]) slot.open(DOCUMENT_FILE_WINDOW, { index }) },

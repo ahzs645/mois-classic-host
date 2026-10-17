@@ -1,4 +1,6 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import {TemplateMediaPreview} from './CihTemplateMedia'
+import {validTemplateMedia,TRAINING_DOCX_PARAGRAPHS,TRAINING_TEMPLATE_FILE,type TemplateMedia} from '../data/cih-template-media'
+import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import {
   IMPORTED_DOCX_BODY, templateCounts, tagToken, useTemplateBodies,
   type DesignerStart, type TemplateBody, type TemplateLine, type TemplateRegion, type TemplateToken,
@@ -6,7 +8,7 @@ import {
 import { TEMPLATE_PREVIEW } from '../data/letterSetup'
 import { LW } from '../data/letterWriter'
 import { nowStamp } from '../data/letterDocs'
-import { pbSlug } from '../pb'
+import { pbSlug, usePBInstrumentation } from '../pb'
 
 /* ============================================================================
    The page a letter TEMPLATE is designed on — the Letter Writer's template
@@ -48,6 +50,7 @@ const blank = (region: TemplateRegion = 'body'): TemplateLine => ({ region, toke
 
 /** Where a new template's page starts (New Letter's three options). */
 export function startingBody(start: DesignerStart | undefined, bodies: Record<string, TemplateBody>): TemplateBody {
+  if(start?.option==='file'&&start.file===TRAINING_TEMPLATE_FILE)return {lines:TRAINING_DOCX_PARAGRAPHS.map(s=>({region:'body',tokens:[{t:'text',s}]})),importedFrom:TRAINING_TEMPLATE_FILE}
   if (start?.option === 'file') return { ...IMPORTED_DOCX_BODY, importedFrom: start.file }
   if (start?.option === 'template' && start.from) return bodies[start.from] ?? { lines: [blank()] }
   if (start?.option === 'blank') return { lines: [blank()] }
@@ -83,10 +86,14 @@ export function useTemplateDesign(name: string, start?: DesignerStart) {
   return {
     name,
     lines,
+    selectedMedia:(()=>{const t=at(selected);return t?.t==='text'?t.media:undefined})(),
+    addMedia:(media:TemplateMedia)=>{if(validTemplateMedia(media))insertToken({t:'text',s:media.file,media})},
+    updateMedia:(media:TemplateMedia)=>{const t=at(selected);if(!selected||t?.t!=='text'||!t.media||!validTemplateMedia(media))return;const next=clone(lines);next[selected.line].tokens[selected.token]={...t,media};edit(next)},
     version,
     caret,
     selected,
     saved,
+    cloneOriginalPreserved:saved&&name==='CIH TRAINING MEDIA COPY'&&bodies['CIH TRAINING MEDIA']?.lines.some(l=>l.tokens.some(t=>t.t==='text'&&t.s==='TRAINING ORIGINAL TEMPLATE'))&&bodies[name]?.lines.some(l=>l.tokens.some(t=>t.t==='text'&&t.s==='TRAINING COPIED TEMPLATE')),
     prompt,
     firstOnly,
     importedFrom: initial.importedFrom,
@@ -102,12 +109,19 @@ export function useTemplateDesign(name: string, start?: DesignerStart) {
       if (!line) return
       if (p.token >= line.tokens.length) { if (s) line.tokens.push({ t: 'text', s }) } else line.tokens[p.token] = { t: 'text', s }
       edit(next)
+      setCaret({line:p.line,token:Math.min(p.token,line.tokens.length-1)})
     },
     newLine: (p: Pos) => {
-      const next = clone(lines)
-      const region = next[p.line]?.region ?? 'body'
-      next.splice(p.line + 1, 0, blank(region))
-      edit(next)
+      // Enter commits its text before inserting a line in the same React batch.
+      // Read that queued text update instead of cloning the pre-edit closure.
+      setLines((current) => {
+        const next = clone(current)
+        const region = next[p.line]?.region ?? 'body'
+        next.splice(p.line + 1, 0, blank(region))
+        return next
+      })
+      setVersion((v) => v + 1)
+      setSaved(false)
       setCaret({ line: p.line + 1, token: -1 })
     },
     addField: (source: string, field: string) => { if (field) insertToken({ t: 'field', s: field, source }) },
@@ -134,17 +148,17 @@ export function useTemplateDesign(name: string, start?: DesignerStart) {
       setSelected({ line: at, token: 0 })
     },
     /** Edit ▸ Cut / Delete on a highlighted tag (fields refuse: see above) */
-    removeSelected: (): 'tag' | 'field' | null => {
+    removeSelected: (): 'tag' | 'field' | 'media' | null => {
       const tok = at(selected)
       if (!selected || !tok) return null
       if (tok.t === 'field') return 'field'
-      if (tok.t !== 'tag') return null
+      if (tok.t !== 'tag' && !(tok.t==='text'&&tok.media)) return null
       const next = clone(lines)
       next[selected.line]!.tokens.splice(selected.token, 1)
       if (!next[selected.line]!.tokens.length && next.length > 1) next.splice(selected.line, 1)
       edit(next)
       setSelected(null)
-      return 'tag'
+      return tok.t==='text'?'media':'tag'
     },
     /** Insert ▸ Header / First Page Header / Footer / First Page Footer */
     insertRegion: (region: 'header' | 'footer', first: boolean) => {
@@ -172,6 +186,7 @@ const FIELD_STYLE = { background: LW.yellow, cursor: 'default' } as const
 
 /** One token, read-only. */
 function Token({ tok }: { tok: TemplateToken }) {
+  if(tok.t==='text'&&tok.media)return <TemplateMediaPreview media={tok.media}/>
   if (tok.t === 'field') return <span style={FIELD_STYLE}>[{tok.s}]</span>
   if (tok.t === 'tag') return <span style={FIELD_STYLE}>&lt;{tok.s}&gt;</span>
   return <span style={{ whiteSpace: 'pre-wrap' }}>{tok.s}</span>
@@ -238,6 +253,22 @@ function Region({ label, children, anchor }: { label: string; children: ReactNod
 /** The editable page. */
 export function TemplateCanvas({ design, controlChars }: { design: TemplateDesign; controlChars?: boolean }) {
   const { lines, caret, selected, version } = design
+  const instrumentation = usePBInstrumentation()
+  const pendingTextEdits = useRef(new WeakMap<HTMLSpanElement, string>())
+  const rememberTextEdit = (event: FormEvent<HTMLSpanElement>) => {
+    if (!event.nativeEvent.isTrusted) { pendingTextEdits.current.delete(event.currentTarget); return }
+    const anchor = event.currentTarget.getAttribute('data-tutorial-id')
+    if (anchor && /^host\.mois\.field\.template-line-\d+-text(?:-\d+)?$/.test(anchor)) {
+      // Keep only the original structural alias: committing a blank line
+      // replaces its -text anchor with the new token's -text-0 anchor.
+      pendingTextEdits.current.set(event.currentTarget, anchor.slice('host.mois.field.'.length))
+    }
+  }
+  const reportTextCommit = (element: HTMLSpanElement, trusted: boolean) => {
+    const field = pendingTextEdits.current.get(element)
+    pendingTextEdits.current.delete(element)
+    if (trusted && field) instrumentation?.report('fill', { field })
+  }
   /* a highlighted tag takes the Delete key: the page keeps focus */
   const root = useRef<HTMLDivElement>(null)
   const seenField = new Set<string>()
@@ -245,7 +276,7 @@ export function TemplateCanvas({ design, controlChars }: { design: TemplateDesig
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Delete' && selected) {
       const tok = lines[selected.line]?.tokens[selected.token]
-      if (tok && tok.t !== 'text') { e.preventDefault(); design.removeSelected() }
+      if (tok && (tok.t !== 'text'||tok.media)) { e.preventDefault(); design.removeSelected() }
     }
   }
   const renderLine = (l: TemplateLine, i: number) => {
@@ -260,17 +291,20 @@ export function TemplateCanvas({ design, controlChars }: { design: TemplateDesig
       >
         {l.tokens.map((t, j) => {
           const isSel = selected?.line === i && selected.token === j
+          if(t.t==='text'&&t.media)return <TemplateMediaPreview key={j} media={t.media} selected={isSel} anchor={'host.mois.field.template-media-'+i+'-'+j} onSelect={()=>design.select({line:i,token:j})} onChange={design.updateMedia}/>
           if (t.t === 'text') {
             return (
               <span
                 key={j}
+                data-tutorial-id={'host.mois.field.template-line-'+i+'-text-'+j}
                 contentEditable
                 suppressContentEditableWarning
                 spellCheck={false}
                 style={{ whiteSpace: 'pre-wrap', outline: 'none' }}
                 onFocus={() => design.place({ line: i, token: j })}
-                onBlur={(e) => design.setText({ line: i, token: j }, e.currentTarget.textContent ?? '')}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); design.setText({ line: i, token: j }, e.currentTarget.textContent ?? ''); design.newLine({ line: i, token: j }) } }}
+                onInput={rememberTextEdit}
+                onBlur={(e) => { design.setText({ line: i, token: j }, e.currentTarget.textContent ?? ''); reportTextCommit(e.currentTarget, e.nativeEvent.isTrusted) }}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); design.setText({ line: i, token: j }, e.currentTarget.textContent ?? ''); design.newLine({ line: i, token: j }); reportTextCommit(e.currentTarget, e.nativeEvent.isTrusted) } }}
               >
                 {t.s}
               </span>
@@ -301,8 +335,9 @@ export function TemplateCanvas({ design, controlChars }: { design: TemplateDesig
             data-tutorial-id={l.tokens.length === 0 ? `host.mois.field.template-line-${i}-text` : undefined}
             style={{ whiteSpace: 'pre-wrap', outline: 'none', display: 'inline-block', minWidth: 12 }}
             onFocus={() => design.place({ line: i, token: l.tokens.length - 1 })}
-            onBlur={(e) => { const s = e.currentTarget.textContent ?? ''; if (s) design.setText({ line: i, token: tail }, s) }}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); const s = e.currentTarget.textContent ?? ''; if (s) design.setText({ line: i, token: tail }, s); design.newLine({ line: i, token: tail }) } }}
+            onInput={rememberTextEdit}
+            onBlur={(e) => { const s = e.currentTarget.textContent ?? ''; if (s) design.setText({ line: i, token: tail }, s); reportTextCommit(e.currentTarget, e.nativeEvent.isTrusted) }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); const s = e.currentTarget.textContent ?? ''; if (s) design.setText({ line: i, token: tail }, s); design.newLine({ line: i, token: tail }); reportTextCommit(e.currentTarget, e.nativeEvent.isTrusted) } }}
           />
         )}
         {controlChars && <span style={{ color: '#7a9cc8' }}>¶</span>}

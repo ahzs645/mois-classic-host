@@ -1,0 +1,12 @@
+/** Current179799026v49 documentary transcription; no treatment decision is computed. */
+export const TB2024_TREATMENT_FIXTURES=['cih-tb2024-treatment-start','cih-tb2024-treatment-end'] as const
+export const TB2024_TREATMENT_NOTES=[
+ 'TB — Supplied fictional clinician documents treatment initiated2026.09.18; reason for treatment: TB Prevention Therapy; treatment initiation location: out-patient. An existing documentary medication and plan are already prescribed. This note records supplied facts; no diagnosis, dose or treatment decision is made.',
+ 'TB — Supplied fictional clinician confirms treatment completed2026.09.18; last dose2026.09.18; reason treatment ended: adherent. The clinician independently supplies September1–18 adherence17days taken and instructs the local completion advisory. Preserve and end the same medication. No count, adherence classification or completion conclusion is calculated.'
+] as const
+export const TB2024_TREATMENT_DETAILS=[
+ 'Enter treatment start date2026.09.18; reason for treatment: TB Prevention Therapy; treatment initiation location: out-patient. Transcribe the provided completed clinician note attached to actual Encounter500002. Supplied current179799026 AppendixB selections; no treatment decision or Panorama entry is performed here.',
+ 'Enter treatment end date2026.09.18; reason treatment ended: adherent. The supplied clinician confirms last dose2026.09.18. Transcribe the same actual original medication and saved adherence period2026.09.01–2026.09.18,17days taken; actual Encounter500002 holds the completion note. No calculated adherence or inferred outcome.'
+] as const
+export const TB2024_COMPLETION_NOTICE={to:'TBNurseConsultants@bccdc.ca',subject:'TRAINING-PAN-249, TRAINING SHIP-TO SDL, TB Prevention Therapy, Treatment complete',body:'Supplied fictional clinician confirms treatment completed2026.09.18, last dose2026.09.18, reason treatment ended: adherent. The same actual medication and supplied September1–18 adherence17days taken are retained; the completion and adherence Data Entry tasks are local records only. This administrative content is a saved local draft: no email, fax, Panorama update or live notification was sent.'} as const
+export const TB2024_TREATMENT_PATHS=['cihTbCurrentTreatmentOriginalRetained','cihTbCurrentTreatmentNoteSaved','cihTbCurrentTreatmentTaskSaved','cihTbCurrentTreatmentAdherenceSaved','cihTbCurrentTreatmentAdherenceTaskSaved','cihTbCurrentTreatmentNoticeSaved','cihTbCurrentTreatmentCombinedSaved','cihTbCurrentTreatmentNoExternalSend'] as const

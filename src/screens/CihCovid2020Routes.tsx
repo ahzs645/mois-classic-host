@@ -1,0 +1,12 @@
+import {PBButton,PBBand} from '../pb'
+import {usePatient} from '../data/patient-context'
+import {useEncounterSession} from '../host/encounterArea'
+import {useSchedulerStore} from '../data/schedulerStore'
+import {useWorkspaceStore} from '../data/workspaceStore'
+import {usePatientEdits} from '../data/patient-edits'
+import {useScreenReport} from '../host/screen-state'
+import {useOpenWindow} from './areaWindowRegistry'
+import {covid2020Route,covid2020RouteOutcomes} from '../data/cih-covid2020-routes-source'
+import {covid2020TitleRecords} from '../data/cih-covid2020-nursing-source'
+import {COVID2020_ROUTE_CASES} from '../data/cih-covid2020-routes-contract'
+export function CihCovid2020Routes(){const p=usePatient(),state=covid2020Route.use(),open=useOpenWindow();useEncounterSession();useSchedulerStore();useWorkspaceStore();usePatientEdits(p.chart);covid2020TitleRecords.use();const facts=covid2020RouteOutcomes(p.chart);useScreenReport(facts);if(!state.kind||p.chart!=='900272')return null;const given=COVID2020_ROUTE_CASES[state.kind];return <div style={{padding:8}}><PBBand>{state.kind==='presurgical'?'Historical pre-surgical testing request':'Historical non-BC PHN results request'}</PBBand><p>The named source request and recipient are independently supplied fictional facts. {state.kind==='presurgical'?'Retain the actual incomplete note and same Encounter before preparing its local handoff.':'The existing chart and saved caller name/phone identify this callback. The actual Task detail is its call log; create no clinical Encounter, appointment or assessment note.'}</p><PBButton command="covid2020-route-create-task" disabled={!facts.covid2020RouteReady} onClick={()=>open('create-task',{chart:p.chart,patient:p.last+', '+p.first,...(state.kind==='presurgical'?{linkedTo:'Encounter - record id: 500001'}:{}),assigneeOptions:[given.recipient]})}>Create Task — supplied {given.recipient} handoff</PBButton></div>}

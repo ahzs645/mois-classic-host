@@ -7,6 +7,7 @@ import {
   type AltTerm, type CodeMapping, type CodeRecord, type CodeSourceRow, type CodeSystemRow, type ValueSet, type ValueSetValue,
 } from '../data/codesets'
 import { REFERENCE_SETS } from '../data/adminLists'
+import { CIH_REFERENCE_SETS_KEY } from '../data/cih-administration-session'
 import { S } from '../data/text'
 import { useScreenReport } from '../host/screen-state'
 import { useCodeMappings, useCodeRecords, useStoredList, useValueSets } from './adminSession'
@@ -235,6 +236,7 @@ function CodeSystemDialog({ mode, row, sources, taken, onSave, onClose }: {
 const BLANK_CODE: CodeRecord = { code: '', system: '', term: '', category: '', active: true, alternates: [], sets: [], user: true }
 
 function CodesWindow() {
+  const [referenceSets] = useStoredList(CIH_REFERENCE_SETS_KEY, REFERENCE_SETS)
   const [records, updateRecords] = useCodeRecords()
   const [mappings, updateMappings] = useCodeMappings()
   const [systems] = useStoredList<CodeSystemRow>(CODE_SYSTEMS_KEY, CODE_SYSTEM_ROWS)
@@ -251,7 +253,7 @@ function CodesWindow() {
 
   const keyOf = (r: { system: string; code: string }) => codeKey(r.system, r.code)
   const stored = draft && !isNew ? records.find((r) => keyOf(r) === keyOf(draft)) : undefined
-  useScreenReport({ row: draft?.code ? `code-${pbSlug(draft.code)}` : null, saved, draft: Boolean(draft) && !saved, altTerms: draft?.alternates.length ?? 0 })
+  useScreenReport({ row: draft?.code ? (draft.user ? 'code-local' : `code-${pbSlug(draft.code)}`) : null, saved, draft: Boolean(draft) && !saved, altTerms: draft?.alternates.length ?? 0, codeSaved: saved && !isNew, codeActive: draft?.active ?? false, codeAssociatedSets: draft?.sets.length ?? 0, codeActiveAlternates: draft?.alternates.filter(a=>a.active).length ?? 0, codeMappings: maps.length })
 
   const load = (rec: CodeRecord) => {
     setDraft(structuredClone(rec)); setIsNew(false); setSaved(false); setAltCur(0); setSetCur(0); setMapCur(0)
@@ -340,10 +342,10 @@ function CodesWindow() {
               rowTutorialId={(_r, i) => `host.mois.row.alt-term-${i + 1}`}
               columns={[
                 { key: 'term', header: 'Term', width: 540, headAlign: 'center', render: (a, i) => (a.user ? <CellText value={a.term} onChange={(t) => editAlt(i, { term: t.toUpperCase() })} anchor={`alt-term-${i + 1}`} /> : a.term) },
-                { key: 'lang', header: 'Lang', width: 34, align: 'center' },
+                { key: 'lang', header: 'Lang', width: 54, render:(a,i)=><CellSelect value={a.lang} options={['EN']} onChange={v=>editAlt(i,{lang:v})} anchor={`alt-lang-${i+1}`}/> },
                 { key: 'active', header: 'Active', width: 44, align: 'center', render: (a, i) => <PBCheckbox checked={a.active} onChange={(v) => editAlt(i, { active: v })} tutorialId={`host.mois.field.alt-term-active-${i + 1}`} /> },
-                { key: 'type', header: 'Type', width: 56, align: 'center' },
-                { key: 'subtype', header: 'Subtype', width: 110, align: 'center' },
+                { key: 'type', header: 'Type', width: 56, render:(a,i)=>a.user?<CellSelect value={a.type} options={['FSN','SYN']} onChange={v=>editAlt(i,{type:v as AltTerm['type']})} anchor={`alt-type-${i+1}`}/>:a.type },
+                { key: 'subtype', header: 'Subtype', width: 110, render:(a,i)=>a.user?<CellSelect value={a.subtype} options={['QUICK CODE','SHORT','LONG']} onChange={v=>editAlt(i,{subtype:v as AltTerm['subtype']})} anchor={`alt-subtype-${i+1}`}/>:a.subtype },
               ]}
             />
           </Grid>
@@ -366,7 +368,7 @@ function CodesWindow() {
               onCurrentChange={setSetCur}
               empty=" "
               columns={[
-                { key: 'set', header: 'Reference Set', width: 414, headAlign: 'center', render: (r, i) => <CellSelect value={r.set} options={['', ...REFERENCE_SETS.map((x) => String(x.set))]} onChange={(val) => set({ sets: refs.map((x, j) => (j === i ? { ...x, set: val } : x)) })} anchor={`reference-set-${i + 1}`} /> },
+                { key: 'set', header: 'Reference Set', width: 414, headAlign: 'center', render: (r, i) => <CellSelect value={r.set} options={['', ...referenceSets.filter(x=>x.active).map((x) => String(x.set))]} onChange={(val) => set({ sets: refs.map((x, j) => (j === i ? { ...x, set: val } : x)) })} anchor={`reference-set-${i + 1}`} /> },
                 { key: 'active', header: 'Active', width: 44, align: 'center', render: (r, i) => <PBCheckbox checked={r.active} onChange={(val) => set({ sets: refs.map((x, j) => (j === i ? { ...x, active: val } : x)) })} /> },
               ]}
             />
@@ -415,23 +417,25 @@ function CodesWindow() {
 }
 
 /** From · Code · From Term · … · To · Code · To Term · … · Active — `e44221079…`, `36fd5bcb…`. */
-function MappingGrid({ rows, cur, setCur, systems, termOf, onEdit, anchorPrefix = 'mapping' }: {
+function MappingGrid({ rows, cur, setCur, systems, termOf, onEdit, anchorPrefix = 'mapping', lookupSystems }: {
   rows: CodeMapping[]; cur: number; setCur: (i: number) => void; systems: string[]
   termOf: (system: string, code: string) => string
   onEdit: (i: number, patch: Partial<CodeMapping>) => void
   anchorPrefix?: string
+  lookupSystems?: {from:string;to:string}
 }) {
+  const [picking,setPicking]=useState<{index:number;side:'from'|'to'}|null>(null)
   const ro = (m: CodeMapping) => Boolean(m.preloaded)
   const sys = (m: CodeMapping, i: number, side: 'from' | 'to') => (ro(m)
     ? S(side === 'from' ? m.fromSystem : m.toSystem)
     : <CellSelect value={side === 'from' ? m.fromSystem : m.toSystem} options={['', ...systems]} onChange={(val) => onEdit(i, side === 'from' ? { fromSystem: val, fromTerm: '' } : { toSystem: val, toTerm: '' })} anchor={`${anchorPrefix}-${side}-system-${i + 1}`} />)
   const code = (m: CodeMapping, i: number, side: 'from' | 'to') => (ro(m)
     ? S(side === 'from' ? m.fromCode : m.toCode)
-    : <CellText value={side === 'from' ? m.fromCode : m.toCode} onChange={(val) => onEdit(i, side === 'from'
+    : <span style={{display:'flex'}}><CellText value={side === 'from' ? m.fromCode : m.toCode} onChange={(val) => onEdit(i, side === 'from'
       ? { fromCode: val, fromTerm: termOf(m.fromSystem, val) }
-      : { toCode: val, toTerm: termOf(m.toSystem, val) })} anchor={`${anchorPrefix}-${side}-code-${i + 1}`} />)
+      : { toCode: val, toTerm: termOf(m.toSystem, val) })} anchor={`${anchorPrefix}-${side}-code-${i + 1}`} /><Cmd id={`${anchorPrefix}-${side}-lookup-${i+1}`} w={18} sm onClick={()=>setPicking({index:i,side})}>…</Cmd></span>)
   return (
-    <PBDataWindow<CodeMapping>
+    <> <PBDataWindow<CodeMapping>
       rows={rows}
       current={cur}
       onCurrentChange={setCur}
@@ -448,6 +452,8 @@ function MappingGrid({ rows, cur, setCur, systems, termOf, onEdit, anchorPrefix 
         { key: 'active', header: 'Active', width: 44, align: 'center', render: (m, i) => <PBCheckbox checked={m.active} disabled={ro(m)} onChange={(val) => onEdit(i, { active: val })} /> },
       ]}
     />
+    {picking&&<UniversalSearchDialog admin systems={lookupSystems?.[picking.side]?[lookupSystems[picking.side]]:undefined} onClose={()=>setPicking(null)} onPick={r=>{onEdit(picking.index,picking.side==='from'?{fromSystem:r.system,fromCode:r.code,fromTerm:r.term}:{toSystem:r.system,toCode:r.code,toTerm:r.term});setPicking(null)}}/>}
+    </>
   )
 }
 
@@ -473,7 +479,7 @@ function CodeMappingWindow() {
     .filter(({ m }) => !m.fromCode || (match(m.fromSystem, q.fromSystem) && match(m.fromCode, q.fromCode) && match(m.toSystem, q.toSystem) && match(m.toCode, q.toCode)))
     .slice(0, Math.max(0, Number(limit) || 0)), [rows, q, limit])
   const at = Math.min(cur, Math.max(0, shown.length - 1))
-  useScreenReport({ rows: shown.length, saved: savedFlag, draft: rows !== saved })
+  useScreenReport({ rows: shown.length, saved: savedFlag, draft: rows !== saved, codeMappingSavedCount: saved.filter(m=>!m.preloaded).length })
   /* "Search fields can be cleared by hitting Delete or Backspace … when your
      cursor is in the field" */
   const box = (key: keyof typeof q, w: number, anchor: string) => (
@@ -509,7 +515,7 @@ function CodeMappingWindow() {
         Max row limit:<PBInput w={50} value={limit} onChange={(e) => setLimit(e.target.value)} data-tutorial-id="host.mois.field.max-row-limit" />
       </div>
       <Grid>
-        <MappingGrid rows={shown.map((x) => x.m)} cur={at} setCur={setCur} systems={systems.map((s) => s.system)} termOf={termOf}
+        <MappingGrid lookupSystems={{from:q.fromSystem,to:q.toSystem}} rows={shown.map((x) => x.m)} cur={at} setCur={setCur} systems={systems.map((s) => s.system)} termOf={termOf}
           onEdit={(i, patch) => { const hit = shown[i]; if (hit) edit(hit.index, patch) }} />
       </Grid>
       {picking && (

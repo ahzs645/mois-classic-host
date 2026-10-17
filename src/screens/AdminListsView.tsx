@@ -1,4 +1,7 @@
 import { useState, type ReactNode } from 'react'
+import { useCodeRecords, useStoredList } from './adminSession'
+import { UniversalSearchDialog } from './CodeLookupDialogs'
+import { CIH_REFERENCE_SETS_KEY, CIH_LOOKUP_SETTINGS_KEY } from '../data/cih-administration-session'
 import { ToggleCell } from './AdminExchangeKit'
 import {
   PBBand, PBButton, PBCheckbox, PBCommandRow, PBDataWindow, PBInput, PBLookup, PBSelect, PBTextArea,
@@ -616,6 +619,8 @@ function ChartSummaryConfiguration() {
     window: summary, row: section ? rowId(section, cur) : null, saved,
     code: section?.code ? pbSlug(section.code) : null, filter: filterKind(section?.filter),
     added: sections.filter((s) => s.added).length,
+    cihSourceSummarySettingsSaved:saved&&Boolean(savedSummary(summary)?.some(r=>r.added&&r.title==='TRAINING SOURCE SUMMARY'&&r.code==='MEASURE'&&r.colour==='8421631'&&r.includeAll===true&&r.hideSensitive===false&&r.redFlag==='If (str_abnorml in (“A”, “AA”, “L”, “LL”, “H”, “CRI”), “ERROR”, “NOTHING”)')),
+    cihSourceSummarySettingsRetained:Boolean(savedSummary(summary)?.some(r=>r.added&&r.title==='TRAINING SOURCE SUMMARY'&&r.colour==='8421631'&&r.includeAll===true&&r.hideSensitive===false&&r.redFlag==='If (str_abnorml in (“A”, “AA”, “L”, “LL”, “H”, “CRI”), “ERROR”, “NOTHING”)')),
   })
   const change = (patch: Partial<ConfigSection>) => {
     setSections((list) => list.map((s, i) => (i === cur ? { ...s, ...patch } : s)))
@@ -745,83 +750,51 @@ function SectionDetail({ section, unsaved, onChange }: {
    ======================================================================== */
 
 function CodeReferenceSets() {
-  const { rows, setRows, cur, setCur, add, remove } = useRecordList<AdminRow>(REFERENCE_SETS)
+  const [stored, update] = useStoredList<AdminRow>(CIH_REFERENCE_SETS_KEY, REFERENCE_SETS)
+  const [records, updateRecords] = useCodeRecords()
+  const [rows, setRows] = useState(stored)
+  const [cur, setCur] = useState(0)
+  const [memberCur, setMemberCur] = useState(0)
   const [saved, setSaved] = useState(false)
-  const [codes, setCodes] = useState<AdminRow[]>([])
+  const [picking, setPicking] = useState(false)
+  const [pending, setPending] = useState<Record<string, AdminRow[]>>({})
   const row = rows[cur]
-  useScreenReport({ rows: rows.length, row: row?.set ? `set-${pbSlug(String(row.set))}` : 'set-new', saved })
+  const name = String(row?.set ?? '')
+  const codes = pending[name] ?? records.filter(r => r.sets.some(x => x.set === name)).map(r => ({system:r.system,code:r.code,term:r.term,category:r.category,active:r.sets.find(x=>x.set===name)?.active ?? true}))
+  const edit = (i: number, patch: AdminRow) => { setRows(all => all.map((r,j)=>j===i?{...r,...patch}:r)); setSaved(false) }
+  const setCodes = (next: AdminRow[]) => {setPending(p=>({...p,[name]:next}));setSaved(false)}
+  useScreenReport({ rows: rows.length, row: name ? (row?.cihCustom ? 'set-local' : `set-${pbSlug(name)}`) : 'set-new', saved, referenceMembers: codes.length, referenceActiveMembers: codes.filter(c=>c.active).length, referenceCustomSaved: stored.some(r=>r.cihCustom===true), referenceOidEmpty: row?.oid === '' })
   const command = (label: string) => {
-    if (label === 'New') { add({ set: '', source: '', oid: '', desc: '', active: true }); setSaved(false) }
-    if (label === 'Delete') remove()
-    if (label === 'Save') setSaved(true)
-    if (label === 'Undo') { setRows(() => REFERENCE_SETS); setCur(0); setSaved(false) }
+    if(label==='New'){setRows(r=>[...r,{set:'',source:'',oid:'',desc:'',active:true,cihCustom:true}]);setCur(rows.length);setSaved(false)}
+    if(label==='Delete'){setRows(r=>r.filter((_,i)=>i!==cur));setCur(0);setSaved(false)}
+    if(label==='Undo'){setRows(stored);setPending({});setCur(0);setSaved(false)}
+    if(label==='Save' && rows.every(r=>String(r.set??'').trim())){
+      update(()=>rows)
+      updateRecords(all=>all.map(r=>({...r,sets:[...r.sets.filter(x=>!(x.set in pending)),...Object.entries(pending).flatMap(([set,cs])=>{const m=cs.find(c=>c.system===r.system&&c.code===r.code);return m?[{set,active:Boolean(m.active)}]:[]})]})))
+      setSaved(true)
+    }
   }
-  return (
-    <>
-      <PBViewHeader title="Code Reference Sets" />
-      <PBCommandRow commands={REFERENCE_SET_COMMANDS.map((label) => ({ label, onClick: () => command(label) }))} />
-      <div style={{ flex: '1 1 50%', minHeight: 0, display: 'flex', padding: 3, background: '#fff' }}>
-        <PBDataWindow<AdminRow>
-          rows={rows}
-          current={cur}
-          onCurrentChange={(i) => { setCur(i); setCodes([]) }}
-          rowTutorialId={(r) => (r.set ? `host.mois.row.set-${pbSlug(String(r.set))}` : 'host.mois.row.set-new')}
-          columns={[
-            {
-              key: 'set', header: 'Reference Set', width: 180, headAlign: 'center',
-              render: (r, i) => (i === cur && !r.set
-                ? <span style={{ display: 'block', background: '#ffc09c', margin: '0 -2px' }}>&nbsp;</span>
-                : String(r.set ?? '')),
-            },
-            {
-              key: 'source', header: 'Source', width: 88, headAlign: 'center',
-              render: (r, i) => (i === cur && !r.set
-                ? <PBSelect w={84} options={['', ...CODE_SOURCES]} data-tutorial-id="host.mois.field.source" />
-                : String(r.source ?? '')),
-            },
-            { key: 'oid', header: 'OID', width: 154, headAlign: 'center' },
-            { key: 'desc', header: 'Description', width: 326, headAlign: 'center' },
-            { key: 'active', header: 'Active', width: 44, align: 'center', render: (r) => <PBCheckbox checked={Boolean(r.active)} /> },
-          ]}
-        />
-      </div>
-      <PBBand
-        right={['Add', 'Delete', 'Reset'].map((b) => (
-          <PBButton
-            key={b}
-            size="sm"
-            command={`codes-${pbSlug(b)}`}
-            onClick={() => {
-              if (b === 'Add') setCodes((c) => [...c, { system: '', code: '', term: '', category: '', active: true }])
-              if (b === 'Delete') setCodes((c) => c.slice(0, -1))
-            }}
-          >
-            {b}
-          </PBButton>
-        ))}
-      >
-        Codes in Reference Set
-      </PBBand>
-      <div className="pb-row" style={{ gap: 2, padding: '3px 3px 3px 16px', background: '#fff', flex: 'none' }}>
-        <PBSelect w={128} options={['', 'ICD-9', 'ICD-10', 'SNOMED-CT', 'LOINC']} />
-        <PBInput w={124} /><span style={{ width: 16 }} /><PBInput w={300} /><PBInput w={156} />
-      </div>
-      <div style={{ flex: '1 1 35%', minHeight: 0, display: 'flex', padding: '0 3px 3px', background: '#fff' }} data-tutorial-id="host.mois.field.codes-in-reference-set">
-        <PBDataWindow<AdminRow>
-          rows={codes}
-          columns={[
-            { key: 'system', header: 'Code System', width: 128, headAlign: 'center' },
-            { key: 'code', header: 'Code', width: 124, headAlign: 'center' },
-            { key: 'dots', header: '', width: 16, dots: true },
-            { key: 'term', header: 'Term', width: 300, headAlign: 'center' },
-            { key: 'category', header: 'Category', width: 156, headAlign: 'center' },
-            { key: 'active', header: 'Active', width: 44, align: 'center', render: (r) => <PBCheckbox checked={Boolean(r.active)} /> },
-          ]}
-          empty=" "
-        />
-      </div>
-    </>
-  )
+  return <>
+    <PBViewHeader title="Code Reference Sets" />
+    <PBCommandRow commands={REFERENCE_SET_COMMANDS.map(label=>({label,onClick:()=>command(label)}))}/>
+    <div style={{flex:'1 1 50%',minHeight:0,display:'flex',padding:3,background:'#fff'}}>
+      <PBDataWindow<AdminRow> rows={rows} current={cur} onCurrentChange={i=>{setCur(i);setMemberCur(0)}} rowTutorialId={(r,i)=>r.cihCustom?`host.mois.row.cih-reference-${i+1}`:`host.mois.row.set-${pbSlug(String(r.set))}`} columns={[
+        {key:'set',header:'Reference Set',width:180,render:(r,i)=><PBInput w={172} value={String(r.set??'')} onChange={e=>edit(i,{set:e.target.value})} data-tutorial-id={`host.mois.field.cih-reference-name-${i+1}`}/>},
+        {key:'source',header:'Source',width:88,render:(r,i)=><PBSelect w={84} options={['',...CODE_SOURCES]} value={String(r.source??'')} onChange={e=>edit(i,{source:e.target.value})} data-tutorial-id={`host.mois.field.cih-reference-source-${i+1}`}/>},
+        {key:'oid',header:'OID',width:154,render:r=>String(r.oid??'')},
+        {key:'desc',header:'Description',width:326,render:(r,i)=><PBInput w={318} value={String(r.desc??'')} onChange={e=>edit(i,{desc:e.target.value})} data-tutorial-id={`host.mois.field.cih-reference-description-${i+1}`}/>},
+        {key:'active',header:'Active',width:44,render:(r,i)=><PBCheckbox checked={Boolean(r.active)} onChange={v=>edit(i,{active:v})}/>}
+      ]}/>
+    </div>
+    <PBBand right={['Add','Delete'].map(b=><PBButton key={b} size="sm" command={`codes-${pbSlug(b)}`} onClick={()=>{if(b==='Add'&&name)setPicking(true);if(b==='Delete')setCodes(codes.filter((_,i)=>i!==memberCur))}}>{b}</PBButton>)}>Codes in Reference Set</PBBand>
+    <div style={{flex:'1 1 35%',minHeight:0,display:'flex',padding:3,background:'#fff'}} data-tutorial-id="host.mois.field.codes-in-reference-set">
+      <PBDataWindow<AdminRow> rows={codes} current={memberCur} onCurrentChange={setMemberCur} rowTutorialId={(_r,i)=>`host.mois.row.cih-reference-member-${i+1}`} columns={[
+        {key:'system',header:'Code System',width:128},{key:'code',header:'Code',width:124},{key:'dots',header:'',width:16,dots:true},{key:'term',header:'Term',width:300},{key:'category',header:'Category',width:156},
+        {key:'active',header:'Active',width:44,render:(r,i)=><PBCheckbox checked={Boolean(r.active)} onChange={v=>setCodes(codes.map((c,j)=>i===j?{...c,active:v}:c))} tutorialId={`host.mois.field.cih-reference-member-active-${i+1}`}/>}
+      ]} empty=" "/>
+    </div>
+    {picking&&<UniversalSearchDialog admin onClose={()=>setPicking(false)} onPick={r=>{if(!codes.some(c=>c.system===r.system&&c.code===r.code))setCodes([...codes,{system:r.system,code:r.code,term:r.term,category:r.category,active:true}]);setPicking(false)}}/>}
+  </>
 }
 
 /* ===========================================================================
@@ -834,11 +807,15 @@ function CodeReferenceSets() {
 function CodeLookupConfiguration() {
   const host = usePBInstrumentation()
   const ticked = useTickSet()
+  const [stored, update] = useStoredList<AdminRow>(CIH_LOOKUP_SETTINGS_KEY, LOOKUP_SETTINGS)
+  const [rows,setRows] = useState(stored)
   const [cur, setCur] = useState(0)
   const [configuring, setConfiguring] = useState(false)
   const [saved, setSaved] = useState(false)
-  useScreenReport({ rows: ticked.size, saved })
+  const [showSpecial,setShowSpecial]=useState(false)
+  useScreenReport({ rows: ticked.size, saved, lookupSettingsSaved: saved && rows === stored, lookupSettingsChanges: rows.filter((r,i)=>r!==LOOKUP_SETTINGS[i]).length, lookupSelectionCount:ticked.size,lookupSpecialVisible:showSpecial })
 
+  const [filter,setFilter] = useState('')
   return (
     <>
       <PBViewHeader title="Code Lookup Configuration" />
@@ -846,29 +823,30 @@ function CodeLookupConfiguration() {
         commands={LOOKUP_COMMANDS.map((label) => ({
           label,
           onClick: label === 'Edit' ? () => { if (ticked.size) setConfiguring(true) }
-            : label === 'Save' ? () => setSaved(true)
-              : () => { ticked.clear(); setSaved(false) },
+            : label === 'Save' ? () => {update(()=>rows);setSaved(true)}
+              : () => {setRows(stored);ticked.clear(); setSaved(false) },
         }))}
       />
       <div className="pb-row" style={{ gap: 6, padding: '3px 6px', flex: 'none' }}>
-        Only show :<PBSelect w={190} options={['']} />
-        <span style={{ marginLeft: 70 }}>Show special settings:</span><PBCheckbox />
+        Only show :<PBSelect w={190} options={['','Consults','Connection','Demographic']} value={filter} onChange={e=>setFilter(e.target.value)} data-tutorial-id="host.mois.field.cih-lookup-filter" />
+        <span style={{ marginLeft: 70 }}>Show special settings:</span><PBCheckbox checked={showSpecial} onChange={setShowSpecial} tutorialId="host.mois.field.cih-lookup-show-special" />
       </div>
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', padding: 3, background: '#fff' }}>
         <PBDataWindow<AdminRow>
-          rows={LOOKUP_SETTINGS}
+          rows={rows.filter(r=>!filter||String(r.desc).startsWith(filter))}
           current={cur}
           onCurrentChange={setCur}
           rowTutorialId={(r) => `host.mois.row.lookup-${pbSlug(String(r.desc))}`}
           columns={[
             {
               key: 'tick', header: '', width: 18,
-              render: (r, i) => (
+              render: (r) => (
                 <input
                   type="checkbox"
                   className="pb-check__box"
-                  checked={ticked.has(i)}
-                  onChange={() => { host?.report('command', { command: `tick-${pbSlug(String(r.desc))}` }); ticked.flip(i) }}
+                  checked={ticked.has(rows.indexOf(r))}
+                  style={{background:rows[rows.indexOf(r)]!==stored[rows.indexOf(r)]?'#ff0000':undefined}}
+                  onChange={() => { host?.report('command', { command: `tick-${pbSlug(String(r.desc))}` }); ticked.flip(rows.indexOf(r)) }}
                   data-tutorial-id={host?.anchor('command', `tick-${pbSlug(String(r.desc))}`)}
                   aria-label={`Select ${String(r.desc)}`}
                 />
@@ -882,12 +860,15 @@ function CodeLookupConfiguration() {
           ]}
         />
       </div>
-      {configuring && <ConfigureCodeLookupSetting onClose={() => setConfiguring(false)} />}
+      {showSpecial&&<div style={{padding:6}}>The source documents linked hidden descriptions. This fixture includes only captured lookup locations; no unverified hidden location is configured.</div>}
+      {configuring && <ConfigureCodeLookupSetting onClose={() => setConfiguring(false)} onContinue={(systems,sets)=>{setRows(rs=>rs.map((r,i)=>ticked.has(i)?{...r, systems:systems.filter(s=>s.available).map(s=>s.name).join(','),systemsOn:systems.filter(s=>s.available&&s.selected).map(s=>s.name).join(','),sets:sets.filter(s=>s.available).map(s=>s.name).join(','),setsOn:sets.filter(s=>s.available&&s.selected).map(s=>s.name).join(',')}:r));setSaved(false);setConfiguring(false)}} />}
     </>
   )
 }
 
-function ConfigureCodeLookupSetting({ onClose }: { onClose: () => void }) {
+function ConfigureCodeLookupSetting({ onClose, onContinue }: { onClose: () => void; onContinue:(systems:AdminRow[],sets:AdminRow[])=>void }) {
+  const [systems,setSystems]=useState(LOOKUP_CODE_SYSTEMS)
+  const [sets,setSets]=useState(LOOKUP_REFERENCE_SETS)
   const pane = (title: string, first: string, rows: AdminRow[]) => (
     <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', border: '1px solid #909090', background: '#fff' }}>
       <div style={{ background: '#dcd7d2', fontWeight: 700, padding: '4px 6px' }}>{title}</div>
@@ -896,8 +877,8 @@ function ConfigureCodeLookupSetting({ onClose }: { onClose: () => void }) {
           rows={rows}
           columns={[
             { key: 'name', header: first, width: 170, headAlign: 'center' },
-            { key: 'available', header: 'Available', width: 76, align: 'center', render: (r) => <PBCheckbox checked={Boolean(r.available)} /> },
-            { key: 'selected', header: 'Selected', width: 76, align: 'center', render: (r) => <PBCheckbox checked={Boolean(r.selected)} /> },
+            { key: 'available', header: 'Available', width: 76, align: 'center', render: (r,i) => <PBCheckbox checked={Boolean(r.available)} onChange={v=>(title==='Code System Settings'?setSystems:setSets)(all=>all.map((x,j)=>i===j?{...x,available:v,selected:v?x.selected:false}:x))} tutorialId={`host.mois.field.cih-lookup-${title==='Code System Settings'?'system':'set'}-available-${i+1}`} /> },
+            { key: 'selected', header: 'Selected', width: 76, align: 'center', render: (r,i) => <PBCheckbox checked={Boolean(r.selected)} disabled={!r.available} onChange={v=>(title==='Code System Settings'?setSystems:setSets)(all=>all.map((x,j)=>i===j?{...x,selected:v}:x))} tutorialId={`host.mois.field.cih-lookup-${title==='Code System Settings'?'system':'set'}-selected-${i+1}`} /> },
           ]}
         />
       </div>
@@ -906,10 +887,10 @@ function ConfigureCodeLookupSetting({ onClose }: { onClose: () => void }) {
   return (
     <EditorWindow title="Configure Code Lookup Setting" id="configure-code-lookup-setting" width={780} height={540} onClose={onClose}>
       <div className={cx('pb-row')} style={{ flex: '1 1 auto', minHeight: 0, alignItems: 'stretch', gap: 0, padding: 8, background: 'var(--pb-face)' }}>
-        {pane('Code System Settings', 'Code System', LOOKUP_CODE_SYSTEMS)}
-        {pane('Reference Set Settings', 'Reference Set', LOOKUP_REFERENCE_SETS)}
+        {pane('Code System Settings', 'Code System', systems)}
+        {pane('Reference Set Settings', 'Reference Set', sets)}
       </div>
-      <Footer buttons={['Continue', 'Cancel']} onPress={onClose} />
+      <Footer buttons={['Continue', 'Cancel']} onPress={label=>label==='Continue'?onContinue(systems,sets):onClose()} />
     </EditorWindow>
   )
 }

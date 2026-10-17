@@ -1,6 +1,6 @@
 import type { ChartNavigatorRow } from './chartUtilities'
 import { patients, MOIS_TODAY } from './patients'
-import { unsentClaims } from './claims'
+import { unsentClaims,type UnsentClaim } from './claims'
 import { toSlashes } from './clock'
 import { CLINIC_PROVIDER_NAMES_AZ } from './clinicRoster'
 
@@ -118,8 +118,8 @@ export function diagnosisReportPage(problems: string[], minProblems: number): st
 }
 
 /* --- Complete Unsent Records (304052 `a32a86d6` / `4d64fe0c`) -------------- */
-export function unsentClaimsPages(detail: boolean, includeHold: boolean): string[] {
-  const claims = unsentClaims.filter((c) => c.compl && (!c.hold || includeHold))
+export function unsentClaimsPages(detail: boolean, includeHold: boolean, providedClaims?:UnsentClaim[]): string[] {
+  const claims = (providedClaims??unsentClaims).filter((c) => c.compl && (!c.hold || includeHold))
   const byDoctor = new Map<string, typeof claims>()
   for (const c of claims) byDoctor.set(c.doctor, [...(byDoctor.get(c.doctor) ?? []), c])
   const money = (n: number) => n.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

@@ -40,3 +40,15 @@ export const ORDER_STATUS_ROWS: { code: string; status: string; description: str
 /** the status word for an ST code; an unknown code shows as itself */
 export const orderStatusWord = (code?: string): string =>
   ORDER_STATUS_ROWS.find((s) => s.code === code)?.status ?? code ?? ''
+
+/** Complete CIH70475002 source workflow vocabulary. These source-profile
+ * strings have no complete exported vendor/HL7 map and remain literal labels.
+ * The older Encounters guide CA=Contact attempted conflicts with baseline
+ * HL7 CA=Cancelled; no cross-edition alias is silently inferred.
+ * Baseline captured ORDER_STATUS_ROWS is kept separate. */
+export const CIH_ORDER_WORKFLOW_STATUS_ROWS = [
+  'IN PROCESS', 'WAITLISTED', 'SCHEDULED', 'ASSESSMENT COMPLETED',
+  'SERVICE IN PLACE', 'SERVICES IN PLACE', 'COMPLETE', 'COMPLETED', 'INCOMPLETE', 'REFER OUT', 'CANCELLED',
+  'DECLINED', 'ON HOLD', 'CONTACT ATTEMPTED', 'DISCONTINUED',
+  'RESULTS AVAILABLE', 'ERROR', 'REPLACED', 'MRC ASSIGNED',
+].map(status => ({ code: status, status, description: status }))

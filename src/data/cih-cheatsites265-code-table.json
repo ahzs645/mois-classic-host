@@ -1,0 +1,4031 @@
+{
+  "pageId": "186024165",
+  "sourceVersion": "23",
+  "sourceHtmlSha256": "a97e36720852fe85171ebdcb40863f5100cbe3f89a2b9573dd41bea9e7be37f1",
+  "extraction": "Ordered source leaf blocks only, preserving original expand-title context and literal dedicated row. BR separators are retained. CODE: and parenthesized Code forms recognized. Section domain comes from source headings, including singular Episode/Event. No nested parent-block duplicates, global flattening, inferred missing numeric IDs or splitting compound slash-code entries.",
+  "unresolvedReferenceOnly": [
+    {
+      "text": "HCC08/HCC11 - Home Support Long Term, Home Support Short Term",
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "reason": "Literal compound slash-code entry; independent long/short term mapping is not asserted."
+    },
+    {
+      "text": "HCC08/HCC11 - Home Support Long Term, Home Support Short Term",
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "reason": "Literal compound slash-code entry; independent long/short term mapping is not asserted."
+    }
+  ],
+  "rows": [
+    {
+      "context": [
+        "Atlin",
+        "PCIPT 1 ATL"
+      ],
+      "domain": "episode",
+      "code": "HCC07",
+      "description": "Home Care Nursing"
+    },
+    {
+      "context": [
+        "Atlin",
+        "PCIPT 1 ATL"
+      ],
+      "domain": "event",
+      "code": "ACT30",
+      "description": "Wound Care"
+    },
+    {
+      "context": [
+        "Atlin",
+        "PCIPT 1 ATL"
+      ],
+      "domain": "event",
+      "code": "ACT108",
+      "description": "Lab Collection"
+    },
+    {
+      "context": [
+        "Atlin",
+        "PCIPT 1 ATL"
+      ],
+      "domain": "event",
+      "code": "ACT109",
+      "description": "Lab Drop Off"
+    },
+    {
+      "context": [
+        "Atlin",
+        "PCIPT 1 ATL"
+      ],
+      "domain": "episode",
+      "code": "PH01",
+      "description": "Communicable Disease Case Management"
+    },
+    {
+      "context": [
+        "Atlin",
+        "PCIPT 1 ATL"
+      ],
+      "domain": "episode",
+      "code": "PH02",
+      "description": "Harm Reduction and Prevention"
+    },
+    {
+      "context": [
+        "Atlin",
+        "PCIPT 1 ATL"
+      ],
+      "domain": "episode",
+      "code": "PH04",
+      "description": "Maternal Child Infant Youth & Family Health"
+    },
+    {
+      "context": [
+        "Atlin",
+        "PCIPT 1 ATL"
+      ],
+      "domain": "episode",
+      "code": "PH05",
+      "description": "Healthy Living, Wellness and Chronic Disease Prevention Intervention"
+    },
+    {
+      "context": [
+        "Atlin",
+        "PCIPT 1 ATL"
+      ],
+      "domain": "episode",
+      "code": "PH06",
+      "description": "Environmental Health"
+    },
+    {
+      "context": [
+        "Atlin",
+        "PCIPT 1 ATL"
+      ],
+      "domain": "episode",
+      "code": "PH07",
+      "description": "Communicable Disease Control"
+    },
+    {
+      "context": [
+        "Atlin",
+        "PCIPT 1 ATL"
+      ],
+      "domain": "event",
+      "code": "ACT28",
+      "description": "Immunization"
+    },
+    {
+      "context": [
+        "Burns Lake",
+        "PCIPT 1 LKD"
+      ],
+      "domain": "episode",
+      "code": "MHSU07",
+      "description": "Case Management (Mental Health)"
+    },
+    {
+      "context": [
+        "Burns Lake",
+        "PCIPT 1 LKD"
+      ],
+      "domain": "episode",
+      "code": "MHSU01",
+      "description": "Intake/Screening/Walk-in and/or Brief Intervention"
+    },
+    {
+      "context": [
+        "Burns Lake",
+        "PCIPT 1 LKD"
+      ],
+      "domain": "episode",
+      "code": "PH04",
+      "description": "Maternal Child Infant Youth & Family Health"
+    },
+    {
+      "context": [
+        "Burns Lake",
+        "PCIPT 1 LKD"
+      ],
+      "domain": "episode",
+      "code": "HCC07",
+      "description": "Home Care Nursing"
+    },
+    {
+      "context": [
+        "Burns Lake",
+        "PCIPT 1 LKD"
+      ],
+      "domain": "event",
+      "code": "ACT26",
+      "description": "Counselling"
+    },
+    {
+      "context": [
+        "Burns Lake",
+        "PCIPT 1 LKD"
+      ],
+      "domain": "event",
+      "code": "ACT04",
+      "description": "Client Education"
+    },
+    {
+      "context": [
+        "Burns Lake",
+        "PCIPT 1 LKD"
+      ],
+      "domain": "event",
+      "code": "ACT28",
+      "description": "Immunization"
+    },
+    {
+      "context": [
+        "Burns Lake",
+        "PCIPT 1 LKD"
+      ],
+      "domain": "event",
+      "code": "ACT30",
+      "description": "Wound Care"
+    },
+    {
+      "context": [
+        "Chetwynd",
+        "PCIPT 1 CHT"
+      ],
+      "domain": "episode",
+      "code": "MHSU07",
+      "description": "Case Management (Mental Health and Substance Use)"
+    },
+    {
+      "context": [
+        "Chetwynd",
+        "PCIPT 1 CHT"
+      ],
+      "domain": "episode",
+      "code": "MHSU01",
+      "description": "Intake/Screening/Walk-In and/or Brief Intervention"
+    },
+    {
+      "context": [
+        "Chetwynd",
+        "PCIPT 1 CHT"
+      ],
+      "domain": "episode",
+      "code": "MHSU37",
+      "description": "Opioid Substitution Treatment"
+    },
+    {
+      "context": [
+        "Chetwynd",
+        "PCIPT 1 CHT"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Chetwynd",
+        "PCIPT 1 CHT"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Chetwynd",
+        "PCIPT 1 CHT"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Chetwynd",
+        "PCIPT 1 CHT"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Chetwynd",
+        "PCIPT 1 CHT"
+      ],
+      "domain": "episode",
+      "code": "PH07",
+      "description": "Communicable Disease Control"
+    },
+    {
+      "context": [
+        "Chetwynd",
+        "PCIPT 1 CHT"
+      ],
+      "domain": "episode",
+      "code": "PH04",
+      "description": "Maternal Child Infant Youth & Family Health"
+    },
+    {
+      "context": [
+        "Chetwynd",
+        "PCIPT 1 CHT"
+      ],
+      "domain": "episode",
+      "code": "PH05",
+      "description": "Healthy Living, Wellness and Chronic Disease Prevention Intervention"
+    },
+    {
+      "context": [
+        "Chetwynd",
+        "PCIPT 1 CHT"
+      ],
+      "domain": "event",
+      "code": "ACT28",
+      "description": "Immunization"
+    },
+    {
+      "context": [
+        "Chetwynd",
+        "PCIPT 1 CHT"
+      ],
+      "domain": "event",
+      "code": "ACT30",
+      "description": "Wound Care"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "order",
+      "code": "HCC07",
+      "description": "Home Care Nursing"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "order",
+      "code": "HCC15",
+      "description": "Clinical Social Work"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "order",
+      "code": "HCC61",
+      "description": "Community Rehabilitation (Physiotherapy)"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "order",
+      "code": "PH01",
+      "description": "Communicable Disease Case Management"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "order",
+      "code": "PH05",
+      "description": "Healthy Living, Wellness and Chronic Disease Prevention Intervention"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "order",
+      "code": "PH12",
+      "description": "Sexual and Reproductive Health"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "order",
+      "code": "MHSU01",
+      "description": "Intake/Screening/Walk-in and/or Brief Intervention"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "episode",
+      "code": "HCC07",
+      "description": "Home Care Nursing"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "episode",
+      "code": "HCC20",
+      "description": "Palliative and End of Life Care"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "episode",
+      "code": "HCC23",
+      "description": "Home Oxygen"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "episode",
+      "code": "HCC59",
+      "description": "Lifeline"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "episode",
+      "code": "HCC61",
+      "description": "Community Rehabilitation (Physiotherapy)"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "episode",
+      "code": "PH01",
+      "description": "Communicable Disease Case Management"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "episode",
+      "code": "MHSU01",
+      "description": "Intake/Screening/Walk-in and/or Brief Intervention"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "episode",
+      "code": "HCC15",
+      "description": "Clinical Social Work"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "episode",
+      "code": "PH12",
+      "description": "Sexual and Reproductive Health"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "event",
+      "code": "ACT28",
+      "description": "Immunization (nursing event)"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "event",
+      "code": "ACT30",
+      "description": "Wound Care (nursing event)"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "event",
+      "code": "ACT31",
+      "description": "Equipment Management"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "event",
+      "code": "ACT33",
+      "description": "Mobility and Balance Assessment"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "event",
+      "code": "ACT65",
+      "description": "Sexual and Reproductive Health Counselling"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "event",
+      "code": "ACT80",
+      "description": "Contraception Provision"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "event",
+      "code": "ACT83",
+      "description": "STI Case Report"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "event",
+      "code": "ACT143",
+      "description": "Home Oxygen Program Initial Assessment (Vitalaire)"
+    },
+    {
+      "context": [
+        "Daajing Giids",
+        "PCIPT 1 DGS"
+      ],
+      "domain": "event",
+      "code": "ACT146",
+      "description": "Home Oxygen Program Follow Up Assessment (HOP)"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "MHSU TERTIARY DAW"
+      ],
+      "domain": "order",
+      "code": "MHSU66",
+      "description": "Order For: TERTIARY REHABILITATIVE - ADULT"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "MHSU TERTIARY DAW"
+      ],
+      "domain": "episode",
+      "code": "MHSU66",
+      "description": "Tertiary Rehabilitative - Adult"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "MHSU TERTIARY DAW"
+      ],
+      "domain": "event",
+      "code": "ACT17",
+      "description": "Medication Delivery"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "MHSU TERTIARY DAW"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "MHSU TERTIARY DAW"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "MHSU TERTIARY DAW"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "MHSU TERTIARY DAW"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "order",
+      "code": "MHSU37",
+      "description": "Order For: Opioid Substitution Treatment"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "episode",
+      "code": "MHSU37",
+      "description": "Opioid Substitution Treatment"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT01",
+      "description": "Full Assessment"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT02",
+      "description": "Care Planning"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT03",
+      "description": "Financial Assessment"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT04",
+      "description": "Client Education"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT05",
+      "description": "Initiation of Services"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT06",
+      "description": "Client Advocacy"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT13",
+      "description": "Medication Assistance"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT14",
+      "description": "Medication Reconciliation"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT17",
+      "description": "Medication Delivery"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT18",
+      "description": "Medication Administration"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT19",
+      "description": "Medication Management"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT20",
+      "description": "Funding Determination"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT23",
+      "description": "Pharmacological Treatment"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT24",
+      "description": "Diagnostic Investigation"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT25",
+      "description": "Case Reporting"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT26",
+      "description": "Counselling"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT27",
+      "description": "Home Safety Assessment"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT35",
+      "description": "Legal Support"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT36",
+      "description": "Family Dynamics Assessment"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT41",
+      "description": "Prevention"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT42",
+      "description": "Screening"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT45",
+      "description": "Outreach"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT46",
+      "description": "Crisis Stabilization"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT47",
+      "description": "Urgent Short Term Intervention"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT48",
+      "description": "Discharge Planning"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT49",
+      "description": "Client Finding"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT50",
+      "description": "Relapse Prevention"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT51",
+      "description": "Cognitive Behavioral Therapy"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT52",
+      "description": "Group Therapy"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT54",
+      "description": "Therapy"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT57",
+      "description": "Money Management Support"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT58",
+      "description": "Liaising with Court"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT59",
+      "description": "Crisis Intervention"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT60",
+      "description": "History Documentation"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT61",
+      "description": "Psychosocial Support"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT62",
+      "description": "Follow Up"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT63",
+      "description": "Partial Assessment"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT71",
+      "description": "Case Management"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT66",
+      "description": "Mental Health Counselling"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT70",
+      "description": "Caregiver Support/Education"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "event",
+      "code": "ACT79",
+      "description": "Harm Reduction Supply Provision"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "DAWSON CREEK OAT"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behavior within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "PCIPT DAW"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "PCIPT DAW"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "PCIPT DAW"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Dawson Creek",
+        "PCIPT DAW"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Dease Lake"
+      ],
+      "domain": "service-health-issue",
+      "code": "105629000",
+      "description": "Chlamydial Infection"
+    },
+    {
+      "context": [
+        "Fort Nelson",
+        "PCIPT 1 FNE"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Fort Nelson",
+        "PCIPT 1 FNE"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Fort Nelson",
+        "PCIPT 1 FNE"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Fort Nelson",
+        "PCIPT 1 FNE"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "order",
+      "code": "MHSU01",
+      "description": "INTAKE/SCREENING/WALK-IN AND/OR BRIEF INTERVENTION"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "order",
+      "code": "HCC07",
+      "description": "HOME CARE NURSING"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "order",
+      "code": "HCC15",
+      "description": "CLINICAL SOCIAL WORK"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "order",
+      "code": "HCC61",
+      "description": "COMMUNITY REHABILITATION (PHYSIOTHERAPY)"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "order",
+      "code": "PH04",
+      "description": "MATERNAL, CHILD, INFANT, YOUTH, AND FAMILY HEALTH"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "order",
+      "code": "PH12",
+      "description": "SEXUAL AND REPRODUCTIVE HEALTH"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "order",
+      "code": "HCC05",
+      "description": "COMMUNITY REHABILITATION (OCCUPATIONAL THERAPY)"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "order",
+      "code": "PH01",
+      "description": "COMMUNICABLE DISEASE CASE MANAGEMENT"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "order",
+      "code": "PC06",
+      "description": "PRENATAL CARE"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "order",
+      "code": "PC07",
+      "description": "POST-NATAL CARE"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "order",
+      "code": "HCC20",
+      "description": "PALLIATIVE AND END OF LIFE CARE"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "order",
+      "code": "HCC05",
+      "description": "COMMUNITY REHABILITATION (OCCUPATIONAL THERAPY)"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "episode",
+      "code": "MHSU01",
+      "description": "INTAKE/SCREENING/WALK-IN AND/OR BRIEF INTERVENTION"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "episode",
+      "code": "HCC07",
+      "description": "HOME CARE NURSING"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "episode",
+      "code": "HCC15",
+      "description": "CLINICAL SOCIAL WORK"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "episode",
+      "code": "HCC61",
+      "description": "COMMUNITY REHABILITATION (PHYSIOTHERAPY)"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "episode",
+      "code": "PH04",
+      "description": "MATERNAL, CHILD, INFANT, YOUTH, AND FAMILY HEALTH"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "episode",
+      "code": "PH12",
+      "description": "SEXUAL AND REPRODUCTIVE HEALTH"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "episode",
+      "code": "HCC05",
+      "description": "COMMUNITY REHABILITATION (OCCUPATIONAL THERAPY)"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "episode",
+      "code": "PH01",
+      "description": "COMMUNICABLE DISEASE CASE MANAGEMENT"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "episode",
+      "code": "PC06",
+      "description": "PRENATAL CARE"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "episode",
+      "code": "PC07",
+      "description": "POST-NATAL CARE"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "episode",
+      "code": "HCC20",
+      "description": "PALLIATIVE AND END OF LIFE CARE"
+    },
+    {
+      "context": [
+        "Fort St James",
+        "PCIPT 1 FSJ"
+      ],
+      "domain": "episode",
+      "code": "HCC05",
+      "description": "COMMUNITY REHABILITATION (OCCUPATIONAL THERAPY)"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "AADTP FJN"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "AADTP FJN"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "AADTP FJN"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "AADTP FJN"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "PCIPT 1 FJN"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "PCIPT 1 FJN"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "PCIPT 1 FJN"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "PCIPT 1 FJN"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "MST CLINICAL"
+      ],
+      "domain": "event",
+      "code": "ACT66",
+      "description": "Mental Health Counselling"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "MST CLINICAL"
+      ],
+      "domain": "event",
+      "code": "ACT23",
+      "description": "Pharmacological Treatment"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "MST CLINICAL"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "MST CLINICAL"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "MST CLINICAL"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "MST CLINICAL"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "OAT FJN"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "OAT FJN"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "OAT FJN"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Fort St John",
+        "OAT FJN"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "order",
+      "code": "MHSU01",
+      "description": "Intake/Screening/Walk-in and/or Brief Intervention"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "order",
+      "code": "HCC15",
+      "description": "Clinical Social Work"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "order",
+      "code": "HCC07",
+      "description": "Home Care Nursing"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "order",
+      "code": "HCC05",
+      "description": "Community Rehabilitation (Occupational Therapy)"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "order",
+      "code": "HCC61",
+      "description": "Community Rehabilitation (Physiotherapy)"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "order",
+      "code": "HCC55",
+      "description": "Clinical Nutrition"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "episode",
+      "code": "HCC07",
+      "description": "Home Care Nursing"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "episode",
+      "code": "HCC20",
+      "description": "Palliative and End of Life Care"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "episode",
+      "code": "HCC23",
+      "description": "Home Oxygen"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "episode",
+      "code": "HCC59",
+      "description": "Lifeline"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "episode",
+      "code": "HCC61",
+      "description": "Community Rehabilitation (Physiotherapy)"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "episode",
+      "code": "PH01",
+      "description": "Communicable Disease Case Management"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "episode",
+      "code": "MHSU01",
+      "description": "Intake/Screening/Walk-in and/or Brief Intervention"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "episode",
+      "code": "HCC15",
+      "description": "Clinical Social Work"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "episode",
+      "code": "PH12",
+      "description": "Sexual and Reproductive Health"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "event",
+      "code": "ACT28",
+      "description": "Immunization (nursing event)"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "event",
+      "code": "ACT30",
+      "description": "Wound Care (nursing event)"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "event",
+      "code": "ACT31",
+      "description": "Equipment Management"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "event",
+      "code": "ACT33",
+      "description": "Mobility and Balance Assessment"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "event",
+      "code": "ACT65",
+      "description": "Sexual and Reproductive Health Counselling"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "event",
+      "code": "ACT80",
+      "description": "Contraception Provision"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "event",
+      "code": "ACT83",
+      "description": "STI Case Report"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "event",
+      "code": "ACT143",
+      "description": "Home Oxygen Program Initial Assessment (Vitalaire)"
+    },
+    {
+      "context": [
+        "Fraser Lake",
+        "PCIPT 1 FLK"
+      ],
+      "domain": "event",
+      "code": "ACT146",
+      "description": "Home Oxygen Program Follow Up Assessment (HOP)"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "order",
+      "code": "HCC03",
+      "description": "Case Management"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "order",
+      "code": "HCC53",
+      "description": "Consultation"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "order",
+      "code": "HCC55",
+      "description": "Clinical Nutrition"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "order",
+      "code": "PH01",
+      "description": "Communicable Disease Case Management"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "order",
+      "code": "PH02",
+      "description": "Harm Reduction and Prevention"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "order",
+      "code": "PH04",
+      "description": "Maternal, Child, Infant, Youth and Family Health"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "order",
+      "code": "PH12",
+      "description": "Sexual and Reproductive Health"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "order",
+      "code": "MHSU01",
+      "description": "Intake/Screening/Walk-in and/or Brief Intervention"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "episode",
+      "code": "HCC03",
+      "description": "Case Management"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "episode",
+      "code": "HCC53",
+      "description": "Consultation"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "episode",
+      "code": "HCC55",
+      "description": "Clinical Nutrition"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "episode",
+      "code": "PH01",
+      "description": "Communicable Disease Case Management"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "episode",
+      "code": "PH02",
+      "description": "Harm Reduction and Prevention"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "episode",
+      "code": "PH04",
+      "description": "Maternal, Child, Infant, Youth, and Family Health"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "episode",
+      "code": "PH12",
+      "description": "Sexual and Reproductive Health"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "episode",
+      "code": "MHSU01",
+      "description": "Intake/Screening/Walk-in and/or Brief Intervention"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT04",
+      "description": "Client Education"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT06",
+      "description": "Client Advocacy"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT07",
+      "description": "RAI"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT18",
+      "description": "Medication Administration"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT26",
+      "description": "Counselling"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT28",
+      "description": "Immunization (nursing event)"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT30",
+      "description": "Wound Care (nursing event)"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT42",
+      "description": "Screening"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT52",
+      "description": "Group Therapy"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT59",
+      "description": "Crisis Intervention"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT63",
+      "description": "Focused Assessment"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT65",
+      "description": "Sexual and Reproductive Health Counselling"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT79",
+      "description": "Harm Reduction Supply Provision"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT80",
+      "description": "Contraception Provision"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT83",
+      "description": "STI Case Report"
+    },
+    {
+      "context": [
+        "Massett"
+      ],
+      "domain": "event",
+      "code": "ACT90",
+      "description": "Ankle Brackial Index"
+    },
+    {
+      "context": [
+        "McBride",
+        "PCIPT 1 MCB"
+      ],
+      "domain": "episode",
+      "code": "HCC07",
+      "description": "Home Care Nursing"
+    },
+    {
+      "context": [
+        "McBride",
+        "PCIPT 1 MCB"
+      ],
+      "domain": "episode",
+      "code": "HCC20",
+      "description": "Palliative and End of Life Care"
+    },
+    {
+      "context": [
+        "McBride",
+        "PCIPT 1 MCB"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "McBride",
+        "PCIPT 1 MCB"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "McBride",
+        "PCIPT 1 MCB"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "McBride",
+        "PCIPT 1 MCB"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "order",
+      "code": "MHSU07",
+      "description": "Case Management (Mental Health and Substance Use)",
+      "selectionQualifier": "For team referrals"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "order",
+      "code": "MHSU90",
+      "description": "Community Psychiatric Consultation",
+      "selectionQualifier": "For Psychiatrist referrals"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "episode",
+      "code": "MHSU07",
+      "description": "Case Management (Mental Health & Substance Use)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT01",
+      "description": "Full Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT02",
+      "description": "Care Planning"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT04",
+      "description": "Client Education"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT05",
+      "description": "Initiation of Services"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT06",
+      "description": "Client Advocacy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT18",
+      "description": "Medication Administration"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT21",
+      "description": "IADL Assistance"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT26",
+      "description": "Counselling"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT34",
+      "description": "Adult Guardianship Investigation"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT36",
+      "description": "Family Dynamics Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT40",
+      "description": "Transition Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT43",
+      "description": "Competency Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT44",
+      "description": "Employment Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT45",
+      "description": "Outreach"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT46",
+      "description": "Crisis Stabilization"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT47",
+      "description": "Urgent Short Term Intervention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT48",
+      "description": "Discharge"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT52",
+      "description": "Group Therapy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT54",
+      "description": "Therapy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT55",
+      "description": "Lifeskills Training"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT56",
+      "description": "Psychological Rehabilitation"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT57",
+      "description": "Money Management Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT59",
+      "description": "Crisis Intervention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT60",
+      "description": "History Documentation"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT61",
+      "description": "Psychosocial Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT62",
+      "description": "Follow Up"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT63",
+      "description": "Focused Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT66",
+      "description": "Mental Health Counselling"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT70",
+      "description": "Caregiver Support/Education"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT71",
+      "description": "Case Management"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "event",
+      "code": "ACT91",
+      "description": "Bereavement Care/Visit"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Prince George",
+        "ABI PRG"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George GIM Clinic"
+      ],
+      "domain": "order",
+      "code": "MHSU01",
+      "description": "Intake/Screening/Walk-in and/or Brief Intervention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George GIM Clinic"
+      ],
+      "domain": "order",
+      "code": "HCC15",
+      "description": "Clinical Social Work"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George GIM Clinic"
+      ],
+      "domain": "order",
+      "code": "HCC07",
+      "description": "Home Care Nursing"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George GIM Clinic"
+      ],
+      "domain": "order",
+      "code": "HCC05",
+      "description": "Community Rehabilitation (Occupational Therapy)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George GIM Clinic"
+      ],
+      "domain": "order",
+      "code": "HCC61",
+      "description": "Community Rehabilitation (Physiotherapy)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George GIM Clinic"
+      ],
+      "domain": "order",
+      "code": "HCC55",
+      "description": "Clinical Nutrition"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "order",
+      "code": "MHSU37",
+      "description": "Opioid Substitution Treatment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "order",
+      "code": "ACT26",
+      "description": "Counselling"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "episode",
+      "code": "MHSU37",
+      "description": "Opioid Substitution Treatment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT01",
+      "description": "Full Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT02",
+      "description": "Care Planning"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT03",
+      "description": "Financial Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT04",
+      "description": "Client Education"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT05",
+      "description": "Initiation of Services"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT06",
+      "description": "Client Advocacy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT13",
+      "description": "Medication Assistance"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT14",
+      "description": "Medication Reconciliation"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT17",
+      "description": "Medication Delivery"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT18",
+      "description": "Medication Administration"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT19",
+      "description": "Medication Management"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT20",
+      "description": "Funding Determination"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT23",
+      "description": "Pharmacological Treatment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT24",
+      "description": "Diagnostic Investigation"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT25",
+      "description": "Case Reporting"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT26",
+      "description": "Counselling"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT27",
+      "description": "Home Safety Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT35",
+      "description": "Legal Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT36",
+      "description": "Family Dynamics Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT41",
+      "description": "Prevention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT42",
+      "description": "Screening"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT45",
+      "description": "Outreach"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT46",
+      "description": "Crisis Stabilization"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT47",
+      "description": "Urgent Short Term Intervention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT48",
+      "description": "Discharge Planning"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT49",
+      "description": "Client Finding"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT50",
+      "description": "Relapse Prevention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT51",
+      "description": "Cognitive Behavioral Therapy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT52",
+      "description": "Group Therapy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT54",
+      "description": "Therapy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT57",
+      "description": "Money Management Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT58",
+      "description": "Liaising with Court"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT59",
+      "description": "Crisis Intervention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT60",
+      "description": "History Documentation"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT61",
+      "description": "Psychosocial Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT62",
+      "description": "Follow Up"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT63",
+      "description": "Partial Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT71",
+      "description": "Case Management"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT66",
+      "description": "Mental Health Counselling"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT70",
+      "description": "Caregiver Support/Education"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "event",
+      "code": "ACT79",
+      "description": "Harm Reduction Supply Provision"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George OAT"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "order",
+      "code": "HCC07",
+      "description": "Home Care Nursing"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "order",
+      "code": "HCC15",
+      "description": "Clinical Social Work"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "order",
+      "code": "HCC61",
+      "description": "Community Rehabilitation (Physiotherapy)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "order",
+      "code": "PH01",
+      "description": "Communicable Disease Case Management"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "order",
+      "code": "PH05",
+      "description": "Healthy Living, Wellness and Chronic Disease Prevention Intervention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "order",
+      "code": "PH12",
+      "description": "Sexual and Reproductive Health"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "order",
+      "code": "MHSU01",
+      "description": "Intake/Screening/Walk-in and/or Brief Intervention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "episode",
+      "code": "HCC03",
+      "description": "Case Management"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "episode",
+      "code": "HCC53",
+      "description": "Consultation"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "episode",
+      "code": "HCC55",
+      "description": "Clinical Nutrition"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "episode",
+      "code": "PH01",
+      "description": "Communicable Disease Case Management"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "episode",
+      "code": "PH02",
+      "description": "Harm Reduction and Prevention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "episode",
+      "code": "PH04",
+      "description": "Maternal, Child, Infant, Youth, and Family Health"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "episode",
+      "code": "PH12",
+      "description": "Sexual and Reproductive Health"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "episode",
+      "code": "MHSU01",
+      "description": "Intake/Screening/Walk-in and/or Brief Intervention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT04",
+      "description": "Client Education"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT06",
+      "description": "Client Advocacy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT07",
+      "description": "RAI"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT18",
+      "description": "Medication Administration"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT26",
+      "description": "Counselling"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT28",
+      "description": "Immunization (nursing event)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT30",
+      "description": "Wound Care (nursing event)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT42",
+      "description": "Screening"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT52",
+      "description": "Group Therapy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT59",
+      "description": "Crisis Intervention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT63",
+      "description": "Focused Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT65",
+      "description": "Sexual and Reproductive Health Counselling"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT79",
+      "description": "Harm Reduction Supply Provision"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT80",
+      "description": "Contraception Provision"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT83",
+      "description": "STI Case Report"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George DTU"
+      ],
+      "domain": "event",
+      "code": "ACT90",
+      "description": "Ankle Brachial Index"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George AADTP"
+      ],
+      "domain": "order",
+      "code": "MHSU59",
+      "description": "Psychiatric Consultation"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George AADTP"
+      ],
+      "domain": "episode",
+      "code": "MHSU54",
+      "description": "Day Treatment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George AADTP"
+      ],
+      "domain": "event",
+      "code": "ACT01",
+      "description": "Full Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George AADTP"
+      ],
+      "domain": "event",
+      "code": "ACT02",
+      "description": "Partial Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George AADTP"
+      ],
+      "domain": "event",
+      "code": "ACT52",
+      "description": "Group Therapy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George AADTP"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George AADTP"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George AADTP"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George AADTP"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "order",
+      "code": "MHSU08",
+      "description": "Assertive Community Treatment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "order",
+      "code": "MHSU08",
+      "description": "Assertive Community Treatment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "order",
+      "code": "MHSU59",
+      "description": "Psychiatric Consultation"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "episode",
+      "code": "MHSU08",
+      "description": "Assertive Community Treatment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT04",
+      "description": "Client Education"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT06",
+      "description": "Client Advocacy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT09",
+      "description": "Housing Assessment/Management"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT13",
+      "description": "Medication Assistance"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT14",
+      "description": "Medication Reconciliation"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT17",
+      "description": "Medication Delivery"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT18",
+      "description": "Medication Administration"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT19",
+      "description": "Medication Management"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT27",
+      "description": "Home Safety Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT30",
+      "description": "Wound Care"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT39",
+      "description": "Advanced Care Planning"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT40",
+      "description": "Transition Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT41",
+      "description": "Prevention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT45",
+      "description": "Outreach"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT46",
+      "description": "Crisis Stabilization"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT48",
+      "description": "Discharge Planning"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT49",
+      "description": "Client Finding"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT50",
+      "description": "Relapse Prevention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT57",
+      "description": "Money Management Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT59",
+      "description": "Crisis Intervention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT60",
+      "description": "History Documentation"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT63",
+      "description": "Partial Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT65",
+      "description": "Sexual and Reproductive Health Counselling"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT79",
+      "description": "Harm Reduction Supply Provision"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT20",
+      "description": "Funding Determination"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT25",
+      "description": "Case Reporting"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT26",
+      "description": "Counselling"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT35",
+      "description": "Legal Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT44",
+      "description": "Employment Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT47",
+      "description": "Urgent Short Term Intervention"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT61",
+      "description": "Psychosocial Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT58",
+      "description": "Liaising with Court"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT71",
+      "description": "Case Management"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT66",
+      "description": "Mental Health Counselling"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT12",
+      "description": "Recreation"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT55",
+      "description": "Lifeskills Training"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "event",
+      "code": "ACT68",
+      "description": "Functional Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George ACT"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "order",
+      "code": "MHSU09",
+      "description": "Adult Short Term Assessment and Treatment Services",
+      "selectionQualifier": "CAST"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "order",
+      "code": "MHSU54",
+      "description": "Day Treatment",
+      "selectionQualifier": "AADTP"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "order",
+      "code": "MHSU59",
+      "description": "Psychiatric Consultation",
+      "selectionQualifier": "Psychiatrist"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "episode",
+      "code": "MHSU39",
+      "description": "Adult Community Addiction Services",
+      "selectionQualifier": "**This is used for the ACAS service"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "episode",
+      "code": "MHSU09",
+      "description": "Adult Short Term Assessment and Treatment Services",
+      "selectionQualifier": "** This is used for the CAST service"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "event",
+      "code": "ACT01",
+      "description": "Full Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "event",
+      "code": "ACT02",
+      "description": "Partial Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "event",
+      "code": "ACT66",
+      "description": "Mental Health Counselling"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "event",
+      "code": "ACT51",
+      "description": "Cognitive Behavioral Therapy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "event",
+      "code": "ACT66",
+      "description": "Sexual and Reproduction Health Counselling"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "event",
+      "code": "ACT27",
+      "description": "Home Safety Assessment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "event",
+      "code": "ACT40",
+      "description": "Transition Support"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "event",
+      "code": "ACT48",
+      "description": "Discharge Planning"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "event",
+      "code": "ACT53",
+      "description": "Dialectical Behavioral Therapy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "event",
+      "code": "ACT52",
+      "description": "Group Therapy"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "service-health-issue",
+      "code": "MHSU12",
+      "description": "HAS RECENTLY EXPERIENCED VIOLENCE (PAST TWO WEEKS)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "service-health-issue",
+      "code": "442084003",
+      "description": "VICTIM OF PHYSICAL VIOLENCE (SNOMED CT)"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "service-health-issue",
+      "code": "161474000",
+      "description": "H/O: ATTEMPTED SUICIDE (SNOMED CT) - pick this one for past history, not current"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George CAST"
+      ],
+      "domain": "service-health-issue",
+      "code": "425104003",
+      "description": "SUICIDAL BEHAVIOUR (SNOMED CT) - pick this one for significant self-harm behaviour within 24 hours of the service event"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George GAT"
+      ],
+      "domain": "order",
+      "code": "MHSU22",
+      "description": "Specialized Psycho-Geriatric Assessment and Treatment"
+    },
+    {
+      "context": [
+        "Prince George",
+        "Prince George PCIPT 1-7"
+      ],
+      "domain": "order",
+      "code": "HCC66",
+      "description": "Community Rehabilitation"
+    }
+  ],
+  "attachmentTables": [
+    {
+      "attachmentId": "186024950",
+      "title": "Nursing – Chronic disease education, home care, in-clinic drop in nursing",
+      "domain": "episode",
+      "qualification": "HCC07 also covers practical nursing provided in the clinic as named in this historical source. This is documentation data, not a choice of care.",
+      "rows": [
+        [
+          "PH05",
+          "Healthy Living, Wellness and Chronic Disease Prevention Intervention"
+        ],
+        [
+          "HCC07",
+          "Home Care Nursing"
+        ],
+        [
+          "MHSU07",
+          "Case Management (Mental Health and Substance Use)"
+        ]
+      ]
+    },
+    {
+      "attachmentId": "186024951",
+      "title": "Nursing – Public Health",
+      "domain": "episode",
+      "qualification": "The screenshot states PH03/PH08/PH11 are dental related but provides no individual captions; they are not added as inferred dictionary choices.",
+      "rows": [
+        [
+          "PH01",
+          "Communicable Disease Case Management"
+        ],
+        [
+          "PH02",
+          "Harm Reduction and Prevention"
+        ],
+        [
+          "PH04",
+          "Maternal Child Infant Youth & Family Health"
+        ],
+        [
+          "PH05",
+          "Healthy Living, Wellness and Chronic Disease Prevention Intervention"
+        ],
+        [
+          "PH06",
+          "Environmental Health"
+        ],
+        [
+          "PH07",
+          "Communicable Disease Control"
+        ]
+      ]
+    },
+    {
+      "attachmentId": "186024952",
+      "title": "Nursing",
+      "domain": "event",
+      "rows": [
+        [
+          "ACT18",
+          "Medication Administration"
+        ],
+        [
+          "ACT28",
+          "Immunization"
+        ],
+        [
+          "ACT15",
+          "Catheter Care"
+        ],
+        [
+          "ACT30",
+          "Wound Care"
+        ],
+        [
+          "ACT07",
+          "RAI assessment"
+        ],
+        [
+          "ACT29",
+          "Pain Management"
+        ],
+        [
+          "ACT04",
+          "Client Education"
+        ],
+        [
+          "ACT06",
+          "Client Advocacy"
+        ]
+      ]
+    },
+    {
+      "attachmentId": "186024953",
+      "title": "Previously referred in Synapse as… / Service Episode Description",
+      "domain": "episode",
+      "rows": [
+        [
+          "MHSU01",
+          "Intake/Screening/Walk-in Service and/or Brief Intervention",
+          "Community Response Unit (CRU)"
+        ],
+        [
+          "MHSU07",
+          "Case Management (Mental Health and Substance Use)",
+          "Community Outreach and Assertive Services Team (COAST)"
+        ],
+        [
+          "MHSU09",
+          "Adult Short Term Assessment and Treatment Services (ASTAT)",
+          "Community Acute Stabilization Team (CAST)"
+        ],
+        [
+          "MHSU37",
+          "Opioid Substitution Treatment (eg. Methadone & Suboxone)",
+          "Opioid Substitution Treatment Program (OSTP)"
+        ],
+        [
+          "MHSU39",
+          "Substance Use Community-Based Outpatient Services – Adult",
+          "Adult Community Addiction Services (ACAS)"
+        ],
+        [
+          "MHSU40",
+          "Substance Use Community-Based Outpatient Services – Youth",
+          "Youth Community Addiction Services (YCAS)"
+        ],
+        [
+          "MHSU59",
+          "Psychiatric Consultation",
+          "Psychiatry Only"
+        ]
+      ]
+    },
+    {
+      "attachmentId": "186024954",
+      "title": "MHSU (PCN, NIC, SW) – Service Event Description",
+      "domain": "event",
+      "rows": [
+        [
+          "ACT01",
+          "Full Assessment"
+        ],
+        [
+          "ACT02",
+          "Care Planning"
+        ],
+        [
+          "ACT04",
+          "Client Education"
+        ],
+        [
+          "ACT06",
+          "Client Advocacy"
+        ],
+        [
+          "ACT13",
+          "Medication Assistance"
+        ],
+        [
+          "ACT18",
+          "Medication Administration"
+        ],
+        [
+          "ACT25",
+          "Case Reporting"
+        ],
+        [
+          "ACT27",
+          "Home Safety Assessment"
+        ],
+        [
+          "ACT40",
+          "Transition Support"
+        ],
+        [
+          "ACT45",
+          "Outreach"
+        ],
+        [
+          "ACT46",
+          "Crisis Stabilization"
+        ],
+        [
+          "ACT47",
+          "Urgent Short Term Intervention"
+        ],
+        [
+          "ACT48",
+          "Discharge Planning"
+        ],
+        [
+          "ACT50",
+          "Relapse Prevention"
+        ],
+        [
+          "ACT51",
+          "Cognitive Behavioural Therapy"
+        ],
+        [
+          "ACT56",
+          "Psychosocial Rehabilitation"
+        ],
+        [
+          "ACT58",
+          "Liaising with Court"
+        ],
+        [
+          "ACT59",
+          "Crisis Intervention"
+        ],
+        [
+          "ACT61",
+          "Psychosocial Support"
+        ],
+        [
+          "ACT62",
+          "Follow Up"
+        ],
+        [
+          "ACT63",
+          "Partial Assessment"
+        ],
+        [
+          "ACT71",
+          "Case Management"
+        ],
+        [
+          "ACT66",
+          "Mental health counselling"
+        ],
+        [
+          "ACT70",
+          "Caregiver Support/Education"
+        ],
+        [
+          "ACT79",
+          "Harm Reduction Supply Provision"
+        ]
+      ]
+    }
+  ]
+}

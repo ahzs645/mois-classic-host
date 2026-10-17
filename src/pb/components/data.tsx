@@ -396,7 +396,7 @@ export function PBDataWindow<T extends Record<string, any>>({
    PBTabs
    ======================================================================== */
 export function PBTabs({
-  tabs, active, onChange, compact, justified, face, boldSelected = true, tabPad, tabWidth, disabled, children,
+  tabs, active, onChange, compact, justified, face, boldSelected = true, tabPad, tabWidth, disabled, tutorialSlugs, children,
 }: {
   tabs: string[]
   active: string
@@ -429,6 +429,8 @@ export function PBTabs({
    * evidence/MATRIX-R0480-collected's "Panel (0)").
    */
   disabled?: string[]
+  /** Distinguish nested tabs with the same visible caption as a parent tab. */
+  tutorialSlugs?: Record<string, string>
   children: ReactNode
 }) {
   const host = usePBInstrumentation()
@@ -455,10 +457,10 @@ export function PBTabs({
               type="button"
               className={cx('pb-tabs__tab', t === active && 'is-active')}
               disabled={off}
-              data-tutorial-id={host?.anchor('tab', pbSlug(t))}
+              data-tutorial-id={host?.anchor('tab', tutorialSlugs?.[t] ?? pbSlug(t))}
               onClick={() => {
                 if (off) return
-                host?.report('selectTab', { tab: pbSlug(t) })
+                host?.report('selectTab', { tab: tutorialSlugs?.[t] ?? pbSlug(t) })
                 onChange(t)
               }}
             >

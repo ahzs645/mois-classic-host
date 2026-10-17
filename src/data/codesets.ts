@@ -95,7 +95,7 @@ export type AltTerm = {
   active: boolean
   type: 'SYN' | 'FSN'
   /** a user's own term is a `QUICK CODE` (2069355) */
-  subtype: '' | 'QUICK CODE'
+  subtype: '' | 'QUICK CODE' | 'SHORT' | 'LONG'
   /** true for a term the user added: only these can be edited */
   user?: boolean
 }

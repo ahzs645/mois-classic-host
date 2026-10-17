@@ -1,3 +1,25 @@
+import {validIce2026PreferenceSave,rememberIce2026PreferenceSaved} from '../data/cih-ice2026-source'
+import {cheat2018Terms,cheat2018Instructions,cheat2018Reasons,rememberCheat2018Saved,cheat2018Case} from '../data/cih-cheatsheet2018-preference-source'
+import{isCall292,call292}from '../data/cih-callcentre292-source'
+import {currentAefiReturnTerms,currentAefiReturnInstructions} from '../data/cih-current-aefi-return'
+import {mha2023Terms,mha2023Instructions,rememberMha2023Saved} from '../data/cih-mha2023-captured-source'
+import {capturedPreferenceTerms,rememberCapturedPreferenceSaved} from '../data/cih-captured-preference-variants'
+import {phaseI175PreferenceTerms} from '../data/cih-phasei175-preferences'
+import {nhvcViolenceDraftSource,nhvcViolenceDraftOutcomes,nhvcViolenceBlankInstructionDraft} from '../data/cih-nhvc-violence-draft'
+import {historicalMarPreferenceTerms} from '../data/cih-historical-mar-complements'
+import {cihCcmConsentOutcomes} from '../data/cih-ccm-consent-source'
+import {CIH_CCM_DISCLOSURE_TERMS} from '../data/cih-ccm-consent-contract'
+import {isCihCcmSource} from '../data/cih-ccm-source'
+import{FAMILY287_CHILD}from'../data/cih-historical-family287-contract'
+import{family287PreferenceTerms,isFamily287}from'../data/cih-historical-family287'
+import {MHSU2018_MHA_TERM,MHSU2018_FORM_INSTRUCTIONS,cihMhsu2018Outcomes} from '../data/cih-mhsu-2018-followups'
+import {isCihMhsu2017,cihMhsu2017Outcomes,MHSU2017_LEAVE} from '../data/cih-mhsu-2017-source'
+import {sourceCovid24,sourceCovidPreferenceTerms} from '../data/cih-vaccination-procedures'
+import {capturedTbSubjectOnlyConsent,tbMedicationConsentOutcome} from '../data/cih-tb-medication-consent'
+import {cihCommunicationSnapshot} from '../data/cih-additional-source-followups';
+import {historicalVirtualOutcomes} from '../data/cihHistoricalClinicalContrasts'
+import {path251PreferenceTerms} from '../data/cih-programme251-path-paper-source'
+import {cihPreferenceStandardProfile,cihPreferenceSourceSnapshot} from '../data/cih-preference-source'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { MoisRecord } from '../data/charts'
 import {
@@ -23,6 +45,7 @@ import { PreferenceChoice } from './PreferenceChoice'
 import { applyQuickEntry, type QuickEntryApplied } from './quickEntryApply'
 import type { SearchField } from './SearchForBand'
 import { DialogButton, FormRule, WorkspaceDialogFrame } from './WorkspaceDialogFrame'
+import { CIH_MHA_CODE_TERMS } from '../data/cih-mha-forms'
 
 /* ============================================================================
    Care Plan ▸ Preferences: the New Preference dialog, its Concept / Code
@@ -106,6 +129,9 @@ const SORT_FIELD: Record<string, string> = {
 export function usePreferenceFolder(active: boolean, exported: MoisRecord[], onAdded?: () => void) {
   const { chart } = usePatient()
   const store = useCarePlanRecords(chart)
+  nhvcViolenceDraftSource.use()
+  useScreenReport(nhvcViolenceDraftOutcomes(chart))
+  cihPreferenceStandardProfile.use()
   const open = useOpenWindow()
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null)
   const [removed, setRemoved] = useState<string[]>([])
@@ -124,6 +150,7 @@ export function usePreferenceFolder(active: boolean, exported: MoisRecord[], onA
 
   /* a preference filed from New Preference (or Quick Entry) becomes current */
   const count = store.preferences.length
+  const mha = store.preferences.find(preference => preference.code === 'MHEL' || CIH_MHA_CODE_TERMS.some(term => term.code === preference.code))
   const seen = useRef(count)
   const added = useRef(onAdded)
   added.current = onAdded
@@ -132,9 +159,28 @@ export function usePreferenceFolder(active: boolean, exported: MoisRecord[], onA
     seen.current = count
   }, [active, count])
 
-  useScreenReport(active ? { record: status, rows: records.length, ...(removed.length ? { draft: true } : {}) } : {})
+  useScreenReport(active?cihCcmConsentOutcomes(chart):{})
+  useScreenReport(active?tbMedicationConsentOutcome(chart):{})
+  useScreenReport(active&&isCihMhsu2017(chart)?{...cihMhsu2017Outcomes(chart),...cihMhsu2018Outcomes(chart)}:{})
+  useScreenReport(active?{...cihPreferenceSourceSnapshot(records),...cihCommunicationSnapshot(chart,exported)}:{})
+  useScreenReport(active ? { record: status, rows: records.length, cihPreferenceSaved: store.preferences.length > 0, cihPreferenceCoded: store.preferences.some(preference => !!preference.code), cihPreferenceElectronic: store.preferences.some(p => ['ECOM','01015'].includes(p.code)),
+    cihPreferenceROI: store.preferences.some(preference => preference.code === '03003'), cihPreferenceRisk: store.preferences.some(preference => ['01001', '01002', '01003'].includes(preference.code) && ['LOW', 'MED', 'HIGH'].includes(preference.instruction)), cihPreferenceDirective: store.preferences.some(preference => preference.code === 'MHEL' && preference.type.toUpperCase() === 'DIRECTIVE'),
+    cihSafetyPreferenceSaved: records.some(record=>record.str_code==='SAFETY PLAN'&&record.str_classification==='DIRECTIVE'&&record.str_type==='OTHER'&&record.str_instruction_code==='SEE DETAIL'&&!!record.str_instruction?.trim()&&record.str_form==='PAPER'),
+    cihPreferenceEnded:records.some(record=>!!record.dtm_end&&record.str_include_demo==='N'),
+    ...historicalVirtualOutcomes(chart),
+    cihVaccineRefusalSaved:records.some(record=>record.str_type==='MEDICATION'&&record.str_instruction_code==='NOT ALLOW'&&!!record.dtm_end&&record.str_include_demo==='Y'),
+    cihVaccineRefusalEnded:records.some(record=>record.str_type==='MEDICATION'&&record.str_instruction_code==='NOT ALLOW'&&!!record.dtm_end&&record.str_include_demo==='N'),
+    cihVaccineMatureMinorSaved:records.some(record=>record.str_classification==='CONSENT'&&record.str_type==='MEDICATION'&&record.str_instruction_code==='ALLOW'&&record.str_reason_code==='MATURE MINOR-SENSITIVE'&&record.str_sensitive==='Y'&&record.str_by==='MATURE MINOR'),
+    cihVaccineMatureMinorDisclosureSaved:records.some(record=>record.str_classification==='DISCLOSURE'&&record.str_code==='03003'&&record.str_instruction_code==='NOT ALLOW'&&record.str_sensitive==='Y'&&!!record.str_instruction?.trim()),
+    cihDentalFvConsent:store.preferences.some(p=>p.code==='01005'&&p.instruction==='ALLOW'),cihDentalSdfConsent:store.preferences.some(p=>p.code==='1018'&&p.instruction==='ALLOW'&&p.form==='PAPER'),cihDentalRefusal:store.preferences.some(p=>['01005','1018','CONSENT FOR ASSESSMENT & PARTICIPATION IN TREATMENT'].includes(p.code)&&p.instruction==='NOT ALLOW'&&p.reason==='PARENT/GUARDIAN REFUSAL'),
+    cihMhaFormInstruction: mha && preferenceInstructions(mha.type, mha.concept).includes(mha.instruction) ? mha.instruction : '', cihMhaDetailPresent: !!mha?.instructionDetail.trim(),
+    cihMhaEndDatePresent: !!mha?.end, cihMhaSameDayEnd: !!mha?.end && mha.end === mha.start,
+    cihMhaShownOnDemographics: mha?.showOnDemo ?? false,
+    cihMhaSpecificForm: CIH_MHA_CODE_TERMS.find(term => term.code === mha?.code)?.form ?? '',
+    ...(removed.length ? { draft: true } : {}) } : {})
 
   return {
+    notice:active&&cihPreferenceStandardProfile.get().deletionPrevented?<div role="alert" style={{padding:6,background:'#fff6ce',fontSize:11}}>January2020 source training workflow: end-date and retain the preference; do not delete the original record.</div>:null,
     records,
     onSort: (key: string) => setSort((s) => ({ key, dir: s?.key === key && s.dir === 1 ? -1 : 1 })),
     newRecord: () => { open('new-preference'); setStatus('') },
@@ -149,6 +195,7 @@ export function usePreferenceFolder(active: boolean, exported: MoisRecord[], onA
       })
     },
     deleteRecord: (record?: MoisRecord) => {
+      if(cihPreferenceStandardProfile.get().enabled){cihPreferenceStandardProfile.set(profile=>({...profile,deletionPrevented:true}));return}
       if (record?.id_chart_preference) { setRemoved((r) => [...r, record.id_chart_preference!]); setStatus('') }
     },
     /** file the Detail-tab edits and the pending deletions */
@@ -157,7 +204,7 @@ export function usePreferenceFolder(active: boolean, exported: MoisRecord[], onA
       let edited = false
       for (const [id, patch] of Object.entries(drafts)) {
         const base = all.find((r) => r.id_chart_preference === id)
-        if (base && Object.keys(patch).length && !removed.includes(id)) { saveFolderRecord(chart, 'prefs', { ...base, ...patch }); edited = true }
+        if (base && Object.keys(patch).length && !removed.includes(id)) { if(!validIce2026PreferenceSave(chart,id,{...base,...patch}))continue; saveFolderRecord(chart, 'prefs', { ...base, ...patch }); rememberMha2023Saved(chart,id); rememberCapturedPreferenceSaved(chart,id); rememberCheat2018Saved(chart,id); rememberIce2026PreferenceSaved(chart,id); edited = true }
       }
       removed.forEach((id) => deleteFolderRecord(chart, 'prefs', id))
       setStatus(removed.length && !edited ? 'deleted' : edited || removed.length ? 'saved' : '')
@@ -223,8 +270,11 @@ function NewPreferenceDialog({ close }: AreaWindowProps) {
   const [lookup, setLookup] = useState(false)
   const [message, setMessage] = useState('')
   useScreenReport(lookup ? { dialog: 'preference-lookup' } : {})
+  useScreenReport(cheat2018Case(chart)?{cheat2018DraftType:type,cheat2018DraftSubject:subject,cheat2018DraftIdentifiedBy:by,cheat2018DraftChartMatches:true}:{})
 
-  const instructions = type ? preferenceInstructions(type, term.description) : []
+  const sourceInstructions = isFamily287(chart)&&chart===FAMILY287_CHILD&&type==='Consent'&&term.description==='TELEPHONE RISK ASSESSMENT'?['LOW RISK']:chart==='900174'&&term.description==='TRANSPORTATION RISK ASSESSMENT'?['LOW','MED','HIGH']:isCihMhsu2017(chart)&&type==='Directive'&&term.code===MHSU2018_MHA_TERM.code?['DESIRED',...MHSU2018_FORM_INSTRUCTIONS,'NOT DESIRED']:type ? preferenceInstructions(type, term.description) : []
+  const instructions=cheat2018Instructions(chart,type,term.description,mha2023Instructions(chart,type,term.description,currentAefiReturnInstructions(chart,type,term.description,sourceInstructions)))
+  const reasons=cheat2018Reasons(chart,isCihMhsu2017(chart)?['UNMANAGED PSYCHIATRIC ILLNESS',...PREFERENCE_REASONS]:PREFERENCE_REASONS)
   const termLabel = by === 'Concept' ? 'Concept:' : by === 'Code' ? 'Code:' : 'Description:'
 
   const chooseType = (t: PreferenceType) => {
@@ -243,15 +293,18 @@ function NewPreferenceDialog({ close }: AreaWindowProps) {
        has to be one of the list's entries, as PowerBuilder's edit-mask
        drop-downs insist */
     const missing = !type ? 'Type' : !PREFERENCE_SUBJECTS.includes(subject) ? 'Subject'
-      : !term.description.trim() ? termLabel.replace(':', '') : !instructions.includes(instruction) ? 'Instruction' : ''
+      : !term.description.trim()&&!capturedTbSubjectOnlyConsent(chart,type,subject,subjectDetail,start,end) ? termLabel.replace(':', '') : !instructions.includes(instruction)&&!nhvcViolenceBlankInstructionDraft(chart,type,subject,term.code,term.description,instruction) ? 'Instruction' : ''
     if (missing) { setMessage(`${missing} is required.`); return }
     const pref: Omit<SessionPreference, 'id'> = {
       type: type as string, subject, identifiedBy: by, code: by === 'Free Text' ? '' : term.code,
       concept: term.description.trim().toUpperCase(), subjectDetail, instruction, instructionDetail,
-      reason: PREFERENCE_REASONS.includes(reason) ? reason : '', reasonDetail, start, end, sensitive, showOnDemo,
+      reason: reasons.includes(reason) ? reason : '', reasonDetail, start, end, sensitive, showOnDemo,
       form: PREFERENCE_FORMS.includes(form) ? form : '', by: PREFERENCE_BY.includes(consentBy) ? consentBy : '',
     }
-    addPreference(chart, pref)
+    const savedPreferenceId=addPreference(chart, pref)
+    rememberMha2023Saved(chart,savedPreferenceId)
+    rememberCapturedPreferenceSaved(chart,savedPreferenceId)
+    rememberCheat2018Saved(chart,savedPreferenceId)
     close()
   }
 
@@ -295,7 +348,7 @@ function NewPreferenceDialog({ close }: AreaWindowProps) {
                 ) : (
                   <PBLookup
                     w="100%" readOnly name="new-preference-concept" fieldId={field('concept')}
-                    value={term.description ? (term.code && by === 'Code' ? `${term.code} - ${term.description}` : term.description) : ''}
+                    value={term.description ? (term.code && by === 'Code' && !(isCihMhsu2017(chart)&&[MHSU2017_LEAVE,MHSU2018_MHA_TERM.code].includes(term.code)) ? `${term.code} - ${term.description}` : term.description) : ''}
                     onDots={() => setLookup(true)}
                     onKeyDown={(e) => { if (e.key === 'F4') { e.preventDefault(); setLookup(true) } }}
                   />
@@ -314,13 +367,13 @@ function NewPreferenceDialog({ close }: AreaWindowProps) {
                 </span>
                 <span className="pb-form__label" style={{ ...LABEL, textAlign: 'right', alignSelf: 'start' }}>Detail:</span>
                 <PBTextArea rows={2} w="100%" value={instructionDetail} data-tutorial-id={field('instruction-detail')}
-                  onChange={(e) => setInstructionDetail(e.target.value)} />
+                  onChange={(e) => setInstructionDetail(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'||e.key==='Tab'){const text=sourceCovid24(chart,e.currentTarget.value);if(text!==undefined){if(e.key==='Enter')e.preventDefault();setInstructionDetail(text)}}}} />
               </Block>
               <FormRule />
 
               <Block title="Reason:">
                 <span style={{ width: 300 }}>
-                  <PreferenceChoice label="Preference reason" value={reason} options={PREFERENCE_REASONS}
+                  <PreferenceChoice label="Preference reason" value={reason} options={reasons}
                     tutorialId="new-preference-reason"
                     onChange={(v) => setReason(v.toUpperCase())} />
                 </span>
@@ -389,8 +442,15 @@ function PreferenceLookup({ subject, by, onPick, onClose }: {
   const [search, setSearch] = useState('')
   const [cur, setCur] = useState(0)
   const q = search.trim().toUpperCase()
-  const rows = preferenceTerms(subject, by).filter((t) => !q || t.description.includes(q) || t.code.toUpperCase().includes(q))
+  const patient=usePatient()
+  const sourceTerms=patient.chart==='900219'&&subject==='MEDICATION'&&by==='Concept'?[{code:'COVID IMMUNIZATIONS',description:'COVID IMMUNIZATIONS'}]:sourceCovidPreferenceTerms(patient.chart,subject,by,preferenceTerms(subject, by))
+  const source292Terms=isCall292(patient.chart)&&call292.get().kind==='jan08-directive'&&subject==='MEDICATION'&&by==='Concept'?sourceTerms.map(t=>t.code==='COVID'?{...t,description:'COVID'}:t):sourceTerms
+  const sourceMarTerms=historicalMarPreferenceTerms(patient.chart,subject,by,source292Terms)
+  const ccmTerms=isCihCcmSource(patient.chart)&&['900207','900208','900209'].includes(patient.chart)&&subject==='OTHER'&&by==='Concept'?[...CIH_CCM_DISCLOSURE_TERMS,...sourceMarTerms]:sourceMarTerms
+  const historicalTerms=isCihMhsu2017(patient.chart)&&by==='Code'?subject==='INTERVENTION'?[{code:MHSU2017_LEAVE,description:MHSU2017_LEAVE},...sourceTerms]:subject==='OTHER'?[MHSU2018_MHA_TERM,...sourceTerms]:ccmTerms:ccmTerms
+  const rows = cheat2018Terms(patient.chart,subject,by,capturedPreferenceTerms(patient.chart,subject,by,mha2023Terms(patient.chart,subject,by,currentAefiReturnTerms(patient.chart,subject,by,phaseI175PreferenceTerms(patient.chart,subject,by,family287PreferenceTerms(patient.chart,subject,by,path251PreferenceTerms(patient.chart,subject,by,historicalTerms))))))).filter((t) => !q || t.description.includes(q) || t.code.toUpperCase().includes(q))
   const pick = rows[Math.min(cur, rows.length - 1)]
+  useScreenReport({cihPreferenceLookupRows:rows.length,cihPreferenceLookupType:by})
   const title = `${by} Lookup${subject ? ` - ${subject}` : ''}`
   return (
     <PickListWindow
@@ -410,10 +470,10 @@ function PreferenceLookup({ subject, by, onPick, onClose }: {
         current: cur,
         onCurrentChange: setCur,
         onActivate: (r) => onPick(r),
-        rowTutorialId: (r) => `host.mois.row.preference-term-${pbSlug(r.code)}`,
+        rowTutorialId: (r) => `host.mois.row.preference-term-${pbSlug(r.code||(isCihCcmSource(patient.chart)||isFamily287(patient.chart)||cheat2018Case(patient.chart)?r.description:r.code))}`,
         empty: subject ? 'No entries.' : 'Pick a Subject to list its concepts and codes.',
         columns: [
-          { key: 'code', header: 'Code', width: 90 },
+          { key: 'code', header: 'Code', width: 90, render: term=>isCihMhsu2017(patient.chart)&&[MHSU2017_LEAVE,MHSU2018_MHA_TERM.code].includes(term.code)?'':term.code },
           { key: 'description', header: 'Description' },
         ],
       }}

@@ -28,6 +28,11 @@
     "Self ID'd" tick. Patient Detail paints three of them, one for the
     patient, one for each parent. */
 export type Ethnicity = {
+  /** Source-selected CDC-RACE provenance; legacy chart triples remain unchanged. */
+  code?: string
+  category?: string
+  codeSystem?: string
+  lookupProvenance?: string
   /** `str_race_*_type` — the capture's small "Self" box */
   type?: string
   /** `str_race_*` */
@@ -264,6 +269,8 @@ export type WcbClaimEntry = {
   employer?: string; isDefault?: boolean
   company?: string; address?: string; city?: string; postal?: string; province?: string; country?: string
   phone?: string; note?: string
+  /** Source273057318 body-derived local assignment; no production access or clinical opinion inferred. */
+  sourceAssignedPhysician?: string
 }
 
 /** One Other Claims row (art. 301149 `fa7212ff…png`): Date Issued / Claim
@@ -280,7 +287,9 @@ export type IncentiveClaimEntry = {
 /** One Benefits row (art. 2951102 / 2257761): source, service, dates, and the
     PBF status a change request moves it through. */
 export type BenefitEntry = {
-  source: string; service: string; description?: string
+  source: string; service: string; description?: string;note?:string
+  /** Source167314288 contact/provenance on the actual saved benefit; no numeric vendor ID is inferred. */
+  sourceContactInfo?:string;sourcePageId?:string;sourceLiteralOnly?:boolean
   start?: string; stop?: string; stopReason?: string
   status?: 'Requested' | 'Approved' | 'Submitted' | 'Registered' | 'Rejected' | 'Unenrollment Requested'
   deductible?: string; coverage?: string; demo?: boolean; carePlan?: boolean
@@ -313,7 +322,7 @@ export const TRAINING_CHART_ROWS: Record<string, Partial<Patient>> = {
 /** The date the training environment was captured; ages are figured from it.
     Defined in data/clock.ts (a leaf module the React-free manifest can
     import) and re-exported here, where the screens have always read it. */
-export { MOIS_TODAY }
+export { MOIS_TODAY } from './clock'
 
 import { MOIS_TODAY } from './clock'
 import { chart87288Summary } from './charts/chart-87288.summary'

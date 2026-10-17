@@ -1,0 +1,6 @@
+export const KIDNEY_INTERNAL_FIXTURE='cih-kidney-internal-source'
+export const KIDNEY_INTERNAL_PROVIDER='RENAL REF PRG'
+export const KIDNEY_INTERNAL_BY='TRAINING REFERRING CLINICIAN'
+export const KIDNEY_INTERNAL_DATE='2026.09.17'
+export const KIDNEY_INTERNAL_DESCRIPTION='KIDNEY CARE REFERRAL — TRAINING'
+export const KIDNEY_INTERNAL_NOTE='Provided fictional administrative referral contact note. No actual call, clinical indication, eligibility or urgency decision is asserted.'

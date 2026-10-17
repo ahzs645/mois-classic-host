@@ -30,6 +30,8 @@ const RTW_CODE: Record<string, string> = { '0': 'At Work' }
 export type YesNo = 'Yes' | 'No' | ''
 
 export type WcbFormState = {
+  /** Known source title only; not an official Form8/11 template or medical completion. */
+  sourceFormKind?: 'Form 8' | 'Form 11'
   /* Claim Information */
   claim: string; doi: string; area: string; position: string; nature: string
   icd9: string; fee: string; billStatus: string; mspSeq: string

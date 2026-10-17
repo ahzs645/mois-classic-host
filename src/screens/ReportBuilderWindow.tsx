@@ -1,3 +1,4 @@
+import {isMhkScheduling,mhkScheduling,mhkSchedulingSnapshot,mhkPreferenceReport} from '../data/cih-mhk-scheduling'
 import { useState, type ReactNode } from 'react'
 import { useScreenReport } from '../host/screen-state'
 import {
@@ -484,9 +485,12 @@ function BuilderEditorWindow({ args, close, open }: AreaWindowProps) {
   })
   const reportName = name.trim() || 'NAME OF REPORT'
 
+  mhkScheduling.use()
+  const mhkReportCriteriaValid=rowsOf(c,'Preference').some(r=>String(r.concept??'').toLowerCase()==='myhealthkey - basic'&&r.csv===true)
   useScreenReport({
-    builderReport: pbSlug(name),
-    builderRules: ruleSummary(c),
+    ...mhkSchedulingSnapshot(),mhkReportCriteriaReady:isMhkScheduling()&&mhkReportCriteriaValid,
+    builderReport: isMhkScheduling()?'mhk-source-report':pbSlug(name),
+    builderRules: isMhkScheduling()?'source-consent-criteria':ruleSummary(c),
     builderEncounters: encountersSet(c.encounters),
     builderSaved: saved,
     builderHistory: history ?? '',
@@ -542,6 +546,9 @@ function BuilderEditorWindow({ args, close, open }: AreaWindowProps) {
     })
   }
   const csvOutput = () => {
+    if(isMhkScheduling()&&mhkScheduling.get().kind==='report'&&rowsOf(c,'Preference').some(r=>String(r.concept??'').toLowerCase()==='myhealthkey - basic'&&r.csv===true)){
+      const records=mhkPreferenceReport(c.stop['Preference']??false);run('CSV',records.length);open('report-excel',{title:reportName,head:['CHART','PREFERENCE','INSTRUCTION','START','STOP'],rows:records.map(r=>[r.chart,r.concept,r.instruction,r.start,r.end])});return
+    }
     const list = matched()
     run('CSV', list.length)
     const extra: { head: string; value: (p: Patient) => string }[] = []
@@ -905,7 +912,7 @@ function BuilderEditorWindow({ args, close, open }: AreaWindowProps) {
             <legend className="pb-fieldset__legend" style={{ color: '#000', fontWeight: 700 }}>Output</legend>
             <div className="pb-fieldset__body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px 8px' }}>
               <DialogButton id="arb-report" width={76} onClick={reportOutput}>Report</DialogButton>
-              <DialogButton id="arb-csv" width={76} onClick={csvOutput}>CSV</DialogButton>
+              <DialogButton id="arb-csv" width={76} disabled={isMhkScheduling()&&mhkScheduling.get().kind==='report'&&!mhkReportCriteriaValid} onClick={csvOutput}>CSV</DialogButton>
               <DialogButton id="arb-extended" width={76} onClick={() => setExtended(true)}>Extended</DialogButton>
               <DialogButton id="arb-mail-merge" width={76} onClick={mailMerge}>Mail Merge</DialogButton>
             </div>

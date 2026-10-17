@@ -1,8 +1,14 @@
+import {copyPhaseI175Appointment} from '../../data/cih-phasei175-source'
+import {PHASEI175_SCHEDULE_CHART} from '../../data/cih-phasei175-contract'
+import {useEncounterSession} from '../../host/encounterArea'
+import {usePatient} from '../../data/patient-context'
+import {confirmCnAdmCopy} from '../../data/cih-cn-adm-source'
+import {CN_ADM_CHART} from '../../data/cih-cn-adm-contract'
 import { useEffect, useState } from 'react'
-import { PBCheckbox, PBInput, PBRadio, PBSelect } from '../../pb'
+import { PBCheckbox, PBInput, PBRadio, PBSelect, PBMessageBox } from '../../pb'
 import { daybookProviders } from '../../data/mois'
 import {
-  currentRow, offsetOfStamp, schedulerStore, stampOf, useSchedulerStore,
+  currentRow, offsetOfStamp, schedulerStore, schedulerBridge, stampOf, useSchedulerStore,
 } from '../../data/schedulerStore'
 import { DESKTOP_PROVIDER_DEFAULT } from '../../data/session'
 import { useScreenReport } from '../../host/screen-state'
@@ -39,6 +45,7 @@ const validDate = (v: string) => {
 }
 
 function CopyMoveAppointment({ args, close }: AreaWindowProps) {
+  const phaseIArea=useEncounterSession(),phaseIPatient=usePatient()
   const s = useSchedulerStore()
   const [row] = useState(() => currentRow(s))
   const from = s.current
@@ -48,6 +55,7 @@ function CopyMoveAppointment({ args, close }: AreaWindowProps) {
   const [change, setChange] = useState(false)
   const [provider, setProvider] = useState(from?.provider ?? '')
   const [move, setMove] = useState(false)
+  const [confirm,setConfirm]=useState(false)
   const typed = JSON.stringify(args)
   useEffect(() => {
     const a = JSON.parse(typed) as Record<string, unknown>
@@ -69,11 +77,15 @@ function CopyMoveAppointment({ args, close }: AreaWindowProps) {
 
   const go = () => {
     if (!row || !from || !validDate(date)) return
+    if(copyPhaseI175Appointment(phaseIPatient.chart,{provider:change?provider:from.provider,offset:offsetOfStamp(date),hr,mn},move,phaseIArea.session,phaseIArea.update)){close();return}
+    if(row.chart===CN_ADM_CHART){setConfirm(true);return}
     schedulerStore.copyMoveAppointment(row.key, {
       provider: change ? provider : from.provider, offset: offsetOfStamp(date), hr, mn,
     }, move)
     close()
   }
+
+  if(confirm&&row&&from)return <PBMessageBox title="Copy / Move Appointment" icon="question" tutorialId="host.mois.dialog.cn-adm-copy-confirm" buttons={[{label:'Yes',value:'yes',command:'cn-adm-copy-yes',default:true},{label:'No',value:'no',command:'cn-adm-copy-no'}]} onClose={answer=>{if(answer!=='yes'){setConfirm(false);return}const destination={provider:change?provider:from.provider,offset:offsetOfStamp(date),hr,mn};const key=confirmCnAdmCopy(row.key,destination,move);close();if(key)schedulerBridge().showDay?.(destination.provider,destination.offset)}}>Confirm the {move?'move':'copy'} to the selected appointment date and time?</PBMessageBox>
 
   return (
     <SchedulerDialog
@@ -104,18 +116,18 @@ function CopyMoveAppointment({ args, close }: AreaWindowProps) {
           <PBInput w={30} align="center" value={mn} onChange={(e) => setMn(e.target.value)} />
         </DialogRow>
         <DialogRow label="New Provider:" width={92}>
-          <PBCheckbox label="Yes, change provider" checked={change} onChange={setChange} />
+          <PBCheckbox tutorialId={row?.chart===PHASEI175_SCHEDULE_CHART?'host.mois.field.phasei-copy-change-provider':row?.chart===CN_ADM_CHART?'host.mois.field.cn-adm-copy-provider':undefined} label="Yes, change provider" checked={change} onChange={setChange} />
         </DialogRow>
         {change && (
           <DialogRow label="" width={92}>
-            <PBSelect w={200} options={providers()} value={provider} onChange={(e) => setProvider(e.target.value)} />
+            <PBSelect w={200} data-tutorial-id={row?.chart===PHASEI175_SCHEDULE_CHART?'host.mois.field.phasei-copy-provider':undefined} options={providers()} value={provider} onChange={(e) => setProvider(e.target.value)} />
           </DialogRow>
         )}
       </DialogGroup>
       <DialogGroup title="Action:" last>
         <div style={{ paddingLeft: 110, display: 'grid', gap: 8 }} data-tutorial-id="host.mois.field.copy-action">
           <PBRadio name="cm-appt" label="Move current appointment" checked={move} onChange={() => setMove(true)} />
-          <PBRadio name="cm-appt" label="Copy current appointment" checked={!move} onChange={() => setMove(false)} />
+          <PBRadio tutorialId={row?.chart===CN_ADM_CHART?'host.mois.field.cn-adm-copy-current':undefined} name="cm-appt" label="Copy current appointment" checked={!move} onChange={() => setMove(false)} />
         </div>
       </DialogGroup>
     </SchedulerDialog>

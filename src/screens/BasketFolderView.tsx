@@ -1,3 +1,26 @@
+import {isNhvc119} from '../data/cih-nhvc119-source'
+import {useAttachedLetters} from '../data/letterDocs'
+import {imaging262,imaging262WorkspaceRows} from '../data/cih-imaging262-source'
+import {leadershipBacklogVisibleBasket} from '../data/cih-leadership-backlog-source'
+import {teladoc256,teladoc256Rows} from '../data/cih-teladoc256-source'
+import {Teladoc256ResultContext} from './CihTeladoc256'
+import {root40CcmComplementOutcomes} from '../data/cih-root40-ccm-complements'
+import {programme251Followup,programme251FollowupRows,programme251AcknowledgeResult} from '../data/cih-programme251-followup-source'
+import {Programme251ResultContext} from './CihProgramme251Followup'
+import {summaryRefreshSource,summaryRefreshRows,acknowledgeSummaryRefresh,summaryRefreshSnapshot} from '../data/cih-summary-refresh-source'
+import {isPostCovidSource} from '../data/cih-postcovid-source'
+import {POSTCOVID_ORDER} from '../data/cih-postcovid-contract'
+import {archivedLabWorkspaceRows} from '../data/cih-archived-labs'
+import {isClericalSource,clericalBasketRows,clericalRetainedBasketRow,clericalRecordAcknowledgments,clericalOutcomes,clericalPhaseTwo} from '../data/cih-clerical-phase-two'
+import {CihDocumentationRoleBand} from './CihDocumentationCensus'
+import {cihDocumentationCensus,censusStudent,censusActorName} from '../data/cih-documentation-census'
+import { cihOrderWorkflowBasketRows, cihOrderWorkflowBasketRow, cihOrderWorkflowChildren, acknowledgeCihOrderWorkflow, useCihOrderWorkflowChildren } from '../data/cih-order-workflow'
+import {cihPublicHealthOrderRows,cihPublicHealthOrderRow} from '../data/cih-publichealth-order-basket'
+import {useCihOrderSession} from '../data/cih-order-records'
+import {movedMeasureRows,movedMeasureRowKey,movedMeasureSnapshot} from '../data/cih-moved-measures'
+import {cihReportMove} from '../data/cih-report-move'
+import { RowContextMenu,contextPoint,type ContextMenuAt } from './RowContextMenu'
+import { cihManualConsultDistribution,cihManualConsultRows,markCihConsultSelected } from '../data/cihManualConsultDistribution'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react'
 import {
   PBButton, PBCheckbox, PBCommandRow, PBDataWindow, PBInput, PBSelect, PBTabs, PBTextArea, pbSlug, usePBInstrumentation,
@@ -21,6 +44,7 @@ import {
   basketKey, setCurrentWorkspaceRow, useWorkspaceStore, workspaceStore,
 } from '../data/workspaceStore'
 import { schedulerStore } from '../data/schedulerStore'
+import { useCihWorkspaceSession, saveCihBasketMarks, cihBasketMarks } from '../data/cih-workspace-session'
 import { useScreenReport } from '../host/screen-state'
 import { useOpenWindow } from './areaWindowRegistry'
 import { toggled } from './listKit'
@@ -156,28 +180,28 @@ export function basketDetailText(folder: BasketFolder, r: BasketRow): string {
 export function basketRowArgs(folder: BasketFolder, r: BasketRow): Record<string, unknown> {
   const recordId = `${folder.recordType} - record id: ${String(r.recordId ?? '')}`
   return {
-    chart: BASKET_CHARTS[String(r.patient)] ?? '',
+    chart: String(r.chart??BASKET_CHARTS[String(r.patient)]??''),
     patient: String(r.patient),
-    linkedTo: folder.id === 'ws-consults' ? recordId : recordId,
+    linkedTo: (cihPublicHealthOrderRow(r)||cihOrderWorkflowBasketRow(r))?`Order - record id: ${r.sourceOrderId}`:recordId,
     recordType: folder.recordType,
     recordId,
     detail: basketDetailText(folder, r),
     folder: folder.id,
-    rowKey: basketKey(folder.id, String(r.patient)),
+    rowKey: movedMeasureRowKey(folder.id,r),
   }
 }
 
 /** How many attachments a row carries, counting ones added this session. */
 export function basketAttachmentCount(folder: BasketFolder, r: BasketRow, extra: Record<string, number>): number {
-  return (r.clip === '-' || !r.clip ? 0 : Number(r.clip)) + (extra[basketKey(folder.id, String(r.patient))] ?? 0)
+  return (r.clip === '-' || !r.clip ? 0 : Number(r.clip)) + (extra[movedMeasureRowKey(folder.id,r)] ?? 0)
 }
 
-const rowSlug = (r: BasketRow) => `basket-${pbSlug(String(r.patient).split(',')[0] ?? '')}`
+const rowSlug = (r: BasketRow) => String(r.recordId??'').startsWith('source-imaging262-')?'basket-'+r.recordId:String(r.recordId??'').startsWith('source-refresh-note-250-')?'basket-'+r.recordId:String(r.recordId??'').startsWith('census-student-note-')?'basket-'+r.recordId:(cihPublicHealthOrderRow(r)||cihOrderWorkflowBasketRow(r))?`basket-${r.recordId}`: String(r.recordId??'').startsWith('moved-measure-')?'basket-'+r.recordId: `basket-${pbSlug(String(r.patient).split(',')[0] ?? '')}`
 
 /* ---------------------------------------------------------------------------
    The lower half: Report / Detail form, Acknowledgements, Workflow Summary.
    ------------------------------------------------------------------------ */
-function ReportForm({ folder, r, tab, orderNo, comment, onOrderLink, onZoom, reportRef }: {
+function ReportForm({ folder, r, tab, orderNo, comment, onOrderLink, onZoom, reportRef, onTemplateMenu }: {
   folder: BasketFolder; r: BasketRow | undefined; tab: string
   /** the order this record was linked to this session */
   orderNo?: string
@@ -185,6 +209,7 @@ function ReportForm({ folder, r, tab, orderNo, comment, onOrderLink, onZoom, rep
   comment?: string
   onOrderLink?: () => void
   onZoom?: () => void
+  onTemplateMenu?: (event:ReactMouseEvent<HTMLTextAreaElement>)=>void
   reportRef?: { current: HTMLTextAreaElement | null }
 }) {
   const value = (key: string): string => {
@@ -232,6 +257,7 @@ function ReportForm({ folder, r, tab, orderNo, comment, onOrderLink, onZoom, rep
           readOnly
           ref={detail ? undefined : (el: HTMLTextAreaElement | null) => { if (reportRef) reportRef.current = el }}
           value={memoValue}
+          onContextMenu={detail ? undefined : onTemplateMenu}
           onDoubleClick={detail ? undefined : onZoom}
           data-tutorial-id={detail ? undefined : 'host.mois.field.basket-report'}
           style={{ flex: '1 1 auto', resize: 'none', minHeight: 40 }}
@@ -386,8 +412,10 @@ function SidePanels({ r, checked, review, tasks, messages, people, fill, onDetai
   people: string[]; fill?: string
   onDetail: () => void
 }) {
+  const sourceOrder=r&&cihOrderWorkflowBasketRow(r)
+  const sourceAcks=sourceOrder?cihOrderWorkflowChildren(String(r.chart),String(r.sourceOrderId)).acknowledgements:[]
   const owners = r ? rowOwners(r).filter((o) => o !== CURRENT_USER.name) : []
-  const others = r ? [...new Set([...owners, ...[r.orderedBy, r.referredBy, r.recipient, r.attending].filter(Boolean).map(String)])] : []
+  const others = !sourceOrder && r ? [...new Set([...owners, ...[r.orderedBy, r.referredBy, r.recipient, r.attending].filter(Boolean).map(String)])] : []
   const head = (text: string) => (
     <div style={{ textAlign: 'center', fontWeight: 'bold', background: 'linear-gradient(#f4f4f4, #dcdcdc)', borderBottom: '1px solid #a0a0a0', height: 20, lineHeight: '20px', flex: 'none' }}>
       {text}
@@ -397,7 +425,7 @@ function SidePanels({ r, checked, review, tasks, messages, people, fill, onDetai
     <div style={{ width: 196, flex: 'none', display: 'flex', flexDirection: 'column', borderLeft: '1px solid #a0a0a0', background: '#fff' }}>
       {head('Acknowledgements')}
       <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'hidden' }} data-tutorial-id="host.mois.field.acknowledgements">
-        {r && rowOwners(r).includes(CURRENT_USER.name) && (
+        {!sourceOrder && r && rowOwners(r).includes(CURRENT_USER.name) && (
           <div style={{ padding: '2px 6px', borderBottom: '1px solid #e0e0e0' }}>
             <div className="pb-row" style={{ gap: 4 }}>
               {checked && <span data-tutorial-id="host.mois.field.ack-green" style={{ width: 9, height: 12, background: '#2fb14a', flex: 'none' }} />}
@@ -408,6 +436,7 @@ function SidePanels({ r, checked, review, tasks, messages, people, fill, onDetai
             <div style={{ color: '#606060', paddingLeft: 10 }}>Initials: {CURRENT_USER.login}</div>
           </div>
         )}
+        {sourceOrder && sourceAcks.map(entry=><div key={entry.by} style={{padding:'2px 6px',borderBottom:'1px solid #e0e0e0'}}><b>{entry.by}</b><div>Initials: {entry.initials}</div><div>{entry.when}</div></div>)}
         {others.map((o) => (
           <div key={o} style={{ padding: '2px 6px', borderBottom: '1px solid #e0e0e0', color: people.includes(o) ? fill ?? '#003c8f' : '#9c9c9c' }}>
             <b>{o}</b>
@@ -419,7 +448,7 @@ function SidePanels({ r, checked, review, tasks, messages, people, fill, onDetai
       <div style={{ flex: 'none', padding: '4px 10px', display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 3 }} data-tutorial-id="host.mois.field.workflow-summary">
         <span>Messages:</span><span>{messages}</span>
         <span>Tasks:</span><span>{tasks}</span>
-        <span>Acknowledgements:</span><span>{r ? 1 + others.length : 0}</span>
+        <span>Acknowledgements:</span><span>{sourceOrder?sourceAcks.length:r ? 1 + others.length : 0}</span>
         <span style={{ gridColumn: 'span 2', textAlign: 'center' }}>
           <PBButton
             bare
@@ -450,11 +479,16 @@ export function BasketFolderView({
   /** how many items this folder has had acknowledged, so a lesson can grade it */
   onAcknowledged?: (count: number) => void
 }) {
+  const movedState=cihReportMove.use(),imaging262State=imaging262.use()
+  const publicHealthOrders=useCihOrderSession();const[nhvc119ActualLetters]=useAttachedLetters()
+  const workflowChildren=useCihOrderWorkflowChildren()
   const folder: BasketFolder | undefined = basketFolderById(node)
   const store = useWorkspaceStore()
   const extras = useWorkspaceExtras()
   const openWindow = useOpenWindow()
   const host = usePBInstrumentation()
+  const summaryRefresh=summaryRefreshSource.use()
+  const teladocState=teladoc256.use();const programmeFollowup=programme251Followup.use()
   const patient = usePatient()
   const { session } = useEncounterSession()
   const encounters = useChartRecords('encounter')
@@ -462,12 +496,21 @@ export function BasketFolderView({
   const [criteria, setCriteria] = useState<Record<string, string>>({})
   const reportRef = useRef<HTMLTextAreaElement | null>(null)
   /* whose workspace is on screen (1802767's four banner cases) */
-  const people = store.blend === 'own' ? [CURRENT_USER.name]
+  cihDocumentationCensus.use()
+  const people = censusStudent()? [censusActorName()] : store.blend === 'own' ? [CURRENT_USER.name]
     : store.blend === 'blend-with-me' ? [CURRENT_USER.name, ...store.sharedWith]
       : store.sharedWith
   const peopleKey = people.join('|')
-  const [checked, setChecked] = useState<Set<string>>(new Set())
-  const [saved, setSaved] = useState<Set<string>>(new Set())
+  const [clericalKind,setClericalKind]=useState('Acknowledgements')
+  clericalPhaseTwo.use()
+  useScreenReport(clericalOutcomes())
+  const basketScope = `${node}|${people.join('~')}`
+  const manual=cihManualConsultDistribution.use()
+  const [consultMenuAt,setConsultMenuAt]=useState<ContextMenuAt>(null)
+  const cih = useCihWorkspaceSession()
+  const saved = useMemo(()=>new Set(cihBasketMarks(basketScope,cih)),[cih.baskets,basketScope])
+  const [checked,setChecked] = useState<Set<string>>(()=>new Set(cihBasketMarks(basketScope,cih)))
+  useEffect(()=>{setChecked(new Set(cihBasketMarks(basketScope)))},[basketScope])
   const [showing, setShowing] = useState(SHOWING[0]!)
   const [cur, setCur] = useState(0)
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null)
@@ -497,20 +540,24 @@ export function BasketFolderView({
           ra: '0', t: 'A', patient: name, age: patient.age ?? '', status: '',
           apptDate: when ? when.slice(2) : '', provider: saved?.provider ?? String(rec?.lkp_provider ?? rec?.str_attending ?? ''),
           note: (saved?.reason ?? String(rec?.str_appt_note ?? '')).toUpperCase(), author, creator: n.createdBy,
-          report: n.text, owners: author, recordId: n.key, assignee: '',
+          report: n.text, owners: author, recordId: n.key, assignee: '', ...(censusStudent(patient.chart)?{chart:patient.chart}:{}),
         }
       }))
   }, [node, session.notes, session.saved, encounters, patient.first, patient.last, patient.age])
 
   const unfiltered = useMemo(() => {
     if (!folder) return [] as BasketRow[]
-    const base = rowsForView([...routed, ...folder.rows], peopleKey.split('|'))
-      .filter((r) => !store.reassigned.includes(basketKey(folder.id, String(r.patient))))
+    const backlogRows=leadershipBacklogVisibleBasket(node,peopleKey.split('|'));if(backlogRows!==null)return backlogRows;
+    const teladocRows=teladoc256Rows(node);if(teladocRows!==null)return teladocRows;
+    const programmeRows=programme251FollowupRows(node);if(programmeRows!==null)return programmeRows
+    const sourceRows=summaryRefreshRows(node);if(sourceRows!==null)return sourceRows
+    const base = manual.enabled&&node==='ws-consults'?cihManualConsultRows(manual):rowsForView([...imaging262WorkspaceRows(node),...archivedLabWorkspaceRows(node),...cihOrderWorkflowBasketRows(node),...cihPublicHealthOrderRows(node,publicHealthOrders.records),...clericalBasketRows(movedMeasureRows(node),seenReviews),...routed, ...folder.rows], peopleKey.split('|'))
+      .filter((r) => clericalRetainedBasketRow(r)||!store.reassigned.includes(movedMeasureRowKey(folder.id,r)))
     const reviews = folder.rows
       .filter((r) => r.t !== 'R' && seenReviews.includes(basketKey(folder.id, String(r.patient))))
       .map((r): BasketRow => ({ ...r, t: 'R', ra: '0', reviewOf: 'session' }))
-    return [...reviews, ...base]
-  }, [folder, store.reassigned, seenReviews, routed, peopleKey])
+    return [...reviews, ...base].filter(row=>!isClericalSource(patient.chart)||clericalRetainedBasketRow(row))
+  }, [folder, store.reassigned, seenReviews, routed, peopleKey,summaryRefresh,teladocState,programmeFollowup,manual.records,manual.enabled,node,movedState,imaging262State,publicHealthOrders.records,workflowChildren,extras.history])
   const all = useMemo(() => {
     const fields = folder ? SEARCH_FIELDS[folder.id] ?? [] : []
     return unfiltered.filter((r) => matchesSearch(r, search, criteria, fields))
@@ -518,10 +565,10 @@ export function BasketFolderView({
   /* "Showing n of m total results" (2.31.41) — m is INFERRED, see the strip */
   const total = unfiltered.length
 
-  const keyOf = (r: BasketRow) => `${r.t}:${String(r.patient)}:${String(r.test ?? r.description ?? r.note ?? r.reason ?? '')}`
+  const keyOf = (r: BasketRow) => censusStudent()&&String(r.recordId??'').startsWith('census-student-note-')?String(r.recordId):(cihPublicHealthOrderRow(r)||cihOrderWorkflowBasketRow(r))?String(r.recordId): String(r.recordId??'').startsWith('moved-measure-')?movedMeasureRowKey(node,r): `${r.t}:${String(r.patient)}:${String(r.test ?? r.description ?? r.note ?? r.reason ?? '')}`
   const wantChecked = showing === 'Checked'
   const shown = useMemo(() => {
-    const list = all.filter((r) => saved.has(keyOf(r)) === wantChecked)
+    const list = all.filter((r) => saved.has(keyOf(r)) === wantChecked&&(!isClericalSource()||(clericalKind==='Reviews'?r.t==='R':r.t!=='R')))
     if (!sort) return list
     const num = (v: unknown) => (v !== '' && !Number.isNaN(Number(v)) ? Number(v) : null)
     return [...list].sort((a, b) => {
@@ -531,16 +578,16 @@ export function BasketFolderView({
       return c * sort.dir
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, saved, wantChecked, sort])
+  }, [all, saved, wantChecked, sort,clericalKind])
 
   const current = shown[cur]
   const openChart = () => onOpenChart?.(CHART_FOLDER_FOR_BASKET[node])
-  const refresh = () => { setSaved(new Set(checked)); setSeenReviews(workspaceStore.get().reviews) }
+  const refresh = () => { for(const row of cihOrderWorkflowBasketRows(node))if(checked.has(keyOf(row)))acknowledgeCihOrderWorkflow(String(row.chart),String(row.sourceOrderId),nhvc119ActualLetters); saveCihBasketMarks(basketScope,checked); acknowledgeSummaryRefresh(node,checked); programme251AcknowledgeResult(node,checked); clericalRecordAcknowledgments(basketScope,checked); setSeenReviews(workspaceStore.get().reviews) }
   useEffect(() => { onAcknowledged?.(saved.size) }, [onAcknowledged, saved])
 
   /* the current row, for the frame and for the Action menu */
   const args = folder && current
-    ? { ...basketRowArgs(folder, current), attachments: basketAttachmentCount(folder, current, store.attachments), row: current, checked: checked.has(keyOf(current)) }
+    ? { ...basketRowArgs(folder, current), ...(censusStudent()&&String(current.recordId??'').startsWith('census-student-note-')?{chart:cihDocumentationCensus.get().chart,linkedTo:'Progress Note - record id: '+current.recordId}:{}), attachments: basketAttachmentCount(folder, current, store.attachments), row: current, checked: checked.has(keyOf(current)) }
     : null
   useEffect(() => {
     setCurrentWorkspaceRow(folder && current && args ? { node, row: rowSlug(current), args } : null)
@@ -556,11 +603,17 @@ export function BasketFolderView({
   }, [prefillFor])
   useEffect(() => () => { schedulerStore.setPrefill(null) }, [])
   useScreenReport({
+    ...root40CcmComplementOutcomes(patient.chart),
+    ...movedMeasureSnapshot(),
+    ...summaryRefreshSnapshot(),
+    cihOrderWorkflowBasketSaved:node==='ws-orders'&&cihOrderWorkflowBasketRows(node).some(row=>saved.has(keyOf(row))),cihOrderWorkflowBasketVisible:shown.some(cihOrderWorkflowBasketRow),cihOrderWorkflowBasketStatus:current&&cihOrderWorkflowBasketRow(current)?String(current.status??''):'',
+    cihCchOrderBasketVisible:shown.some(row=>String(row.recordId??'').startsWith('cih-cch-order-')),cihPublicHealthOrderBasketVisible:shown.some(cihPublicHealthOrderRow),cihPublicHealthOrderBasketSaved:node==='ws-orders'&&cihPublicHealthOrderRows(node,publicHealthOrders.records).some(r=>saved.has(keyOf(r))),
     ...(current ? { row: rowSlug(current) } : {}),
+    ...(manual.enabled&&node==='ws-consults'?{cihConsultTextSelected:!!manual.selected[String(current?.recordId??'')],cihConsultPrintedCount:Object.values(manual.printed).filter(Boolean).length,cihConsultQueueRemaining:shown.length,cihConsultQueueDone:shown.length===0&&Object.values(manual.printed).filter(Boolean).length===manual.records.length}:{}),
     sort: sort ? `${pbSlug(sort.key)}-${sort.dir > 0 ? 'asc' : 'desc'}` : '',
     showingRecords: showing,
     currentAcknowledged: current ? checked.has(keyOf(current)) : false,
-    acknowledgedCount: checked.size,
+    acknowledgedCount: checked.size, basketAcknowledgedSaved: saved.size,
     visibleReviews: shown.filter((row) => row.t === 'R').length,
   })
 
@@ -597,6 +650,7 @@ export function BasketFolderView({
   /* Alt+Z: once to the Report box, twice to the Zoom Text window (1802749) */
   const zoom = () => { if (current) openWindow('zoom-text', { text: String(current.report ?? '') }) }
   const onKeyDown = (e: ReactKeyboardEvent) => {
+    if(manual.enabled&&node==='ws-consults'&&e.ctrlKey&&e.key.toLowerCase()==='a'&&e.target===reportRef.current){e.preventDefault();const box=reportRef.current!;box.setSelectionRange(0,box.value.length);markCihConsultSelected(String(current?.recordId??''),box.selectionStart===0&&box.selectionEnd===box.value.length&&box.value.length>0);return}
     if (!(e.altKey && (e.key === 'z' || e.key === 'Z'))) return
     e.preventDefault()
     if (document.activeElement === reportRef.current) { host?.report('command', { command: 'zoom-text' }); zoom() } else reportRef.current?.focus()
@@ -632,6 +686,7 @@ export function BasketFolderView({
   const commandAction = (label: string): (() => void) | undefined => {
     switch (label) {
       case 'Print': return () => print()
+      case 'Save': return refresh
       case 'Refresh': return refresh
       case 'Open Chart': return openChart
       case 'Change W/S': return () => { openWindow('change-workspace') }
@@ -644,16 +699,17 @@ export function BasketFolderView({
   }
 
   const tasksFor = (r: BasketRow | undefined) =>
-    r ? store.tasks.filter((t) => t.patient === r.patient).length : 0
+    r ? store.tasks.filter((t) => cihOrderWorkflowBasketRow(r)?t.chart===String(r.chart)&&t.linkedTo===`Order - record id: ${r.sourceOrderId}`:t.patient===r.patient).length : 0
   const messagesFor = (r: BasketRow | undefined) =>
-    r ? store.messages.filter((m) => m.patient === r.patient).length : 0
+    r ? store.messages.filter((m) => cihOrderWorkflowBasketRow(r)?m.chart===String(r.chart)&&m.linkedTo===`Order - record id: ${r.sourceOrderId}`:m.patient===r.patient).length : 0
 
   return (
     <>
       {/* the banner is not always the tree label: Imaging shows "Images",
           and the singular Progress Note node shows "Progress Notes" */}
-      <WorkspaceBanner title={folder.header} />
-      <PBCommandRow commands={basketCommands(folder).map((label) => ({
+      <CihDocumentationRoleBand/><Programme251ResultContext/><Teladoc256ResultContext/><WorkspaceBanner title={folder.header} />
+      {/* Archived119538116 explicitly uses Save followed by Refresh. Keep that source-only command beside the existing native Save handler. */}
+      <PBCommandRow commands={(isNhvc119(patient.chart)&&node==='ws-orders'?['Save',...basketCommands(folder)]:basketCommands(folder)).map((label) => ({
         label,
         width: BASKET_COMMAND_WIDTH[label] ?? 81,
         onClick: commandAction(label),
@@ -688,6 +744,7 @@ export function BasketFolderView({
         <span style={{ width: 1, alignSelf: 'stretch', background: '#646464', margin: '0 8px' }} />
         {/* CONFIRM-CURRENT: "Records:" — 303492 `4d6a5577…` (v2.31.41); the
             v02.21 captures and 1802749's text say "Showing Records:" */}
+        {isClericalSource()&&<><span>Show:</span><PBSelect value={clericalKind} options={['Acknowledgements','Reviews']} data-tutorial-id="host.mois.field.clerical-basket-kind" onChange={e=>{setClericalKind(e.target.value);setCur(0)}}/></>}
         <span className="pb-form__label">{v23141 ? 'Records:' : 'Showing Records:'}</span>
         <PBSelect
           w={113}
@@ -753,8 +810,9 @@ export function BasketFolderView({
                 render: (r: BasketRow) => (
                   <span style={{ display: 'block' }}>
                     <PBCheckbox
-                      tutorialId={`host.mois.check.${pbSlug(String(r.patient).split(',')[0] ?? '')}`}
+                      tutorialId={String(r.recordId??'').startsWith('source-refresh-note-250-')?`host.mois.cell.${r.recordId}`:censusStudent()&&String(r.recordId??'').startsWith('census-student-note-')?'host.mois.cell.census-student-progress-ack':(cihPublicHealthOrderRow(r)||cihOrderWorkflowBasketRow(r))?`host.mois.check.${r.recordId}`:`host.mois.check.${pbSlug(String(r.patient).split(',')[0] ?? '')}`} 
                       checked={checked.has(keyOf(r))}
+                      disabled={censusStudent()&&String(r.recordId??'').startsWith('census-student-note-')&&cihDocumentationCensus.get().actor!=='preceptor'}
                       onChange={(v) => setChecked((s) => toggled(s, keyOf(r), v))}
                     />
                   </span>
@@ -791,7 +849,7 @@ export function BasketFolderView({
                       data-tutorial-id={`host.mois.cell.clip-${rowSlug(r)}`}
                       onDoubleClick={(e) => {
                         e.stopPropagation()
-                        openWindow('basket-attachments', { ...basketRowArgs(folder, r), attachments: count })
+                        if(isPostCovidSource(String(r.chart))&&r.sourceOrderId===POSTCOVID_ORDER&&count)openWindow('cih-postcovid-referral',{order:r.sourceOrderId});else openWindow('basket-attachments', { ...basketRowArgs(folder, r), attachments: count })
                       }}
                     >
                       {count ? String(count) : '-'}
@@ -840,6 +898,7 @@ export function BasketFolderView({
                   comment={current ? extras.comments[basketKey(folder.id, String(current.patient))] : undefined}
                   onOrderLink={() => { if (current) openWindow('basket-order-link', basketRowArgs(folder, current)) }}
                   onZoom={zoom}
+                  onTemplateMenu={manual.enabled&&node==='ws-consults'?e=>{e.preventDefault();host?.report('rightClickField',{field:'basket-report'});setConsultMenuAt(contextPoint(e))}:undefined}
                   reportRef={reportRef}
                 />
               )}
@@ -856,6 +915,7 @@ export function BasketFolderView({
           onDetail={() => { if (current) openWindow('basket-workflow-summary', rowWindowArgs(current)) }}
         />
       </div>
+      {manual.enabled&&node==='ws-consults'&&<RowContextMenu at={consultMenuAt} onClose={()=>setConsultMenuAt(null)} reportDialog="cih-consult-report-context" items={[{label:'Letter from Template...',disabled:!manual.selected[String(current?.recordId??'')],onSelect:()=>{setConsultMenuAt(null);openWindow('cih-consult-template',{recordId:current?.recordId??''})}}]}/>}
     </>
   )
 }

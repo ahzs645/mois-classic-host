@@ -1,3 +1,4 @@
+import {cihCppConfiguration} from './cih-cpp-source'
 import { currentEnvironment } from './environment'
 /* ============================================================================
    Administration ▸ Configuration ▸ System Settings — every band and its rows.
@@ -560,7 +561,7 @@ const NAMES = new Map(SYSTEM_SETTINGS.map((s) => [settingRowId(s), s.name]))
     (data/environment — TRAINING runs MAR Ordering OFF), else the value the
     articles transcribe. */
 export const defaultSettingValue = (rowId: string): string =>
-  currentEnvironment().settings[NAMES.get(rowId) ?? ''] ?? DEFAULTS.get(rowId) ?? ''
+  cihCppConfiguration.get()&&rowId==='enable-controlled-prescriptions-feature'?'N':cihCppConfiguration.get()&&rowId==='who-can-create-controlled-prescriptions'?'E':currentEnvironment().settings[NAMES.get(rowId) ?? ''] ?? DEFAULTS.get(rowId) ?? ''
 
 /** A row's value in a committed-settings record (SYSTEM_SETTINGS_KEY). */
 export const settingValueIn = (saved: Record<string, string>, rowId: string): string =>

@@ -1,0 +1,50 @@
+import {CihArchivedLabListSurface} from './CihArchivedLabListSurface'
+import {useEffect,useState} from 'react'
+import {PBButton,PBCheckbox,PBCommandRow,PBDataWindow,PBLookup,PBSelect,PBViewHeader} from '../pb'
+import {usePatientRoster} from '../data/patient-context'
+import {cihReportMove} from '../data/cih-report-move'
+import {useScreenReport} from '../host/screen-state'
+import {archivedLabBeginReceipt,archivedLabCheckCandidate,archivedLabChooseCandidate,archivedLabFinishReceipt,archivedLabIgnore,archivedLabPrintReceipt,archivedLabProcess,archivedLabSelectInterface,archivedLabSnapshot,cihArchivedLabs} from '../data/cih-archived-labs'
+import {ARCHIVED_LAB_BATCH,ARCHIVED_LAB_DATE,ARCHIVED_LAB_REPORT,archivedLabGivenPatient} from '../data/cih-archived-labs-contract'
+import {AdvancedLookupDialog} from './AdvancedLookupDialog'
+import {Body,GreenBand,Heading,Lbl} from './ExchangeKit'
+import {ModalWindow} from './dialogKit'
+import {useOpenWindow} from './areaWindowRegistry'
+import type {ExchangeGo} from './ExchangeView'
+
+/** These are the 2021/02.26.25 source surfaces from archived17531795.
+ * Modern2.31.41 action/routing windows keep their existing implementation. */
+export function CihArchivedLabReporter(){
+ cihArchivedLabs.use();cihReportMove.use()
+ useScreenReport(archivedLabSnapshot());return null
+}
+export function CihArchivedSendReceive({go}:{go:ExchangeGo}){
+ const s=cihArchivedLabs.use(),[summary,setSummary]=useState(false)
+ useScreenReport(s.phase==='loading'?{dialog:'cih-archived-lab-download'}:summary?{dialog:'summary-of-received-items'}:{})
+ const receive=()=>{if(archivedLabBeginReceipt())setSummary(true)}
+ return <><PBViewHeader title="Send/Receive Electronic Data"/><PBCommandRow commands={[{label:'Download Data',onClick:receive},{label:'Close Window',onClick:go.close}]}/><Body><Heading>Download Options:</Heading><div style={{display:'grid',gridTemplateColumns:'60px 90px 1fr',gap:9,padding:'3px 35px 15px'}}><b>Select</b><b>Interface</b><b>Description</b>{[['NHA','NORTHERN HEALTH'],['EXC','EXCELLERIS']].map(([code,label])=><div key={code} style={{display:'contents'}}><PBCheckbox checked={s.selectedInterfaces.includes(code)} tutorialId={'host.mois.field.interface-'+code.toLowerCase()} onChange={checked=>archivedLabSelectInterface(code,checked)}/><span>{code}</span><span>{label}</span></div>)}</div><PBButton command="archived-lab-download" onClick={receive} style={{margin:'0 25px 12px'}}>Download Data</PBButton><Heading>Default User Inbox:</Heading><div style={{padding:'5px 65px'}}>User: <b>TRAINING</b><p>Default inbox configuration is supplied by this fictional local case.</p><button type="button" className="pb-link" onClick={()=>go.node('dx-setup')}>Setup / Registration Screen.</button></div></Body>{s.phase==='loading'&&<ArchivedLabProgress/>}{summary&&s.phase==='received'&&<ArchivedReceivedItems onClose={()=>setSummary(false)}/>}</>
+}
+function ArchivedLabProgress(){
+ const [step,setStep]=useState(0)
+ useEffect(()=>{const timer=setTimeout(()=>{if(step===3)archivedLabFinishReceipt();else setStep(n=>n+1)},300);return()=>clearTimeout(timer)},[step])
+ return <ModalWindow id="cih-archived-lab-download" title="Northern Health (CIX) Download" onClose={()=>{ /* Source busy window finishes itself; closing cannot file/complete a packet. */ }} zIndex={90} windowStyle={{width:520,height:245}}><div style={{padding:20}}>{['Downloading message block','Splitting block into messages','Sending Acknowledgements','Parsing and saving messages'].map((label,index)=><div key={label} style={{marginBottom:12}}>{label}<div style={{height:12,background:'#fff',border:'1px solid #999'}}><div style={{height:'100%',background:'#259300',width:index<=step?'100%':'0%'}}/></div></div>)}</div></ModalWindow>
+}
+function ArchivedReceivedItems({onClose}:{onClose:()=>void}){
+ const s=cihArchivedLabs.use(),[show,setShow]=useState('ALL'),[preview,setPreview]=useState(false)
+ const rows=show==='ALL'||show===s.status?[{source:'NHA',date:ARCHIVED_LAB_DATE,status:s.status,description:'FICTIONAL RECEIVED LAB REPORT',batch:ARCHIVED_LAB_BATCH}]:[]
+ return <ModalWindow id="summary-of-received-items" title="Lab Interface: General Review" onClose={onClose} zIndex={90} windowStyle={{width:900,height:620}}><PBCommandRow commands={[{label:'Print List',onClick:()=>{if(archivedLabPrintReceipt())setPreview(true)}},{label:'Close Window',onClick:onClose}]}/><div style={{padding:'12px 20px',fontSize:14,fontWeight:'bold'}}>Summary of Received Items</div><div style={{padding:'0 20px 12px'}}>Date: {ARCHIVED_LAB_DATE}　User: TRAINING　Batch: {ARCHIVED_LAB_BATCH}<p>TOTAL RECEIVED: 1　 PROCESSED: {s.status==='PROCESSED'?1:0}　 UNPROCESSED: {s.status==='UNMATCHED'?1:0}</p></div><GreenBand><Lbl>Show Records:</Lbl><PBSelect w={170} options={['ALL','PROCESSED','UNMATCHED','PRINTED','IGNORED']} value={show} onChange={e=>setShow(e.target.value)} data-tutorial-id="host.mois.field.archived-lab-summary-filter"/></GreenBand><PBDataWindow rows={rows} columns={[{key:'source',header:'Interface',width:90},{key:'date',header:'Received',width:100},{key:'status',header:'Status',width:120},{key:'description',header:'Description',width:300},{key:'batch',header:'Batch Ref.'}]} current={0}/>{preview&&<ModalWindow id="archived-lab-receipt-preview" title="Print Preview — Summary of Received Items" onClose={()=>setPreview(false)} zIndex={100} windowStyle={{width:700,height:600}}><PBButton command="archived-lab-receipt-close" onClick={()=>setPreview(false)}>Close</PBButton><iframe title="Actual local received-items PDF" src={'data:application/pdf;base64,'+btoa(s.receiptPdf)} style={{width:'100%',height:'100%'}}/></ModalWindow>}</ModalWindow>
+}
+export function CihArchivedLabResults({onTearOff,onClose}:{onTearOff?:()=>void;onClose?:()=>void}){
+ const [dialog,setDialog]=useState<'detail'|'manual'|null>(null)
+ useScreenReport(dialog?{dialog:dialog==='detail'?'patient-lab-detail':'manual-lab-result-processing'}:{})
+ return <><CihArchivedLabListSurface onOpenDetail={()=>setDialog('detail')} onTearOff={onTearOff} onClose={onClose}/>{dialog==='detail'&&<ArchivedLabDetail onClose={()=>setDialog(null)} onMatch={()=>setDialog('manual')}/>} {dialog==='manual'&&<ArchivedManualLab onClose={()=>setDialog(null)}/>}</>
+}
+
+function ArchivedLabDetail({onClose,onMatch}:{onClose:()=>void;onMatch:()=>void}){
+ const s=cihArchivedLabs.use(),p=archivedLabGivenPatient(s.kind)
+ return <ModalWindow id="patient-lab-detail" title="Patient Lab Detail" onClose={onClose} zIndex={90} windowStyle={{width:1000,height:640}}><PBCommandRow commands={[{label:'Close Window',onClick:onClose}]}/><div style={{padding:10,display:'flex',gap:45}}><b>{p.last}, {p.first}</b><span>DOB {p.dob}</span><span>Sex {p.gender}</span><span>PHN {p.insurance}</span><PBButton command="archived-lab-match" disabled={s.status!=='UNMATCHED'} onClick={onMatch}>Match Patient</PBButton></div><Heading>Lab Message List</Heading><PBDataWindow rows={[{date:ARCHIVED_LAB_DATE,status:s.status,description:'FICTIONAL RECEIVED LAB REPORT'}]} current={0} columns={[{key:'date',header:'Date',width:130},{key:'status',header:'Status',width:140},{key:'description',header:'Description',width:500}]} style={{height:90,flex:'none'}}/><pre style={{margin:8,padding:18,background:'#fff',flex:1,overflow:'auto',whiteSpace:'pre-wrap'}}>{ARCHIVED_LAB_REPORT}</pre><PBButton command="archived-lab-ignore" disabled={s.status!=='UNMATCHED'} onClick={()=>{if(archivedLabIgnore())onClose()}}>Ignore - No Action Required</PBButton></ModalWindow>
+}
+function ArchivedManualLab({onClose}:{onClose:()=>void}){
+ const s=cihArchivedLabs.use(),roster=usePatientRoster(),open=useOpenWindow(),[find,setFind]=useState(false),candidate=s.candidate
+ return <ModalWindow id="manual-lab-result-processing" title="Manual Lab Result Processing" onClose={onClose} zIndex={90} windowStyle={{width:950,height:730,maxHeight:'100%'}}><div style={{display:'flex',gap:7,padding:7,flex:1,minHeight:0}}><div style={{width:255,display:'flex',flexDirection:'column',border:'1px solid #777'}}><Heading>Find Chart</Heading><div style={{padding:5}}>Chart No.: <PBLookup name="archived-lab-chart" w={150} value={candidate?.chart??''} readOnly onDots={()=>setFind(true)}/></div><Heading>Potential Matches</Heading><div style={{background:'#acccec',padding:4}}>Patient　　　　　　　　 Match</div><div style={{height:130,padding:5}}>{candidate&&<PBCheckbox checked={s.checked} tutorialId="host.mois.field.archived-lab-confirm-patient" onChange={archivedLabCheckCandidate} label={candidate.last+', '+candidate.first}/>}</div><Heading>Patient Information</Heading><div style={{flex:1,padding:7}}>{candidate&&<><p>Chart: {candidate.chart}</p><p>Name: {candidate.last}, {candidate.first}</p><p>Birth Date: {candidate.dob}</p><p>Sex: {candidate.gender}</p><p>PHN: {candidate.insurance}</p></>}</div><Heading>Alias List</Heading><div style={{height:140}}/></div><div style={{flex:1,border:'1px solid #777',display:'flex',flexDirection:'column'}}><Heading>Lab Report Detail</Heading><pre style={{margin:0,padding:18,background:'#fff',flex:1,overflow:'auto',whiteSpace:'pre-wrap'}}>{(()=>{const p=archivedLabGivenPatient(s.kind);return `${p.last}, ${p.first}\nBirth Date: ${p.dob}\nSex: ${p.gender}\nPHN: ${p.insurance}\n\n${ARCHIVED_LAB_REPORT}`})()}</pre></div></div>{s.error&&<p role="alert" style={{padding:'0 12px',color:'#900'}}>{s.error}</p>}<div className="pb-row" style={{padding:8,gap:8}}><PBButton command="archived-lab-quick-registration" onClick={()=>open('quick-registration',{sourceArchivedLab:true})}>Quick Registration</PBButton><span style={{flex:1}}/><PBButton command="archived-lab-process" onClick={()=>{if(archivedLabProcess(roster))onClose()}}>Process Report (F2)</PBButton><PBButton command="archived-lab-cancel" onClick={onClose}>Cancel</PBButton><span style={{flex:1}}/></div>{find&&<AdvancedLookupDialog chart={candidate?.chart??''} roster={roster} onPick={chart=>{archivedLabChooseCandidate(roster.find(p=>p.chart===chart));setFind(false)}} onClose={()=>setFind(false)} zIndex={110}/>}</ModalWindow>
+}

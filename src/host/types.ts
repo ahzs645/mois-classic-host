@@ -104,6 +104,8 @@ export interface HostActionSpec {
 
 /** A starting point: which module and screen the shell opens on. */
 export interface HostFixtureSpec {
+  /** Use the source-specific fictional roster instead of the shared scenario roster. */
+  useNativeRoster?: boolean
   id: string
   label: string
   description?: string
@@ -155,7 +157,13 @@ export interface HostEncounterForm {
 export interface HostEncounterFormSlot {
   initialData?: Record<string, unknown>;
   onFormDataChange?: (data: Record<string, unknown>) => void;
+  /** Source-scoped local observation output exercise consumes actual generated non-signing submit. */
+  onObservationSubmit?: (record:{action:'saveSubmit';formData:Record<string,unknown>;DCOUpdates:Record<string,unknown>[]})=>void;
+  /** Actual submitted form payload; live-preview changes never call this. */
+  onSubmittedRecord?: (record: { formData: Record<string, unknown>; calculatedUpdate: Record<string, unknown> }) => void;
   /** MOIS Dynamic Forms list state, reported after the owning record is saved. */
+  /** Saved MOIS record lifecycle, used when reopening the same form. */
+  recordState?: 'DRAFT' | 'SIGNED';
   onRecordStateChange?: (state: 'DRAFT' | 'SIGNED') => void;
   presetKey: string
   encounterId: string

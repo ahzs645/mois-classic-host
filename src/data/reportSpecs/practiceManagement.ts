@@ -153,11 +153,11 @@ const requiredRange = (id: string, label: string, hint?: string, from = D0, to =
 /* --- sample visits (the encounter reports) ------------------------------------ */
 
 type Visit = {
-  p: Patient; date: string; time: string; end: string; attending: string; status: string; vc: string
+  p: Patient; provider: string; author: string; date: string; time: string; end: string; attending: string; status: string; vc: string
   diag: string; fee: string; reason: string; ins: string; uid: string; note: string; bill: string; mode: string; location: string
 }
 const VISITS: Visit[] = rsSample(14).map((p, i) => ({
-  p,
+  p, provider: PROVIDERS[i % 3]!, author: ['ADMIN, MOIS', 'FRONT DESK, MOA', 'SHEWCHUK, LEAH'][i % 3]!,
   date: rsDaysAgo([2, 2, 2, 5, 5, 9, 9, 12, 16, 16, 21, 30, 30, 44][i]!),
   time: ['09:00', '09:30', '10:15', '09:10', '13:40', '10:20', '14:00', '11:00', '09:30', '15:15', '10:00', '09:10', '09:30', '13:00'][i]!,
   end: ['09:15', '09:45', '10:30', '09:25', '13:55', '10:35', '14:15', '11:15', '09:45', '15:30', '10:15', '09:25', '09:45', '13:15'][i]!,
@@ -705,6 +705,7 @@ const messagesDateRange: ReportSpec = {
 /* --- 13. Patient Preference Settings ---------------------------------------------------------- */
 
 const PREFS = [
+  { chart: 4, start: rsDaysAgo(30), pref: 'OTHER - VIOLENCE RISK ASSESSMENT', setting: 'HIGH', type: 'Consent', code: '01003' },
   { chart: 0, start: rsDaysAgo(400), pref: 'CONSULT - DIABETES EDUCATION ASSESSMENT', setting: 'DECLINED', type: 'Consent' },
   { chart: 0, start: rsDaysAgo(120), pref: 'GET INFORMATION', setting: '', type: 'Disclosure' },
   { chart: 0, start: rsDaysAgo(120), pref: 'IMAGE - MAMMOGRAPHY', setting: 'NOT INDICATED', type: 'Not Indicated' },
@@ -716,30 +717,45 @@ const PREFS = [
 const prefRows = (ctx: RSContext): string[][] => {
   const sample = rsSample(5, 9)
   const home = byChart('87288')
-  const rows = PREFS.map((r) => ({ ...r, p: sample[r.chart]! }))
-  if (home) rows.push({ chart: -1, p: home, start: rsDaysAgo(180), pref: 'OTHER - HOME RISK ASSESSMENT', setting: 'NOT ALLOW', type: 'Consent' })
+  const rows = PREFS.map((r, i) => ({ ...r, code: 'code' in r ? String(r.code) : `TRAIN-${i}`, p: sample[r.chart]!, stopped: i === 3,
+    serviceEpisode: ['CHRONIC DISEASE MANAGEMENT', 'MATERNITY', 'MENTAL HEALTH AND SUBSTANCE USE', 'PRIMARY CARE'][r.chart % 4]!,
+    mrp: PROVIDERS[r.chart % 3]!, member: 'TRAINING PRIMARY TEAM', connectionRole: 'CASE MANAGER', connectionResource: 'PROVIDER', connection: PROVIDERS[r.chart % 3]!,
+  }))
+  if (home) rows.push({ chart: -1, p: home, start: rsDaysAgo(180), pref: 'OTHER - HOME RISK ASSESSMENT', setting: 'NOT ALLOW', type: 'Consent', code: 'TRAIN-HOME', stopped: false, serviceEpisode: 'PRIMARY CARE', mrp: PROVIDERS[0]!, member: 'TRAINING PRIMARY TEAM', connectionRole: 'CASE MANAGER', connectionResource: 'PROVIDER', connection: PROVIDERS[0]! })
   return rows
     .filter((r) => !ctx.val('type') || r.type.toUpperCase() === ctx.val('type').toUpperCase())
     .filter((r) => !ctx.val('subject') || r.pref.startsWith(ctx.val('subject').slice(0, 5)))
-    .filter((r) => rsLike(ctx.val('concept'), r.pref))
+    .filter((r) => ctx.val('identifiedBy') === 'Code' ? (!ctx.val('code') || ctx.val('code') === r.code) : ctx.val('identifiedBy') === 'Free Text' ? rsLike(ctx.val('freeText'), r.pref) : rsLike(ctx.val('concept'), r.pref))
     .filter((r) => !ctx.val('instruction') || r.setting === ctx.val('instruction'))
     .filter((r) => inRange(r.start, ctx.val('start'), ctx.val('end')))
+    .filter(r => ctx.on('stopped') || !r.stopped)
+    .filter(r => ctx.like(ctx.val('serviceEpisode'), r.serviceEpisode))
+    .filter(r => {
+      const who = ctx.val('provided') === 'As Member Of' ? [r.member] : ctx.val('provided') === 'Either' ? [r.mrp, r.member] : [r.mrp];
+      return who.some(value => ctx.like(ctx.val('providedBy'), value));
+    })
+    .filter(r => (!ctx.val('connectionRole') || ctx.val('connectionRole') === r.connectionRole) && (!ctx.val('connectionResource') || ctx.val('connectionResource') === r.connectionResource) && ctx.like(ctx.val('connection'), r.connection))
     .map((r) => [r.p.chart, rsName(r.p), r.start, r.pref, r.setting])
 }
 const patientPreferenceSettings: ReportSpec = {
   folder: 'Practice Management', name: 'Patient Preference Settings', id: 'patient-preference-settings',
   width: 655, height: 590, labelW: 100,
   provenance: '304053 39e90e72 (window), 9af9b616 (page)',
-  inferred: 'The Chart Services and Chart Connections filters are drawn but do not narrow the sample rows. The Connection Role / Resource / Connection captions sit on one note line above their three controls.',
+  inferred: 'Preference, Chart Services and Chart Connections filters use synthetic chart facts. The Connection Role / Resource / Connection captions sit on one note line above their three controls.',
   fields: [
     { kind: 'section', label: 'Selection Options' },
     { kind: 'select', id: 'type', label: 'Type:', options: ['', ...PREFERENCE_TYPES.map((t) => t.toUpperCase())], w: 164 },
     { kind: 'select', id: 'subject', label: 'Subject:', options: ['', ...PREFERENCE_SUBJECTS], w: 164 },
     { kind: 'radio', id: 'identifiedBy', label: 'Identified By:', options: ['Code', 'Concept', 'Free Text'], value: 'Concept' },
     {
-      kind: 'text', id: 'concept', label: 'Concept:', w: 436,
+      kind: 'text', id: 'concept', label: 'Concept:', w: 436, visibleIf: { field: 'identifiedBy', is: 'Concept' },
       dots: { title: 'Concept', options: ['DIABETES EDUCATION ASSESSMENT', 'HEPATITIS B VACCINATION', 'HOME RISK ASSESSMENT', 'INFLUENZA VACCINATION', 'LOI ASSESSMENT', 'MAMMOGRAPHY'] },
     },
+    { kind: 'row', label: 'Code:', visibleIf: { field: 'identifiedBy', is: 'Code' }, fields: [
+      { kind: 'text', id: 'code', w: 95, dots: { title: 'Preference Code', options: ['01003'] } },
+      { kind: 'text', id: 'codeDescription', w: 320, disabled: true },
+    ] },
+    { kind: 'text', id: 'freeText', label: 'Free Text:', w: 436, visibleIf: { field: 'identifiedBy', is: 'Free Text' } },
     { kind: 'select', id: 'instruction', label: 'Instruction:', options: ['', ...new Set(Object.values(PREFERENCE_INSTRUCTIONS).flat()), 'DECLINED'], w: 336 },
     { kind: 'check', id: 'stopped', text: 'Include Stopped Preference' },
     { kind: 'section', label: 'Optional Preference Date Range:' },
@@ -1023,17 +1039,27 @@ const visitAudit: ReportSpec = {
 
 /* --- 20. Visit Mode / Code / Status -------------------------------------------------------------------------- */
 
-const modeRows = (ctx: RSContext): string[][] => VISITS
+/** CIH 32278036: distinct Provider (daybook), Attending (care), Author (documentation). */
+const modeVisits = (ctx: RSContext) => VISITS
   .filter((v) => inRange(v.date, ctx.val('start'), ctx.val('end')))
   .filter((v) => !ctx.val('mode') || v.mode === ctx.val('mode'))
   .filter((v) => !ctx.val('location') || v.location === ctx.val('location'))
   .filter((v) => codeKept(ctx.val('visitCodesMode'), ctx.val('visitCodes'), v.vc) && codeKept(ctx.val('statusCodesMode'), ctx.val('statusCodes'), v.status))
-  .map((v) => [v.date, v.time, v.p.chart, rsName(v.p), v.attending, v.location, v.vc, v.mode, v.status])
+  .filter(v => {
+    if (ctx.val('reportType') !== 'Advanced') return true;
+    const criteria = (['provider', 'attending', 'author'] as const).flatMap(key => {
+      const terms = [1, 2, 3].map(n => ctx.val(`${key}${n}`)).filter(Boolean);
+      return terms.length ? [terms.some(term => ctx.like(term, v[key]))] : [];
+    });
+    return !criteria.length || (ctx.val('filterType') === 'OR' ? criteria.some(Boolean) : criteria.every(Boolean));
+  });
+const modeRows = (ctx: RSContext): string[][] => modeVisits(ctx)
+  .map((v) => [v.date, v.time, v.p.chart, rsName(v.p), v.attending, v.location, v.vc, v.mode, v.status]);
 const visitModeCodeStatus: ReportSpec = {
   folder: 'Practice Management', name: 'Visit Mode / Code / Status', id: 'visit-mode-code-status',
   width: 645, height: 700,
   provenance: '304053 8399ead5 (window); no page capture',
-  inferred: 'The printed page (no capture; columns from the article\'s CSV list, cut down to one page) and the Excel columns (the article\'s "Output to CSV" list). Simple / Advanced does not change the sample. The article lists an Attending Provider filter the capture does not have; the capture is drawn.',
+  inferred: 'Printed output is inferred. Advanced parameters transcribed from CIH 32278036 Report Visit Mode Code Status.png. Excel output uses synthetic encounters with separate daybook provider, attending and author.',
   fields: [
     { kind: 'section', label: 'Appointment Date Range (INCLUSIVE)' },
     { kind: 'text', id: 'start', label: 'Start Date:', value: D0, w: 82, align: 'center', required: true },
@@ -1046,25 +1072,29 @@ const visitModeCodeStatus: ReportSpec = {
     { kind: 'section', label: 'Status Codes' },
     codeSelector('statusCodes', 'status', 'C,R,N', 262, '(optional - blank for all)'),
     { kind: 'section', label: 'Report Type', right: { kind: 'radio', id: 'reportType', options: ['Simple', 'Advanced'] } },
-    ...Array.from({ length: 10 }, (): RSField => ({ kind: 'note', text: '' })),
-    { kind: 'section', label: 'Output Format', right: { kind: 'check', id: 'excel', text: 'Direct Output to Excel', output: 'excel' } },
+    { kind: 'section', label: 'Filter Type', visibleIf: { field: 'reportType', is: 'Advanced' }, right: { kind: 'radio', id: 'filterType', options: ['AND', 'OR'], value: 'AND' } },
+    ...(['provider', 'attending', 'author'] as const).flatMap(key => [
+      ...[1, 2, 3].map(n => ({ kind: 'text' as const, id: `${key}${n}`, label: n === 1 ? key[0]!.toUpperCase() + key.slice(1) : '', w: 282, dots: { title: key, options: key === 'author' ? 'users' as const : 'providers' as const }, visibleIf: { field: 'reportType', is: 'Advanced' } })),
+    ]),
+    { kind: 'section', label: 'Output Format', visibleIf: { field: 'reportType', is: 'Advanced' }, right: { kind: 'radio', id: 'grouping', options: ['Encounter', 'Health Issue', 'Service Code'], value: 'Encounter' } },
+    { kind: 'note', text: '(Advanced report only outputs CSV)', visibleIf: { field: 'reportType', is: 'Advanced' } },
+    { kind: 'section', label: 'Output Format', visibleIf: { field: 'reportType', is: 'Simple' }, right: { kind: 'check', id: 'excel', text: 'Direct Output to Excel', output: 'excel' } },
   ],
   output: {
     title: `VISIT MODE / CODE / STATUS AS OF ${TODAY}`,
     cols: [10, 6, 7, 18, 14, 12, 5, 22, 6],
     head: ['APPT DATE', 'TIME', 'CHART', 'PATIENT NAME', 'ATTENDING', 'SERVICE LOCATION', 'VISIT CODE', 'VISIT MODE', 'APPT STATUS'],
     rows: modeRows,
-    excelHead: ['FACILITY', 'SERVICE CENTER', 'PRIMARY SERVICE PROVIDER', 'CHART NUMBER', 'PATIENT NAME', 'INSURANCE NBR/PHN', 'BC HEALTH NO. BY', 'DOB', 'GENDER', 'PREFERRED PHONE',
+    excelHead: (ctx) => ['FACILITY', 'SERVICE CENTER', 'PRIMARY SERVICE PROVIDER', 'CHART NUMBER', 'PATIENT NAME', 'INSURANCE NBR/PHN', 'BC HEALTH NO. BY', 'DOB', 'GENDER', 'PREFERRED PHONE',
       'APPT DATE', 'APPT TIME', 'ENCOUNTER PROVIDER', 'ATTENDING', 'AUTHOR', 'SERVICE LOCATION', 'VISIT CODE', 'VISIT MODE', 'VISIT REASON', 'APPT STATUS',
-      'BILLING CODES', 'SERVICE EPISODE CODE', 'DOCUMENT STATUS', 'BILLING STATUS', 'ENCOUNTER ID', 'APPT SERIES ID', 'TIME SLOT'],
-    excelRows: (ctx) => VISITS
-      .filter((v) => inRange(v.date, ctx.val('start'), ctx.val('end')))
-      .filter((v) => !ctx.val('mode') || v.mode === ctx.val('mode'))
-      .filter((v) => !ctx.val('location') || v.location === ctx.val('location'))
-      .filter((v) => codeKept(ctx.val('visitCodesMode'), ctx.val('visitCodes'), v.vc) && codeKept(ctx.val('statusCodesMode'), ctx.val('statusCodes'), v.status))
-      .map((v, i) => ['MOIS TEST CLINIC', 'PRIMARY CARE', v.attending, v.p.chart, rsName(v.p), phnOf(v.p), 'BC', v.p.dob, v.p.gender, v.p.home ?? '',
-        v.date, v.time, v.attending, v.attending, v.attending, v.location, v.vc, v.mode, v.reason, v.status,
-        [v.diag, v.fee].filter(Boolean).join(' / '), '', v.note, v.bill, String(700100 + i), '', '15']),
+      'BILLING CODES', 'SERVICE EPISODE CODE', 'DOCUMENT STATUS', 'BILLING STATUS', 'ENCOUNTER ID', 'APPT SERIES ID', 'TIME SLOT', ...(ctx.val('grouping') === 'Health Issue' ? ['HEALTH ISSUE'] : ctx.val('grouping') === 'Service Code' ? ['SERVICE CODE'] : [])],
+    excelRows: (ctx) => modeVisits(ctx)
+      .filter(v => ctx.val('grouping') === 'Health Issue' ? !!v.diag : ctx.val('grouping') === 'Service Code' ? !!v.fee : true)
+      .sort((a, b) => ctx.val('grouping') === 'Health Issue' ? a.diag.localeCompare(b.diag) : ctx.val('grouping') === 'Service Code' ? a.fee.localeCompare(b.fee) : a.date.localeCompare(b.date))
+      .map((v, i) => ['MOIS TEST CLINIC', 'PRIMARY CARE', v.provider, v.p.chart, rsName(v.p), phnOf(v.p), 'BC', v.p.dob, v.p.gender, v.p.home ?? '',
+        v.date, v.time, v.provider, v.attending, v.author, v.location, v.vc, v.mode, v.reason, v.status,
+        [v.diag, v.fee].filter(Boolean).join(' / '), '', v.note, v.bill, String(700100 + i), '', '15',
+        ...(ctx.val('grouping') === 'Health Issue' ? [v.diag] : ctx.val('grouping') === 'Service Code' ? [v.fee] : [])]),
   },
 }
 
@@ -1073,13 +1103,14 @@ const visitModeCodeStatus: ReportSpec = {
 const visitStatus: ReportSpec = {
   folder: 'Practice Management', name: 'Visit Status', id: 'visit-status',
   width: 670, height: 540,
-  provenance: '304053 6d7a291a (window), 36a0e24a (page)',
+  provenance: '304053 6d7a291a (window), 36a0e24a (page); archived167313583 2.30.35 patch slide17 (combined encounter selector)',
   inferred: '"Current Desktop" is taken as the clinic\'s first provider. One provider to a page, as the capture\'s single-provider page suggests.',
   fields: [
     { kind: 'section', label: 'Date Range (INCLUSIVE)' },
     requiredRange('appt', 'Appointment:', undefined, D0, ''),
-    { kind: 'section', label: 'Providers' },
-    { kind: 'radio', id: 'providers', options: ['Current Desktop', 'All Providers'], value: 'All Providers', column: true },
+    // 2.30.35 patch slide17: one combined option, not three independent filters.
+    { kind: 'section', label: 'Encounters for:' },
+    { kind: 'radio', id: 'providers', options: ['Current Desktop', 'All Providers / Org Roles / Organizations'], value: 'All Providers / Org Roles / Organizations', column: true },
     { kind: 'section', label: 'Appt Status' },
     { kind: 'check', id: 'discharged', text: 'Include Discharged Patients' },
     { kind: 'check', id: 'noShow', text: 'Include No-Show Appointments', checked: true },

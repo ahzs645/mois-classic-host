@@ -1,3 +1,4 @@
+import {isBilling252AdminRole} from '../data/cih-billing252-admin-source'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import {
   PBButton, PBCheckbox, PBDataWindow, PBDropDownDataWindow, PBInput, PBRadio, PBSelect, PBTabs, PBTextArea, pbSlug,
@@ -262,7 +263,7 @@ export function OrgWindow({ kind, rowKey, close }: { kind: Kind; rowKey: string;
   const row = rows.find((r) => S(r.name) === key) ?? { name: key }
   const [draft, setDraft] = useState<Draft>(() => ({
     activeYes: true, scheduleAppts: true, access: 'public', basket: true, taskList: true, messageBoard: true, assigned: MOIS_TODAY,
-    ...row, display: S(row.name), first: '', last: '',
+    ...row, display: S(row.name), first:isBilling252AdminRole(S(row.name))?S(row.first):'',last:isBilling252AdminRole(S(row.name))?S(row.last):'',
   }))
   const [members, setOwnMembers] = useSessionState<Member[]>(membersKey(kind, key), SEED_MEMBERS[membersKey(kind, key)] ?? [])
   /* an org role's members are also filed under its name in one index, which
@@ -401,6 +402,7 @@ function OrgGeneral({ draft, set }: { draft: Draft; set: (patch: Draft) => void 
   const hint = { color: '#808080' }
   return (
     <>
+      {isBilling252AdminRole(S(draft.name))&&<CaptionGroup title="Documented source fields"><Line label="First Name:" w={90}>{text('billing252-role-first','first',176)}</Line><Line label="Last Name:" w={90}>{text('billing252-role-last','last',176)}</Line></CaptionGroup>}
       <CaptionGroup title="Status">
         <Line label="Active:">
           <PBCheckbox label="Yes" checked={draft.activeYes !== false} onChange={(v) => set({ activeYes: v })} tutorialId="host.mois.field.active" />

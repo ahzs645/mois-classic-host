@@ -1,0 +1,5 @@
+import {useState} from 'react'
+import {PBBand,PBDataWindow,PBButton} from '../pb'
+import {ModalWindow} from './dialogKit'
+import {CIH_CCM_VARIANTS} from '../data/cih-ccm-source'
+export function CihCcmVariantLookup({onSelect,onClose}:{onSelect:(value:string)=>void;onClose:()=>void}){const [current,setCurrent]=useState(0);const select=()=>{onSelect(CIH_CCM_VARIANTS[current].value);onClose()};return <ModalWindow id="ccm-variant-value-set" title="Value Set List" onClose={onClose} zIndex={110} windowStyle={{width:860,height:360}}><PBBand>Covid-19 Coronavirus Variant</PBBand><PBDataWindow rows={[...CIH_CCM_VARIANTS]} current={current} onCurrentChange={setCurrent} onActivate={row=>{onSelect(row.value);onClose()}} rowTutorialId={r=>'host.mois.row.ccm-variant-'+r.quick.toLowerCase()} columns={[{key:'value',header:'Value',width:430},{key:'description',header:'Description'},{key:'quick',header:'Quick Code',width:90},{key:'rank',header:'Rank',width:60,render:()=>0}]}/><PBButton command="ccm-variant-ok" onClick={select}>Ok</PBButton></ModalWindow>}

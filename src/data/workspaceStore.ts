@@ -68,12 +68,16 @@ export function useWorkspaceStore(): WorkspaceState {
 
 export const workspaceStore = {
   get: () => state(),
+  touch() {set({})},
   addTask(task: TaskRow, toSelf: boolean) {
     set({ tasks: [...state().tasks, { ...task, box: toSelf ? 'inbox' : 'sent' }] })
   },
+  updateTask(key:string,patch:Partial<Pick<TaskRow,'due'|'task'|'user'|'assignee'|'detail'|'p'|'linkedTo'|'cihOriginalTaskKey'>>) { const rows=state().tasks;const current=rows.find(row=>row.cihKey===key);if(!current)return false;set({tasks:rows.map(row=>row===current?{...row,...patch}:row)});return true },
+  archiveTask(key:string,chart:string,reason:string,actor:string,date:string){const rows=state().tasks,current=rows.find(row=>row.cihKey===key&&row.chart===chart);if(!current||current.cihArchived||!reason.trim()||!actor||!date)return false;set({tasks:rows.map(row=>row===current?{...row,cihArchived:true,cihDeletionReason:reason,cihDeletedBy:actor,cihDeletedAt:date}:row)});return true},
   addMessage(message: TaskRow) {
     set({ messages: [...state().messages, message] })
   },
+  updateMessage(key:string,patch:Partial<Pick<TaskRow,'sentTo'|'copiedTo'>>) {const rows=state().messages,current=rows.find(row=>row.cihKey===key);if(!current)return false;set({messages:rows.map(row=>row===current?{...row,...patch}:row)});return true},
   ackMessage(subject: string) {
     if (!state().ackedMessages.includes(subject)) set({ ackedMessages: [...state().ackedMessages, subject] })
   },

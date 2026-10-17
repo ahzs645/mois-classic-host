@@ -371,7 +371,7 @@ export const makeMainMenu = (
   /** navigation the frame owns, so a menu item lands on the same screen a click would */
   go?: MenuGo,
   /** where the frame is: the module and folder whose menus replace the chart's */
-  place?: { module: string; node: string },
+  place?: { module: string; node: string; trainingFixture?: string },
 ) => {
   const printItem = (label: string) => ({ label, onSelect: () => go?.print?.(label) })
   const view = (label: string, node: string, key?: string) => ({ label, key, onSelect: () => go?.node?.(node) })
@@ -397,7 +397,7 @@ export const makeMainMenu = (
       /* 303227 `3404d09b…png` (current build): New Historical, last, which
          starts a historical (HX) row on Prescriptions — the way a CPP written
          on a triplicate pad is entered (screens/ControlledRxWindows.tsx) */
-      { label: 'New Historical', disabled: place?.node !== 'rx', onSelect: () => go?.open?.('rx-new-historical') },
+      { label: 'New Historical', disabled: place?.trainingFixture==='cih-rx-ltm263-policy-pca'||place?.node !== 'rx'&&!(place?.node==='ltm'&&place.trainingFixture?.startsWith('cih-rx-ltm263-')), onSelect: () => go?.open?.('rx-new-historical') },
     ]},
     { label: 'Modules', menu: [
       { label: 'Patient Chart', onSelect: () => go?.module?.('chart') },
@@ -559,6 +559,7 @@ export const makeMainMenu = (
         'Access List',
       ].map(printItem)),
       { label: 'Print Select Text', key: 'Ctrl+Shift+N' },
+      ...(place?.node==='rx'&&place.trainingFixture?.startsWith('cih-rx-ltm263-')?[{label:'Prescription Label',onSelect:()=>go?.open?.('cih-rx-ltm263-label')}]:[]),
     ]},
     { label: 'Maintenance', menu: [
       { label: 'User Settings' },
@@ -606,7 +607,7 @@ export const makeMainMenu = (
   ]
   if (!place || !go) return bar
   const replaced = menusFor({
-    module: place.module, node: place.node, go,
+    module: place.module, node: place.node, trainingFixture: place.trainingFixture, go,
     base: Object.fromEntries(bar.map((entry) => [entry.label, entry.menu])) as Partial<Record<MenuName, PBMenuItem[]>>,
   })
   return bar.map((entry) => {

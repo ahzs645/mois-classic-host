@@ -1,3 +1,4 @@
+import {leadershipNotificationPatient} from './cih-leadership-notification-source'
 /* ============================================================================
    The Print menu's remaining chart reports (680492 "Print Menu"):
 
@@ -106,7 +107,7 @@ export function labProfilePage({ patient, data, params }: PrintContext): string 
 export function reminderListPage({ patient, params }: PrintContext): string {
   const which = String(params.which ?? 'Current')
   const contains = String(params.contains ?? '').trim().toUpperCase()
-  const rows = (patient.reminders ?? [])
+  const rows = (leadershipNotificationPatient(patient).reminders ?? [])
     .filter((r) => which === 'All' || (which === 'Stopped' ? r.stopped : !r.stopped))
     .filter((r) => !contains || r.reminder.toUpperCase().includes(contains))
     .filter((r) => !r.due || inRange(r.due, params))

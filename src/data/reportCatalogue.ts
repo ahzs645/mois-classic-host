@@ -25,6 +25,8 @@ export type ReportRow = {
   name: string
   /** null where the corpus has never rendered this folder's Description column */
   desc: string | null
+  /** Supplied catalog entry only: no parameter or output surface was supplied. */
+  catalogOnly?: true
 }
 
 /** The sixteen folders, in the order the capture shows them. */
@@ -196,6 +198,8 @@ const ROWS: ReportRow[] = [
   /* --- Security / Access Audit --- */
   { folder: 'Security / Access Audit', name: 'Chart Access', desc: null },
   { folder: 'Security / Access Audit', name: 'User Access', desc: null },
+  // Archived MOIS2.30.35 patch slide15, image19: no parameters/output supplied.
+  { folder: 'Security / Access Audit', name: 'User Membership', desc: 'List of User Membership to Org / Org Roles', catalogOnly: true },
   { folder: 'Security / Access Audit', name: 'User Profile Report', desc: null },
 ]
 

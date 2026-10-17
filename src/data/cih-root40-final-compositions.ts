@@ -1,0 +1,17 @@
+import type {Patient} from './patients'
+import {patientSavedEdits} from './patient-edits'
+import {workspaceStore} from './workspaceStore'
+import {root40CcmKind,isRoot40Tb} from './cih-root40-handoff-source'
+import {root40PaperOutcomes} from './cih-root40-handoff-papers'
+import {censusInitialEncounterSession} from './cih-census-encounters'
+import {ROOT40_VC_TASKS} from './cih-root40-ccm-complements'
+export const ROOT40_CHILD_FIXTURE='cih-ccm2020-contact-child'
+export const ROOT40_CHILD_DOB='2016.01.01'
+export const ROOT40_CHILD_PARENT='TRAINING PARENT'
+export const ROOT40_TB_GIVEN_PHONE='2505550238'
+export const ROOT40_TB_GIVEN_ADDRESS='238 TRAINING LANE'
+export const ROOT40_BATCH_RECIPIENT='TRAINING DATA ENTRY COORDINATOR'
+export const ROOT40_BATCH_SUBJECT='PROVIDED TRAINING BATCH — ENTRIES COMPLETED'
+export const ROOT40_BATCH_DETAIL='Provided fictional chart900243 batch entered. Original TRAINING DOWNTIME NURSE, September17,2026 at14:15 and exact provided paragraph are retained. The neutral training transcription copy is bound to the same actual Encounter. This local message is not email delivery to the historical staff member or verification of external receipt.'
+export function root40TbIdentityOutcomes(patient:Patient):Record<string,boolean>{if(!isRoot40Tb(patient.chart))return{};const saved=patientSavedEdits(patient.chart);return{cihRoot40TbSixGivenFactsRetained:patient.first==='TB RETURN'&&patient.last==='TRAINING'&&patient.dob==='1980.01.01'&&patient.gender==='U'&&patient.insurance==='DEMO-PHN-TB238'&&patient.home===ROOT40_TB_GIVEN_PHONE&&patient.address===ROOT40_TB_GIVEN_ADDRESS&&saved.home===ROOT40_TB_GIVEN_PHONE&&saved.address===ROOT40_TB_GIVEN_ADDRESS,cihRoot40TbProvincialIdentityVerified:false}}
+export function root40FinalCompositionOutcomes(chart:string):Record<string,boolean>{const kind:string|null=root40CcmKind(chart);if(!kind)return{};const saved=patientSavedEdits(chart),session=censusInitialEncounterSession(chart),child=kind==='contact-child';const parent=child&&saved.dob===ROOT40_CHILD_DOB&&saved.associatedParties?.some(p=>p.name===ROOT40_CHILD_PARENT&&p.relationship==='MOTHER'&&p.home==='2505550243'&&!p.type&&!p.notes?.includes('Power of Attorney'));const current=session?.saved.find(e=>e.provider==='UCDR CONTACT POD'&&e.reason==='COVID-19: REF TO VIRTUAL CLINIC');return{cihRoot40ChildAssociatedParentSaved:!!parent,cihRoot40ChildLegalAuthorityUnprovided:!!parent&&saved.associatedParties?.every(p=>!p.type)===true,cihRoot40ChildSalineTaskSaved:!!parent&&!!current&&workspaceStore.get().tasks.some(t=>t.chart===chart&&t.user==='NHVC 1 COORD 1 NHA'&&t.task===ROOT40_VC_TASKS[1].title&&t.detail===''&&t.linkedTo==='Encounter - record id: '+current.id),cihRoot40DowntimeCompletionMessageSaved:kind.startsWith('downtime-')&&root40PaperOutcomes(chart).cihRoot40DowntimeSameEncounterPaperBound===true&&workspaceStore.get().messages.some(m=>m.chart===chart&&m.sentTo===ROOT40_BATCH_RECIPIENT&&m.subject===ROOT40_BATCH_SUBJECT&&m.detail===ROOT40_BATCH_DETAIL&&m.linkedTo==='Encounter'&&session?.saved.some(e=>m.recordId==='Encounter - record id: '+e.id)),cihRoot40RealHistoricalStaffNotified:false}}

@@ -1,3 +1,6 @@
+import {isCprpSource} from '../data/cih-cprp-source'
+import {CihScp2017TextField} from './CihScp2017TextField'
+import {isPhaseIICompositions} from '../data/cih-phaseii-compositions'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useChartExport } from '../data/chart-records'
 import type { MoisChartExport, MoisRecord } from '../data/charts'
@@ -7,6 +10,7 @@ import {
 } from '../data/carePlanRecords'
 import { SESSION_USER } from '../data/chartSession'
 import { addGoal, quantitativeDescription, type GoalFields } from '../data/goalRecords'
+import { cihHealthIssueRecords, useCihHealthIssueState } from '../data/cih-health-issues'
 import { GOAL_CODES, GOAL_CONCEPTS, GOAL_OPERATORS, GOAL_PHASES, GOAL_SUBJECTS, GOAL_UNITS } from '../data/goalVocab'
 import { usePatient } from '../data/patient-context'
 import { MOIS_TODAY } from '../data/patients'
@@ -100,7 +104,8 @@ export function QuantitativeFields({ value, onChange, labelWidth = 98, banded }:
 }) {
   const [prompt, setPrompt] = useState(false)
   const grid = { padding: 0, gridTemplateColumns: `${labelWidth}px 1fr`, rowGap: 4 }
-  const concepts = conceptOptions(value.subject, value.identifiedBy, value.concept).filter(Boolean)
+  const sourceTarget=isPhaseIICompositions(usePatient().chart)&&value.subject==='MEASURE'&&value.identifiedBy==='Code'
+  const concepts = sourceTarget?['40032']:conceptOptions(value.subject, value.identifiedBy, value.concept).filter(Boolean)
   return (
     <div className="pb-form" style={grid}>
       <span className="pb-form__label">Subject:</span>
@@ -149,8 +154,11 @@ export function QuantitativeFields({ value, onChange, labelWidth = 98, banded }:
       {prompt && (
         <CodePrompt
           id="goal-concept-prompt" title={value.identifiedBy === 'Code' ? 'Code Lookup' : 'Concept Lookup'}
-          rows={concepts.map((term, i) => ({ code: String(i + 1).padStart(3, '0'), term }))}
-          onPick={(r) => onChange({ concept: r.term })} onClose={() => setPrompt(false)}
+          rows={concepts.map((term, i) => ({
+            code: value.identifiedBy === 'Code' ? term : String(i + 1).padStart(3, '0'),
+            term: sourceTarget&&term==='40032'?'GENERALIZED ANXIETY DISORDER 7':term === '43894' ? 'PHQ-9 TOTAL SCORE' : term,
+          }))}
+          onPick={(r) => onChange({ concept: value.identifiedBy === 'Code' ? r.code : r.term })} onClose={() => setPrompt(false)}
         />
       )}
     </div>
@@ -160,6 +168,7 @@ export function QuantitativeFields({ value, onChange, labelWidth = 98, banded }:
 /* --- New Goal ------------------------------------------------------------- */
 const RULE = { borderTop: '1px solid #a0a0a0', boxShadow: 'inset 0 1px 0 #fff' }
 
+/* Original24806916 image10 has MOTIVATION. Preserve it only for the2017 CPRP source profile; later generic phase vocabulary remains unchanged. */
 export function NewGoalWindow({ close }: AreaWindowProps) {
   const p = usePatient()
   const [f, setF] = useState<GoalFields>({
@@ -189,7 +198,7 @@ export function NewGoalWindow({ close }: AreaWindowProps) {
             <span className="pb-form__label">Goal Type:</span>
             <PBCheckbox label="Quantitative Goal" checked={f.quantitative} tutorialId="host.mois.field.goal-quantitative" onChange={(v) => set({ quantitative: v })} />
             <span className="pb-form__label pb-form__label--right">Phase:</span>
-            <PBSelect options={GOAL_PHASE_OPTIONS} w={112} value={f.phase} data-tutorial-id="host.mois.field.goal-phase" onChange={(e) => set({ phase: e.target.value })} />
+            <PBSelect options={isCprpSource(p.chart)?[...GOAL_PHASE_OPTIONS,'MOTIVATION']:GOAL_PHASE_OPTIONS} w={112} value={f.phase} data-tutorial-id="host.mois.field.goal-phase" onChange={(e) => set({ phase: e.target.value })} />
 
             <span className="pb-form__label">Start Date:</span>
             <PBInput w={80} align="center" value={f.start} data-tutorial-id="host.mois.field.goal-start-date" onChange={(e) => set({ start: e.target.value })} />
@@ -211,7 +220,7 @@ export function NewGoalWindow({ close }: AreaWindowProps) {
           <div style={{ ...RULE, padding: '8px 10px', flex: 'none' }}>
             <div className="pb-form" style={{ padding: 0, gridTemplateColumns: '90px 1fr', alignItems: 'start' }}>
               <span className="pb-form__label">Detail:</span>
-              <PBTextArea rows={4} w={326} value={f.detail} data-tutorial-id="host.mois.field.goal-detail" onChange={(e) => set({ detail: e.target.value })} />
+              <CihScp2017TextField onTemplate={text=>set({detail:text})} rows={4} w={326} value={f.detail} data-tutorial-id="host.mois.field.goal-detail" onChange={(e) => set({ detail: e.target.value })} />
             </div>
           </div>
           <div style={{ ...RULE, padding: '8px 10px', flex: 'none' }}>
@@ -252,7 +261,7 @@ const BAND: Record<GoalLinkObject, string> = { health_issue: 'HEALTH CONDITION',
 /** every record of a kind the chart holds now: the export's, the session's, less deletions */
 export function candidates(data: MoisChartExport | null, chart: string, object: GoalLinkObject): MoisRecord[] {
   const cp = carePlanRecords(chart)
-  if (object === 'health_issue') return data?.health_issue ?? []
+  if (object === 'health_issue') return cihHealthIssueRecords(data, chart)
   if (object === 'risk') return mergedFolderRecords(cp, 'risks', data?.risk ?? [])
   if (object === 'need') return mergedFolderRecords(cp, 'needs', data?.need ?? [])
   return mergedFolderRecords(cp, 'actions', data?.action ?? [])
@@ -296,12 +305,13 @@ function LinkPicker({ id, title, objects, goalId, close, prefix, columns }: {
   const p = usePatient()
   const data = useChartExport()
   const cp = useCarePlanRecords(p.chart)
+  const health = useCihHealthIssueState()
   const rows = useMemo(() => {
     void cp
     const linked = new Set(linkedToGoal(data, p.chart, goalId, objects).map((r) => `${r.object}:${r.id}`))
     return objects.flatMap((o) => candidates(data, p.chart, o).map((r) => toLinkedRow(o, r)))
       .filter((r) => r.id && !linked.has(`${r.object}:${r.id}`))
-  }, [cp, data, p.chart, goalId, objects])
+  }, [cp, data, p.chart, goalId, objects, health])
   const tick = useTickSet()
   const [cur, setCur] = useState(0)
   useScreenReport({ dialog: id, rows: rows.length, picked: tick.size })

@@ -84,9 +84,10 @@ export type WorkflowLine = {
     size, the field spacing of the patient band (220 / 200 / 220), the grey /
     white row banding and the ten-line Detail pane are 1802768 `13dd06a5…`
     and `9a1ef52e…`, whose window is about 1050 × 910 with its frame. */
-export function WorkflowSummary({ id, zIndex, patient: p, record, lines, showEmpty = false, report, onClose }: {
+export function WorkflowSummary({ id, title = 'Workflow Summary', zIndex, patient: p, record, lines, showEmpty = false, report, onClose }: {
   /** the window's anchor slug */
   id: string
+  title?: string
   zIndex?: number
   patient: Patient
   /** the light band naming the record */
@@ -128,7 +129,7 @@ export function WorkflowSummary({ id, zIndex, patient: p, record, lines, showEmp
     </>
   )
   return (
-    <WorkspaceDialogFrame id={id} title="Workflow Summary" width={1000} height={700} onClose={onClose} zIndex={zIndex}>
+    <WorkspaceDialogFrame id={id} title={title} width={1000} height={700} onClose={onClose} zIndex={zIndex}>
       <div style={BAND_DARK}>
         <PatientFieldRow
           layout="inline"

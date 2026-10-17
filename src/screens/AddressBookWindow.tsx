@@ -129,9 +129,10 @@ const OPTION_UPDATE = 'Update Current Record'
 type Default = { types: AddressBookList[]; lists: string[] }
 
 export function AddressBookWindow({
-  mode = 'provider-address', connectionRole, onClose, onSelect,
+  mode = 'provider-address', connectionRole, onClose, onSelect,sourceEntries,
 }: {
   /** the Find bar's Provider + MSP / Provider + Address, the pharmacy picker, or a recipient lookup */
+  sourceEntries?: AddressBookEntry[]
   mode?: AddressBookMode
   /** a Connection Role lookup (a patient's Connections ▸ New ▸ Connection Role "…") */
   connectionRole?: string
@@ -167,11 +168,12 @@ export function AddressBookWindow({
     const orgs = organizations.map(externalOrganizationEntry)
     const names = new Set(orgs.map((o) => o.name))
     return [
+      ...(sourceEntries??[]),
       ...addressBookEntries.filter((e) => e.list !== 'External Provider List' && !names.has(e.name)),
       ...masterProviders.map(externalProviderEntry),
       ...orgs,
     ]
-  }, [masterProviders, organizations])
+  }, [masterProviders, organizations,sourceEntries])
 
   const orgSetting = useAddressSetting('Create External Organization from Window')
   const providerSetting = useAddressSetting('Create External Provider from Window')

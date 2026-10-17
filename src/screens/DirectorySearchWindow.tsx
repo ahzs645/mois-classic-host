@@ -26,9 +26,12 @@ const TYPES: { type: DirectoryType; label: string }[] = [
   { type: 'ORGANIZATION', label: 'Organizations' },
 ]
 
-export function DirectorySearchWindow({ initial, onPick, onClose, zIndex = 99 }: {
+export function DirectorySearchWindow({ initial, onPick, onClose, zIndex = 99, entries = directoryEntries, tutorialIds }: {
   /** the name the calling field holds, selected when the window opens */
   initial?: string
+  /** Optional caller-owned native directory rows; the default captured directory is unchanged. */
+  entries?: DirectoryEntry[]
+  tutorialIds?: {name?: string; group?: string}
   onPick: (entry: DirectoryEntry) => void
   onClose: () => void
   zIndex?: number
@@ -39,12 +42,12 @@ export function DirectorySearchWindow({ initial, onPick, onClose, zIndex = 99 }:
   const [active, setActive] = useState(true)
   const [inactive, setInactive] = useState(false)
   const [saveFilter, setSaveFilter] = useState(false)
-  const rows = useMemo(() => directoryEntries
+  const rows = useMemo(() => entries
     .filter((entry) => types[entry.type])
     .filter((entry) => (entry.active !== false ? active : inactive))
     .filter((entry) => entry.name.toUpperCase().includes(name.trim().toUpperCase()))
     .filter((entry) => (entry.group ?? '').toUpperCase().includes(group.trim().toUpperCase()))
-    .sort((a, b) => a.name.localeCompare(b.name)), [types, active, inactive, name, group])
+    .sort((a, b) => a.name.localeCompare(b.name)), [entries, types, active, inactive, name, group])
   const [cur, setCur] = useState(() => Math.max(0, rows.findIndex((entry) => entry.name === initial)))
   const current = Math.min(cur, Math.max(0, rows.length - 1))
   const row = rows[current]
@@ -61,8 +64,8 @@ export function DirectorySearchWindow({ initial, onPick, onClose, zIndex = 99 }:
       <div className="pb-directory-search__filters">
         <div className="pb-directory-search__group">
           <div className="pb-directory-search__caption">Search for:</div>
-          <label>Name: <PBInput value={name} onChange={(event) => setName(event.target.value)} w={245} /></label>
-          <label>Group: <PBInput value={group} onChange={(event) => setGroup(event.target.value)} w={245} /></label>
+          <label>Name: <PBInput data-tutorial-id={tutorialIds?.name} value={name} onChange={(event) => setName(event.target.value)} w={245} /></label>
+          <label>Group: <PBInput data-tutorial-id={tutorialIds?.group} value={group} onChange={(event) => setGroup(event.target.value)} w={245} /></label>
         </div>
         <div className="pb-directory-search__group">
           <div className="pb-directory-search__caption">Include Type(s):</div>

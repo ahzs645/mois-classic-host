@@ -1,3 +1,9 @@
+import {isOffice23035Source} from '../data/cih-office23035-source'
+import {isMhaLeaveSource} from '../data/cih-mha-leave-source'
+import {isClericalSource} from '../data/cih-clerical-phase-two'
+import {usePatient} from '../data/patient-context'
+import {isNhvcResultsSource} from '../data/cih-nhvc-results-source'
+import { cihReportsWorkspace } from '../data/cihReportsWorkspace'
 import { useState } from 'react'
 import { PBDataWindow, PBInput, PBViewHeader, pbSlug, usePBInstrumentation } from '../pb'
 import { REPORT_FOLDERS, reportRows, type ReportRow } from '../data/reportCatalogue'
@@ -78,7 +84,7 @@ const RL_CSS = `
 const ALL_SHUT = new Set<string>(REPORT_FOLDERS)
 const SHARED_NAMES = new Set(reportRows.map((r) => r.name).filter((n, i, all) => all.indexOf(n) !== i))
 
-export function ReportListView({ onRun }: { onRun?: (row: ReportRow) => void }) {
+export function ReportListView({ onRun, cih = false }: { onRun?: (row: ReportRow) => void; cih?: boolean }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(ALL_SHUT)
   const [cur, setCur] = useState(-1)
   const [find, setFind] = useState('')
@@ -89,13 +95,16 @@ export function ReportListView({ onRun }: { onRun?: (row: ReportRow) => void }) 
     ? reportRows.filter((r) => r.name.toLowerCase().includes(term) || (r.desc ?? '').toLowerCase().includes(term))
     : reportRows
   const current = rows[cur]
-  useScreenReport({ row: current ? pbSlug(current.name) : '' })
+  const result = cihReportsWorkspace.use()
+  useScreenReport({ row: current ? pbSlug(current.name) : '', cihReportRan: result.runs > 0, cihReportRuns: result.runs, cihLastReport: result.lastReport, cihLastOutput: result.lastOutput, cihResultRows: result.rows, cihReportExported: result.exported })
+  const patient=usePatient()
   const run = (row: ReportRow) => {
+    if (row.catalogOnly) return
     onRun?.(row)
     /* the hand-built windows first, then the report's spec
        (data/reportSpecs, drawn by screens/ReportSpecWindow.tsx) */
     const spec = reportSpecFor(row.folder, row.name)
-    const window = REPORT_WINDOWS[pbSlug(row.name)] ?? (spec ? reportSpecWindow(spec) : undefined)
+    const window = isClericalSource(patient.chart)&&row.name==='Recall List'?'cih-clerical-recall-params':isNhvcResultsSource(patient.chart)&&row.name==='Unresulted Orders'?'cih-nhvc-unresulted-params':(cih||isMhaLeaveSource(patient.chart)) && row.name === 'Recall List' ? 'cih-recall-params' : REPORT_WINDOWS[pbSlug(row.name)] ?? (spec ? reportSpecWindow(spec) : undefined)
     if (!window) return
     host?.report('openUtility', { window })
     openWindow(window)
@@ -151,7 +160,7 @@ export function ReportListView({ onRun }: { onRun?: (row: ReportRow) => void }) 
           columns={[
             /* the description starts 274px in (29px indent + the name) */
             { key: 'name', header: '', width: 270 },
-            { key: 'desc', header: '', render: (r) => r.desc ?? '' },
+            { key: 'desc', header: '', render: (r) => r.desc ?? (isOffice23035Source(patient.chart)&&r.folder==='Accounts - Private (Trans)'&&r.name==='Debit Memos for Adjustment Date Range'?r.name:'') },
           ]}
         />
       </div>

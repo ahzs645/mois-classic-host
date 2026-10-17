@@ -67,12 +67,13 @@ export const DETERMINANT_PANELS: Record<DeterminantTab, { panel: string; band: s
       { code: '', name: 'HIGHEST LEVEL OF EDUCATION', options: ['LESS THAN HIGH SCHOOL', 'HIGH SCHOOL DIPLOMA OR EQUIVALENT', 'POST SECONDARY CERTIFICATE', 'DIPLOMA', "BACHELOR'S DEGREE", 'GRADUATE DEGREE', 'UNKNOWN/NOT ASKED'] },
     ],
   },
+  // CIH pages 131924054 and 150929821 supply the additional placement values.
   Housing: {
     panel: 'HOUSING STATUS',
     band: 'Housing Status',
     observations: [
-      { code: '45973', name: 'CURRENT LIVING ARRANGEMENT', options: ['Alone', 'Family', 'Partner', 'Friends/Roommates', 'Group Living', 'Other'] },
-      { code: '84683', name: 'HOUSING TENURE', options: ['OWN HOME', 'RENTAL', 'SUBSIDIZED HOUSING', 'SHELTER', 'NO FIXED ADDRESS'] },
+      { code: '45973', name: 'CURRENT LIVING ARRANGEMENT', options: ['Alone', 'Family', 'Partner', 'Friends/Roommates', 'Group Living', 'Other', 'Assisted'] },
+      { code: '84683', name: 'HOUSING TENURE', options: ['OWN HOME', 'RENTAL', 'SUBSIDIZED HOUSING', 'SHELTER', 'NO FIXED ADDRESS', 'Residential Care (CCLA)', 'Supported Housing', 'Unknown/Not Asked'] },
       { code: '84684', name: 'PRECARIOUS LIVING CONDITIONS', options: ['YES', 'NO'] },
     ],
   },
@@ -197,7 +198,7 @@ export function historyOrder(rows: HistoryRow[]): HistoryRow[] {
 
 export type HistoryList = 'employment' | 'education' | 'occupants'
 export type HistoryRow = Record<string, string> & { key: string }
-export type RecordedObservation = { code: string; name: string; value: string; collected: string; by: string }
+export type RecordedObservation = { sourceId?:string; code: string; name: string; value: string; collected: string; by: string }
 
 type DetState = {
   /** the lists once edited (undefined = still the chart's own) */
@@ -250,3 +251,7 @@ export function recordObservations(chart: string, added: RecordedObservation[]) 
   of(chart).observations = [...added, ...of(chart).observations]
   emit()
 }
+
+/** Actual per-chart saved source records; never substitutes a captured other chart. */
+export const readDeterminants=(chart:string):DetState=>state[chart]??EMPTY
+export function replaceDeterminantObservations(chart:string,records:RecordedObservation[]){of(chart).observations=records;emit()}

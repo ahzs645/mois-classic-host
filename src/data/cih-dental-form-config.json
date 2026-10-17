@@ -1,0 +1,176 @@
+{
+  "formType": "dental-2026",
+  "title": "Dental (v2)",
+  "provenance": "Dental Documentation Standard \u00b7 CIH280299417 \u00b7 MOIS02.30.35 \u00b7 Complete; approval date blank. Exact appendix fields; no clinical findings inferred.",
+  "sectionTitle": "SCREENING GENERAL HEALTH",
+  "fields": [
+    [
+      "d001",
+      "Referral Source",
+      "Public Health Nurse|Parent or Guardian|Other Public Health Professional|Dental Professional|School|Speech Language Pathologist|Community Partner|Mass Screening|Other"
+    ],
+    [
+      "d002",
+      "Dental Program Type (drop down box) MANDATORY FIELD",
+      "Perinatal|Caries Risk Assessment|Early Childhood Caries Prevention|Kindergarten|School|Children\u2019s Oral Health Initiative (COHI)|Other"
+    ],
+    [
+      "d003",
+      "Dental program type Comment",
+      ""
+    ],
+    [
+      "d004",
+      "Has Dentist (Family has identified a \u201cdental home\u201d \u2013 child may not have seen the dentist)",
+      "Yes|No|Unknown"
+    ],
+    [
+      "d005",
+      "Visual Screening Result (drop down box)",
+      "Absent|Refused|Can\u2019t Screen|No Decay|No Decay \u2013 Restorations Present|Decay in 1 Quadrant|Decay in 2 Quadrants|Decay in 3 Quadrants|Decay in 4 Quadrants|Edentulous"
+    ],
+    [
+      "d006",
+      "Urgent (mandatory radio buttons \u2013 Choose one )",
+      "Yes|No"
+    ],
+    [
+      "d007",
+      "Early Childhood Caries (mandatory radio buttons when screening provided)",
+      "Yes|No|Not Assessed"
+    ],
+    [
+      "d008",
+      "Caries Risk Factor",
+      "History of decay for client|History of decay for family member|Low socio-economic status|White spot lesion|Children w/special health care needs|Extremely low birth weight|Frequent snacking|Low maternal education|No daily brushing by parent|No fluoride toothpaste|Sleep time feedings w/bottle|Visible plaque|Drinks between meals|Difficult to brush"
+    ],
+    [
+      "d009",
+      "Caries risk factor Comment",
+      ""
+    ],
+    [
+      "d010",
+      "Caries Risk",
+      "Yes|No|Not Assessed"
+    ],
+    [
+      "d011",
+      "Caries Risk Rating",
+      "Low|Medium|High"
+    ],
+    [
+      "d012",
+      "Oral Health Status",
+      "Not Assessed|No apparent problem|Observe|Refer|Under continuing care"
+    ],
+    [
+      "d013",
+      "Oral Health status Comment",
+      ""
+    ],
+    [
+      "d014",
+      "Consent for Fluoride Varnish",
+      "Yes|No|Not Applicable"
+    ],
+    [
+      "d015",
+      "Consent for FV Comment",
+      ""
+    ],
+    [
+      "d016",
+      "Preventative Dental Treatment Provided",
+      "Fluoride Varnish 1|Fluoride Varnish 2|Fluoride Varnish 3|Fluoride Varnish Recall|Sealant"
+    ],
+    [
+      "d017",
+      "Adverse Reaction to Fluoride Varnish (mandatory \u2013 choose one)",
+      "Yes|No|Not Assessed"
+    ],
+    [
+      "d018",
+      "Adverse Reaction Comment",
+      ""
+    ],
+    [
+      "d019",
+      "Referral To",
+      "Dental Professional|PH Fluoride Varnish Program|Other"
+    ],
+    [
+      "d020",
+      "Referral to Comment",
+      ""
+    ],
+    [
+      "d021",
+      "Dental Action Follow-up",
+      "Contact to Parent/Client|Letter Client/Parent|Letter to Dental Professional or Physician"
+    ]
+  ],
+  "mandatory": [
+    "d002",
+    "d006",
+    "d017"
+  ],
+  "fieldInstructions": {
+    "d001": "Public Health Nurse | From a primary care nurse | Dental Questionnaire (12 Month) and other parental concerns | The source or referral that triggered or generated this encounter\nParent or Guardian | From a parent/legal guardian\nOther Public Health Professional | From internal services/ P rograms\nDental Professional | Dentists, dental hygienists/ assistants | Includes Dentist GA referral\nSchool | Principal, Teacher, Teacher Aide | Not NH primary target group\nSpeech Language Pathologist | From a Language Pathologist\nCommunity Partner | From a community group/ agency i.e., MCFD groups, daycares | Regularly run events such as Strong Start\nMass Screening | K Screening at Pre-K and K Blitzes/School/ Immunizations\nOther | Any referral received other than options listed",
+    "d002": "Perinatal | Parent Services in relation to child \u2013 conception to 8 weeks post-partum | i.e., prenatal registry | Service provided by which dental program\nCaries Risk Assessment | Data entry from a written or in-person Dental Questionnaire (12 Month) | i.e., Dental Questionnaire (12 Month)\nEarly Childhood Caries Prevention | Services for children prior to Kindergarten enrolment | Screening and/or FV\nKindergarten | Services for children once attending Kindergarten (includes Pre-K Blitz) | Screening and/or FV\nSchool | Services for school-aged children other than kindergarten | Screening and/or FV\nChildren\u2019s Oral Health Initiative (COHI) | FN & Inuit 0-7 yr . children, their parents/ caregivers, and pregnant women in the COHI program\nOther | Provide description of any service provided other than those listed",
+    "d003": "*Do not exceed visible space in comment box",
+    "d004": "Yes | Indicate if client/parent has a dentist that can meet the child\u2019s/client\u2019s dental needs (can only ask if parent/ guardian is present)\nNo\nUnknown",
+    "d005": "Absent | 00 \u2013 not screened- K screening and when identified to be screened (known names) i.e., daycare/ preschool | Most severe level of visible broken enamel refer to Dental Screening Manual \u2013 Rev 2018\nRefused | 00 \u2013 not screened \u2013 Parent declines\nCan\u2019t Screen | 00 \u2013 not screened \u2013 Client (child) declines\nNo Decay | 01 \u2013 No Broken Enamel, No Restorations\nNo Decay \u2013 Restorations Present | 02 \u2013 No Broken Enamel, Restorations present **if a parent confirms tooth missing due to tooth decay, code as 02 (does not apply to K Screening) April 4, 2025. It has been decided by both the BCDPHC o P and the NH dental team that in order to collect standardized data, we will only code what is present in the mouth at the time of the dental screen . The absence of a tooth/teeth regardless of re a son will not be a determining factor in the code assigned to the client.\nDecay in 1 Quadrant | 03.1 \u2013 Broken Enamel \u2013 visible broken enamel in one or more teeth in a single quadrant\nDecay in 2 Quadrants | 03.2 \u2013 Broken Enamel \u2013 visible broken enamel in one or more teeth in any two quadrants\nDecay in 3 Quadrants | 03.3 \u2013 Broken Enamel \u2013 visible broken enamel in one or more teeth in any three quadrants\nDecay in 4 Quadrants | 03.4 \u2013 Broken Enamel \u2013 visible broken enamel in one or more teeth in all four quadrants\nEdentulous | No teeth present",
+    "d006": "Yes | 04 Urgent : Pain and/or infection is present (abscess, gross swelling or the presence of pus) | Urgent\nNo",
+    "d007": "Yes | Presence of one or more teeth w/broken enamel (decay) or filled tooth surfaces in any primary tooth in a child \u2264 71 months of age | Urgent\nNo\nNot Assessed",
+    "d008": "History of decay for client | NH: High risk | Indicate contributing factors to caries risk\nHistory of decay for family member | NH: High risk | In past 12 months\nLow socio-economic status | NH: High risk | Qualifies for Health y Kids\nWhite spot lesion | NH: High risk\nChildren w/special health care needs | NH: Moderate Risk\nExtremely low birth weight | NH: Moderate Risk | \u2264 3 lbs or 1500 gm\nFrequent snacking | NH: Moderate Risk\nLow maternal education | NH: Moderate Risk | Not asked at this time\nNo daily brushing by parent | NH: Moderate Risk\nNo fluoride toothpaste | NH: Moderate Risk\nSleep time feedings w/bottle | NH: Moderate Risk\nVisible plaque | NH: Moderate Risk\nDrinks between meals | NH: Moderate Risk\nDifficult to brush | NH: Moderate Risk",
+    "d009": "*Do not exceed visible space in comment window (if more space is required, add Progress Note and identify this has been done in the Comments window\n",
+    "d010": "Yes | Any of the above risk factors identified\nNo | Assessed but no risk factors identified\nNot Assessed | Assessment not provided i.e ., K Screening \u2013 01 code (no parent present)",
+    "d011": "Low | No medium or high-risk factors identified | Mandatory field for Dental Questionnaire (12 Month)\nMedium | Risk factors present other than h igh -r isk\nHigh | Caries experience (child/family); WSL; Low SES (HK",
+    "d012": "Not Assessed | No oral assessment completed ( i.e., Dental Questionnaire (12 Month)) | Overall status after dental screening, assessment, treatment, or discussion has been completed\nNo apparent problem | Oral assessment completed with Low Risk factors\nObserve | DO NOT USE\nRefer | Referring to \u201cReferral to\u201d listed below\nUnder continuing care | Participating in FV program or ongoing oral assessment (FV not desired)",
+    "d013": "*Do not exceed visible space in comment window (if more space is required, add Progress Note and identify this has been done in the Comments window\nEntered at initial visit and left open until final/closing visit",
+    "d014": "Yes | Yearly consent required under preferences\nNo | Child screened, risk factors noted and parent declines FV program | OA only provided | Declined noted in preferences\nNot Applicable | DO NOT USE",
+    "d015": "*Do not exceed visible space in comment window (if more space is required, add Progress Note and identify this has been done in the Comments window\n",
+    "d016": "Fluoride Varnish 1 | First application of FV to one or more teeth | FV1, FV2, FV3 are only recorded once per child on their Electronic Medical Record\nFluoride Varnish 2 | Second application of FV to one or more teeth\nFluoride Varnish 3 | Third application of FV to one or more teeth\nFluoride Varnish Recall | Subsequent application of FV to one or more teeth\nSealant | Application of sealant material to one or more teeth",
+    "d017": "Yes | Any adverse reaction reported by parent/guardian | Must be recorded in Allergy/ Intolerances in EMR\nNo | No adverse reaction noted by parent/guardian\nNot Assessed | No parental information available ( i.e., offsite w/ no parent present)",
+    "d018": "*Do not exceed visible space in comment window (if more space is required, add Progress Note and identify this has been done in the Comments window\n",
+    "d019": "Dental Professional | Dental office \u2013 treatment required | Specific referrals from the dental program\nPH Fluoride Varnish Program\nOther | Provide details in comment window",
+    "d020": "*Do not exceed visible space in comment window (if more space is required, add Progress Note and identify this has been done in the Comments window\n",
+    "d021": "Contact to Parent/Client | Verbal follow-up with client/guardian/caregiver (phone or in-person) Screening manual states the responsibility is with the parent to call for further information\nLetter Client/Parent | Follow-up contact is 03/04 letter and/or information sent to the client/guardian/caregiver\nLetter to Dental Professional or Physician | i.e., SAS letter to dental offices, physician involvement in urgent cases"
+  },
+  "multipleFields": [
+    "d001",
+    "d008",
+    "d019",
+    "d021"
+  ],
+  "radioFields": [
+    "d006",
+    "d007"
+  ],
+  "catalogWindowId": "cih-dental-2026",
+  "sourcePageId": "280299417",
+  "mandatoryWhen": {
+    "d007": {
+      "field": "d005",
+      "values": [
+        "No Decay",
+        "No Decay \u2013 Restorations Present",
+        "Decay in 1 Quadrant",
+        "Decay in 2 Quadrants",
+        "Decay in 3 Quadrants",
+        "Decay in 4 Quadrants",
+        "Edentulous"
+      ]
+    },
+    "d011": {
+      "field": "d002",
+      "values": [
+        "Caries Risk Assessment"
+      ]
+    }
+  },
+  "compactDefinitions": true,
+  "simpleFields": [],
+  "unknownDropListFields": []
+}

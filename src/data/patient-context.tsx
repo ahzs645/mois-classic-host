@@ -66,7 +66,7 @@ export function PatientProvider({ chart, roster, children }: {
     /* a dynamic-form preview and a chart transcribed from TRAINING captures
        (charts/captured.ts) carry records, not a patient: the roster keeps
        the identity */
-    const rosterIdentity = data?.header.source === 'dynamic-form-preview' || data?.header.source === CAPTURED_EXPORT_SOURCE
+    const rosterIdentity = data?.header.source === 'explicit-fictional-source-records' || data?.header.source === 'dynamic-form-preview' || data?.header.source === CAPTURED_EXPORT_SOURCE
     const found = data && !rosterIdentity ? patientFromExport(data) : findPatient(chart, list)
     const chartPatch = data && rosterIdentity ? {
       ...(data.chart.dtm_dob !== undefined ? { dob: data.chart.dtm_dob.replace(/\//g, '.') } : {}),

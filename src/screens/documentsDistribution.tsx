@@ -1,6 +1,9 @@
+import {isE2e267,e2e267MarkReopened,e2e267SavedDocument} from '../data/cih-e2e267-source'
+import {beginLetter,setLetterFlow,docOfType} from '../data/letterFlow'
+import { documentAttachmentBinding, useCihDocumentAttachments } from '../data/cih-document-attachments'
 import { useState, type ReactNode } from 'react'
 import type { MoisRecord } from '../data/charts'
-import { RESPONSE_DOC_TYPES, useSessionDocDistributions } from '../data/letterDocs'
+import { RESPONSE_DOC_TYPES, useSessionDocDistributions,useAttachedLetters } from '../data/letterDocs'
 import { usePatient } from '../data/patient-context'
 import { useScreenReport } from '../host/screen-state'
 import { useSessionState } from '../host/screen-windows'
@@ -65,14 +68,17 @@ export function useDocumentsDistribution({ node, record, records, cur }: { node:
   const [refusal, setRefusal] = useState<string | null>(null)
   const [eforms] = useFiledEforms()
   const data = useChartExport()
+  const attachments = useCihDocumentAttachments()
   const file = useDocumentFile({ active, records })
   const id = record?.id_document ?? ''
   const typeOf = (r: MoisRecord | undefined, fallback = '') => (r?.id_document ? types[r.id_document] : undefined) ?? r?.str_doc_type ?? fallback
+  const [letters]=useAttachedLetters()
   const mine = sent.filter((d) => d.chart === p.chart && d.documentId === id)
   useScreenReport(active ? { documentType: pbSlug(typeOf(record)), documentDistributions: mine.length } : {})
 
   const distribute = () => {
     const type = typeOf(record)
+    if(isE2e267(p.chart)&&record){const saved=e2e267SavedDocument(p,record.id_document??null,letters);if(!saved||!e2e267MarkReopened(p,saved.id,letters))return;const doc=docOfType(saved.type);beginLetter(doc);setLetterFlow({doc,letterId:saved.id,documentId:saved.id,orderId:saved.orderId,template:saved.template,author:saved.author,recipient:saved.recipient??''});open('create-distribution');return}
     if (!record) { open('send-document', { mode: 'document', docType: 'NOTIFICATION' }); return }
     if (type === 'PAPER FORM') { setRefusal(type); return }
     const known = RESPONSE_DOC_TYPES.some((t) => t.type === type)
@@ -91,7 +97,7 @@ export function useDocumentsDistribution({ node, record, records, cur }: { node:
       : `${r.str_facility_code} - ${r.str_facility_description ?? ''}`.trim()),
     /** the grid's rows, with this session's filed eFORMs after them */
     rows: <R extends Record<string, string>>(rows: R[]): R[] => (!active ? rows : [
-      ...rows,
+      ...rows.map((row,index) => { const source = records[index]; if (!source) return row; const binding = documentAttachmentBinding(p.chart, source, attachments); const count = binding.otherAttachments + (binding.file ? 1 : 0); return { ...row, m: binding.file ? '⇩' : '', link: binding.file ? '↱' : '', clip: count ? String(count) : '-' } }),
       ...eforms.map((e) => ({ date: e.date, author: e.author, type: e.type, note: e.note, s: '', m: '', link: '', clip: '1', status: e.status } as unknown as R)),
     ]),
     commands: (cmds: PBCommand[]): PBCommand[] => (!active ? cmds : cmds.map((c) => (c && c.label === 'Distribute' ? { ...c, disabled: false, onClick: distribute } : c))),

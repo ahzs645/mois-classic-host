@@ -1,15 +1,17 @@
+import {usePatient} from '../../data/patient-context'
+import {isPhaseIIGroupProfile,PHASEII_GROUP_TEMPLATE,PHASEII_GROUP_PPT_TEMPLATE,commitPhaseIIGroupDrafts,notePhaseIINameTagPreview,phaseIIGroupOutcomes} from '../../data/cih-phaseii-groups'
+import {useUnsentClaims} from '../../data/billingStore'
+import {cihGroupClaims,type CihGroupClaimDetails} from '../../data/cih-group-claims'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   PBBand, PBButton, PBCheckbox, PBDataWindow, PBInput, PBRadio, PBSelect, PBTabs, PBTextArea, pbSlug,
 } from '../../pb'
-import { UNSENT_ADDED_KEY, type UnsentClaim } from '../../data/claims'
 import { daybookProviders } from '../../data/mois'
 import { usePatientRoster } from '../../data/patient-context'
 import {
   groupKeyOf, schedulerExtras, useSchedulerExtras,
   type GroupPatient, type GroupVisitRow, type GroupVisitState,
 } from '../../data/schedulerExtras'
-import { useSessionState } from '../../host/screen-windows'
 import { useScreenReport } from '../../host/screen-state'
 import { UniversalSearchDialog } from '../CodeLookupDialogs'
 import { registerAreaWindow, type AreaWindowProps } from '../areaWindowRegistry'
@@ -135,6 +137,9 @@ const TEXT_TEMPLATES: { label: string; text: string }[] = [
 ]
 
 function PrepareForMeeting({ close, open }: AreaWindowProps) {
+  const phaseII=isPhaseIIGroupProfile(usePatient().chart)
+  const templates=phaseII?[PHASEII_GROUP_PPT_TEMPLATE,PHASEII_GROUP_TEMPLATE].map(label=>({label,text:label})):TEXT_TEMPLATES
+  const [selectedTemplate,setSelectedTemplate]=useState('')
   const extras = useSchedulerExtras()
   const v = extras.currentVisit
   const lists = groupListsFor(v, extras.groups)
@@ -148,6 +153,7 @@ function PrepareForMeeting({ close, open }: AreaWindowProps) {
   const [stage, setStage] = useState<'' | 'template' | 'diag'>('')
   const [tplCur, setTplCur] = useState(0)
   useScreenReport({ window: stage === 'template' ? 'text-template-list' : stage === 'diag' ? 'universal-search' : '', nameTags: pbSlug(tags), noteMode: pbSlug(mode) })
+  useScreenReport(phaseII?phaseIIGroupOutcomes():{})
   if (!v) {
     return (
       <RaisedMessageBox title="Prepare for Meeting" icon="info" buttons={[{ label: 'OK', value: 'ok', default: true, command: 'msgbox-ok' }]} onClose={close}>
@@ -156,6 +162,7 @@ function PrepareForMeeting({ close, open }: AreaWindowProps) {
     )
   }
   const ok = () => {
+    if(phaseII){if(![PHASEII_GROUP_PPT_TEMPLATE,PHASEII_GROUP_TEMPLATE].includes(selectedTemplate)||text!==selectedTemplate||!commitPhaseIIGroupDrafts(v,lists.patients,selectedTemplate))return;updateGroup(v,{notes:[...lists.notes,{mode,text,at:v.date,templateName:selectedTemplate,complete:false,charts:lists.patients.map(p=>p.chart)}],nameTags:tags});schedulerExtras.done('phaseii-group-draft-template-assigned');close();if(tags==='Print label')open('print-name-tags');return}
     const attending = lists.patients.filter((p) => !['C', 'R', 'N'].includes(p.as))
     const patients = lists.patients.map((p) => (attending.includes(p)
       ? { ...p, ds: text.trim() ? 'C' : p.ds, ...(diag.trim() ? { issue: diag.trim() } : {}), ...(fee.trim() ? { services: fee.trim() } : {}) }
@@ -234,16 +241,16 @@ function PrepareForMeeting({ close, open }: AreaWindowProps) {
         <WorkspaceDialogFrame id="text-template-list" title="Text Template List" width={520} height={340} onClose={() => setStage('')} controls={false} zIndex={92}>
           <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', margin: 8 }}>
             <PBDataWindow
-              rows={TEXT_TEMPLATES}
+              rows={templates}
               current={tplCur}
               onCurrentChange={setTplCur}
-              onActivate={(t) => { setText(t.text); setStage('') }}
+              onActivate={(t) => {setSelectedTemplate(t.label); setText(t.text); setStage('') }}
               rowTutorialId={(t) => `host.mois.row.template-${pbSlug(t.label).slice(0, 24)}`}
               columns={[{ key: 'label', header: 'Label', width: 230 }, { key: 'text', header: 'Text' }]}
             />
           </div>
           <div className="pb-row" style={{ gap: 8, padding: '0 0 10px', justifyContent: 'center', flex: 'none' }}>
-            <DialogButton id="template-select" width={75} onClick={() => { const t = TEXT_TEMPLATES[tplCur]; if (t) setText(t.text); setStage('') }} isDefault>Select</DialogButton>
+            <DialogButton id="template-select" width={75} onClick={() => { const t = templates[tplCur]; if (t){setSelectedTemplate(t.label);setText(t.text)}; setStage('') }} isDefault>Select</DialogButton>
             <DialogButton id="template-cancel" width={75} onClick={() => setStage('')}>Cancel</DialogButton>
           </div>
         </WorkspaceDialogFrame>
@@ -281,8 +288,9 @@ function PrintNameTags({ args, open, close }: AreaWindowProps) {
     }
   })
   useEffect(() => {
-    schedulerExtras.done(args.csv ? 'name-tags-exported' : 'name-tags-printed')
-    if (!open('print-preview', sent)) close()
+    notePhaseIINameTagPreview(v)
+    schedulerExtras.done(isPhaseIIGroupProfile('900218')?'name-tags-previewed':args.csv ? 'name-tags-exported' : 'name-tags-printed')
+    if (!open('print-preview', {...sent,...(isPhaseIIGroupProfile('900218')?{phaseIINameTags:true}:{})})) close()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return null
@@ -299,7 +307,8 @@ function GroupVisitBillMsp({ close }: AreaWindowProps) {
   const roster = usePatientRoster()
   const v = extras.currentVisit
   const lists = groupListsFor(v, extras.groups)
-  const [, setAdded] = useSessionState<UnsentClaim[]>(UNSENT_ADDED_KEY, [])
+  const claimsStore=useUnsentClaims(roster)
+  const addedClaims=claimsStore.rows
   const [fees, setFees] = useState<string[]>(['', '', '', ''])
   const [issues, setIssues] = useState<string[]>(['', '', '', ''])
   const [units, setUnits] = useState<string[]>(['1.00', '1.00', '1.00', '1.00'])
@@ -312,24 +321,18 @@ function GroupVisitBillMsp({ close }: AreaWindowProps) {
   const excluded = useTickSet<string>()
   const [lookup, setLookup] = useState<number | null>(null)
   const [done, setDone] = useState<number | null>(null)
-  useScreenReport({ excluded: excluded.size, fees: fees.filter(Boolean).length })
+  useScreenReport({ excluded: excluded.size, fees: fees.filter(Boolean).length,cihGroupClaimCount:v?addedClaims.filter(c=>c.groupBatch===groupKeyOf(v)).length:0,cihGroupClaimFourCodes:v?new Set(addedClaims.filter(c=>c.groupBatch===groupKeyOf(v)).map(c=>c.fee)).size===4:false,cihGroupClaimDetailsSaved:v?addedClaims.filter(c=>c.groupBatch===groupKeyOf(v)).every(c=>c.form?.start==='09:00'&&c.form.finish==='10:00'&&c.form.ref1==='By'&&!!c.form.ref1Pract&&!!c.form.mspNote):false })
   if (!v) return null
 
   const billable = lists.patients.filter((p) => !NO_CLAIM.has(p.as) && !excluded.has(p.chart))
   const create = () => {
-    const fee = fees.find((f) => f.trim()) ?? ''
-    const claims: UnsentClaim[] = billable.map((p) => {
-      const r = roster.find((x) => x.chart === p.chart)
-      return {
-        chart: p.chart, last: p.last, first: p.first, service: v.date, doctor: v.provider, fee,
-        dob: r?.dob ?? '', insrBy: r?.insuranceBy ?? 'BC', insrNbr: r?.insurance ?? '', billed: '0.00',
-        compl: true, hold: false, sub: 'R',
-      }
-    })
-    setAdded((prev) => [...claims, ...prev])
+    if(lists.claimed||!fees.some(f=>f.trim()))return
+    const claims=cihGroupClaims(v,billable,roster,{fees,issues,units,start,stop,refer1,refer2,referBy,note} as CihGroupClaimDetails)
+    const fee=fees.filter(Boolean).join(',')
+    claimsStore.add(claims)
     updateGroup(v, {
       claimed: true,
-      patients: lists.patients.map((p) => (billable.includes(p) ? { ...p, bs: 'B', services: fee || p.services, issue: issues.find(Boolean) || p.issue } : p)),
+      patients: lists.patients.map((p) => (billable.includes(p) ? { ...p, bs: 'B', services: fee || p.services, issue: issues.filter(Boolean).join(',') || p.issue } : p)),
     })
     schedulerExtras.done('group-claims-created')
     setDone(claims.length)
@@ -341,13 +344,13 @@ function GroupVisitBillMsp({ close }: AreaWindowProps) {
       <button className="pb-inputgroup__btn pb-inputgroup__btn--dots" type="button">…</button>
       <PBInput w={56} value={issues[i]} onChange={(e) => setIssues(issues.map((f, j) => (j === i ? e.target.value : f)))} data-tutorial-id={`host.mois.field.bill-issue-${i + 1}`} />
       <button className="pb-inputgroup__btn pb-inputgroup__btn--dots" type="button" onClick={() => setLookup(i)}>…</button>
-      <PBInput w={40} align="center" value={units[i]} onChange={(e) => setUnits(units.map((f, j) => (j === i ? e.target.value : f)))} />
+      <PBInput w={40} align="center" data-tutorial-id={`host.mois.field.bill-units-${i+1}`} value={units[i]} onChange={(e) => setUnits(units.map((f, j) => (j === i ? e.target.value : f)))} />
     </div>
   )
   const refer = (value: string, set: (v: string) => void, n: number) => (
     <span className="pb-row" style={{ gap: 6 }}>
       <u>Refer.</u>
-      {['N/A', 'To', 'By'].map((o) => <PBRadio key={o} name={`bill-refer-${n}`} label={o} checked={value === o} onChange={() => set(o)} />)}
+      {['N/A', 'To', 'By'].map((o) => <PBRadio key={o} name={`bill-refer-${n}`} label={o} checked={value === o} onChange={() => set(o)} tutorialId={`host.mois.field.bill-refer-${n}-${o.toLowerCase().replaceAll('/','-')}`} />)}
     </span>
   )
 
@@ -369,19 +372,19 @@ function GroupVisitBillMsp({ close }: AreaWindowProps) {
             <div style={BAND}>Other Detail (optional)</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: 4 }}>
               <span className="pb-row" style={{ gap: 6 }}>
-                <u>Start Time</u><PBInput w={46} value={start} onChange={(e) => setStart(e.target.value)} />
-                <u>Stop Time</u><PBInput w={46} value={stop} onChange={(e) => setStop(e.target.value)} />
+                <u>Start Time</u><PBInput w={46} data-tutorial-id="host.mois.field.bill-start" value={start} onChange={(e) => setStart(e.target.value)} />
+                <u>Stop Time</u><PBInput w={46} data-tutorial-id="host.mois.field.bill-stop" value={stop} onChange={(e) => setStop(e.target.value)} />
               </span>
               <span className="pb-row" style={{ gap: 6 }}>
                 {refer(refer1, setRefer1, 1)}
-                <PBInput w={70} value={referBy} onChange={(e) => setReferBy(e.target.value)} disabled={refer1 === 'N/A'} />
+                <PBInput w={70} data-tutorial-id="host.mois.field.bill-referring-provider" value={referBy} onChange={(e) => setReferBy(e.target.value)} disabled={refer1 === 'N/A'} />
                 <button className="pb-inputgroup__btn pb-inputgroup__btn--dots" type="button">…</button>
               </span>
               {refer(refer2, setRefer2, 2)}
               <u>MSP Note</u>
               <PBInput w="100%" value={note} onChange={(e) => setNote(e.target.value)} data-tutorial-id="host.mois.field.bill-msp-note" />
               <span className="pb-row" style={{ justifyContent: 'flex-end' }}>
-                <DialogButton id="bill-create-msp-claims" width={110} onClick={create} disabled={!billable.length || lists.claimed}>Create MSP Claims</DialogButton>
+                <DialogButton id="bill-create-msp-claims" width={110} onClick={create} disabled={!billable.length || lists.claimed || !fees.some(f=>f.trim())}>Create MSP Claims</DialogButton>
               </span>
             </div>
           </div>
@@ -397,7 +400,7 @@ function GroupVisitBillMsp({ close }: AreaWindowProps) {
               { key: 'last', header: 'Patient List', width: 150 },
               { key: 'first', header: '', width: 150 },
               { key: 'status', header: 'Appt. Status', width: 110 },
-              { key: 'payor', header: 'Payor', width: 90 },
+              { key: 'payor', header: 'Payor', width: 90,render:p=><PBSelect options={['MSP','Other']} value={lists.patients.find(patient=>patient.chart===p.chart)?.payor??'MSP'} onChange={event=>updateGroup(v,{patients:lists.patients.map(patient=>patient.chart===p.chart?{...patient,payor:event.target.value as 'MSP'|'Other'}:patient)})} data-tutorial-id={`host.mois.field.bill-payor-${p.chart}`}/> },
               {
                 key: 'exclude', header: 'Exclude', width: 60, align: 'center',
                 render: (p) => (NO_CLAIM.has(p.as) ? null : (

@@ -1,3 +1,5 @@
+import {isSourceFax,SOURCE_XM_FAX_PRINTER,commitSourceFaxMoisPrinters} from '../data/cih-sendfax-source'
+import {cihCppConfiguration,cihCppSourceProfile,cihCppPrinter,CIH_CPP_PRINTER} from '../data/cih-cpp-source'
 import { useState } from 'react'
 import {
   AVAILABLE_PRINTERS, COMPUTER_NAME, COMPUTER_SETTINGS_KEY, DEFAULT_COMPUTER_SETTINGS, PRINTER_CONFIGS_KEY,
@@ -48,7 +50,7 @@ import { ReadOnlyField } from './formKit'
      `02ecfd3f…`; it is not part of these articles and is not built.
 
    Session: Apply Changes stores COMPUTER_SETTINGS_KEY (printers, profile,
-   Scheduler Refresh, and the Windows default Set as default chose).
+   Scheduler Refresh, without changing the Windows default).
 
    Reported: `host.dialog` computer-settings / select-printer;
    `host.screen.profile` (the chosen profile's slug), `host.screen.printer`
@@ -64,13 +66,12 @@ export function PrinterPickerWindow({ current, printers, onSelect, onClose }: {
   onSelect: (name: string) => void
   onClose: () => void
 }) {
-  const [settings, setSettings] = useSessionState<ComputerSettings>(COMPUTER_SETTINGS_KEY, DEFAULT_COMPUTER_SETTINGS)
   return (
     <SelectPrinterWindow
-      printers={printers}
+      printers={isSourceFax()?[SOURCE_XM_FAX_PRINTER,...printers]:printers}
       current={current}
-      status={(name) => (name === settings.windowsDefault ? 'Default' : '')}
-      onSetDefault={(name) => setSettings((s) => ({ ...s, windowsDefault: name }))}
+      status={(name) => (name === current ? 'Default' : '')}
+      onSetDefault={() => { /* The source sets a MOIS job default, never the Windows default. Selection is saved by Apply Changes. */ }}
       reportPrinter
       zIndex={92}
       onPick={onSelect}
@@ -80,15 +81,22 @@ export function PrinterPickerWindow({ current, printers, onSelect, onClose }: {
 }
 
 /** The Printer Settings block Printer Profile Detail and Computer Settings share. */
-export function PrinterRows({ printers, onChange, configurations, current, prefix }: {
+export function PrinterRows({ printers, onChange, configurations, current, prefix, onCppDraft }: {
   printers: PrinterSet
   onChange: (next: PrinterSet) => void
   /** Configuration drop-down entries beside Label */
   configurations: string[]
   /** Computer Settings prints each printer's `Current:` under it */
   current?: PrinterSet
+  onCppDraft?: (value:{printer:string;offset:string})=>void
   prefix: string
 }) {
+  const cppProfile=cihCppSourceProfile.use()
+  const savedCpp=cihCppPrinter.use()
+  const [cppDevice,setCppDevice]=useState(savedCpp.printer)
+  const [cppOffset,setCppOffset]=useState(savedCpp.offset)
+  const [pickingCpp,setPickingCpp]=useState(false)
+  useScreenReport({cihCppPrinterSaved: savedCpp.printer===CIH_CPP_PRINTER,cihCppOffset:savedCpp.offset})
   const [picking, setPicking] = useState<PrinterKind | null>(null)
   return (
     <div data-tutorial-id={`host.mois.group.${prefix}-printer-settings`}>
@@ -117,6 +125,12 @@ export function PrinterRows({ printers, onChange, configurations, current, prefi
           {current && <div style={{ paddingLeft: 50, color: '#8a8a8a' }}>Current:&nbsp; {current[kind]}</div>}
         </div>
       ))}
+      {(cppProfile.enabled||cihCppConfiguration.get()) && <div className="pb-row" style={{gap:6,padding:'3px 6px',borderBottom:'1px solid #c8c8c8'}}>
+        <FieldLabel w={44}>CPP Rx:</FieldLabel><PBLookup w={420} value={cppDevice} name="cpp-printer" fieldId="host.mois.field.cpp-printer" onChange={value=>{setCppDevice(value);onCppDraft?.({printer:value,offset:cppOffset})}} onDots={()=>setPickingCpp(true)}/>
+        <FieldLabel w={80}>Printing Offset:</FieldLabel><PBSelect w={160} options={['No Offset']} value={cppOffset} onChange={e=>{setCppOffset(e.target.value);onCppDraft?.({printer:cppDevice,offset:e.target.value})}} data-tutorial-id="host.mois.field.cpp-printing-offset"/>
+
+      </div>}
+      {pickingCpp && <PrinterPickerWindow current={cppDevice} printers={[CIH_CPP_PRINTER]} onSelect={name=>{setCppDevice(name);onCppDraft?.({printer:name,offset:cppOffset});setPickingCpp(false)}} onClose={()=>setPickingCpp(false)}/>}
       {picking && (
         <PrinterPickerWindow
           current={printers[picking]}
@@ -130,13 +144,15 @@ export function PrinterRows({ printers, onChange, configurations, current, prefi
 }
 
 export function ComputerSettingsWindow({ close }: AreaWindowProps) {
+  const cppProfile=cihCppSourceProfile.use()
+  const [cppDraft,setCppDraft]=useState(cihCppPrinter.get())
   const [settings, setSettings] = useSessionState<ComputerSettings>(COMPUTER_SETTINGS_KEY, DEFAULT_COMPUTER_SETTINGS)
   const [profiles] = useSessionState<PrinterProfile[]>(PRINTER_PROFILES_KEY, PRINTER_PROFILES)
   const [configs] = useSessionState<PrinterConfiguration[]>(PRINTER_CONFIGS_KEY, PRINTER_CONFIGURATIONS)
   const [printers, setPrinters] = useState<PrinterSet>(settings.printers)
   const [profile, setProfile] = useState(settings.profile)
   const [refresh, setRefresh] = useState(settings.refresh)
-  useScreenReport({ profile: profile ? pbSlug(profile) : null })
+  useScreenReport({ profile: profile ? pbSlug(profile) : null, cihReportPrinterSaved: settings.printers.Report === 'Microsoft Print to PDF', cihLabelCharacterBased: printers.labelChar, cihWindowsDefaultRetained: settings.windowsDefault === DEFAULT_COMPUTER_SETTINGS.windowsDefault })
 
   const pickProfile = (name: string) => {
     setProfile(name)
@@ -145,6 +161,8 @@ export function ComputerSettingsWindow({ close }: AreaWindowProps) {
   }
   const apply = () => {
     setSettings((s) => ({ ...s, printers, profile, refresh }))
+    commitSourceFaxMoisPrinters(printers)
+    if((cppProfile.enabled||cihCppConfiguration.get()))cihCppPrinter.set(cppDraft)
     close()
   }
 
@@ -181,6 +199,7 @@ export function ComputerSettingsWindow({ close }: AreaWindowProps) {
         configurations={configs.filter((c) => c.type === 'Label Printer').map((c) => c.name)}
         current={settings.printers}
         prefix="computer"
+        onCppDraft={setCppDraft}
       />
       <SectionHead>Other Settings</SectionHead>
       <div className="pb-row" style={{ gap: 8, padding: '6px 6px', alignItems: 'flex-start' }}>

@@ -1,3 +1,4 @@
+import {isMhkSource,mhkSourceInitialChart} from './cih-mhk-source'
 import { useSessionState } from '../host/screen-windows'
 import { daysFromToday } from './clock'
 
@@ -68,7 +69,7 @@ export const MHK_ACTIVITY_KEY = 'mhk:registration-activity'
 
 /** One chart's myhealthkey state, and a setter; used by the chart folder and the messaging window. */
 export function useMhkChart(chart: string): [MhkChart, (patch: Partial<MhkChart>) => void] {
-  const [all, setAll] = useSessionState<Record<string, MhkChart>>(MHK_CHARTS_KEY, MHK_SEED)
+  const [all, setAll] = useSessionState<Record<string, MhkChart>>(MHK_CHARTS_KEY, isMhkSource(chart)?{...MHK_SEED,[chart]:mhkSourceInitialChart()!}:MHK_SEED)
   const value = all[chart] ?? NO_MHK
   return [value, (patch) => setAll((m) => ({ ...m, [chart]: { ...(m[chart] ?? NO_MHK), ...patch } }))]
 }

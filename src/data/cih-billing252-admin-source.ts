@@ -1,0 +1,11 @@
+import {createStore} from './sessionStore'
+import type {ClinicRow} from './clinicManagement'
+import type {Member} from '../screens/OrgRoleWindows'
+import {BILLING252_ADMIN_FIXTURES,BILLING252_ADMIN_ROLE as ROLE,BILLING252_ADMIN_NEW_USER as NEW,BILLING252_ADMIN_OLD_USER as OLD,type Billing252AdminKind} from './cih-billing252-admin-contract'
+export const billing252Admin=createStore<{kind:Billing252AdminKind|null}>({kind:null})
+export function enableBilling252Admin(fixture:string){const kind=BILLING252_ADMIN_FIXTURES[fixture as keyof typeof BILLING252_ADMIN_FIXTURES];if(kind)billing252Admin.set({kind})}
+export const isBilling252AdminRole=(name:string)=>!!billing252Admin.get().kind&&name===ROLE
+export const billing252AdminUsers=()=>billing252Admin.get().kind?[OLD,NEW]:[]
+export const billing252ProvidedRole=(kind:Billing252AdminKind):ClinicRow=>({name:ROLE,category:'RN',first:kind==='maintain'?'':'RN',last:kind==='maintain'?'':'TRAINING',signature:'RNP TRAINING ROLE',active:'Y',activeYes:true,pract:kind==='maintain'?'':'25201',payee:kind==='maintain'?'':'25202',paymentMode:kind==='maintain'?'':'AP',basket:true,taskList:true,messageBoard:true,scheduleAppts:true})
+export const billing252ProvidedMember=():Member=>({name:OLD,type:'USER',user:OLD,basket:true,taskList:true,messageBoard:true,start:'2026.09.01',end:'',note:'Supplied existing local membership'})
+export function billing252AdminOutcomes(rows:readonly ClinicRow[],members:readonly Member[]):Record<string,boolean>{const kind=billing252Admin.get().kind;if(!kind)return{};const matches=rows.filter(r=>r.name===ROLE),row=matches[0],retained=matches.length===1&&row?.active==='Y'&&row.signature==='RNP TRAINING ROLE'&&row.category==='RN';return{billing252RoleOriginalRetained:retained,billing252RoleFieldsSaved:retained&&row?.first==='RN'&&row.last==='TRAINING'&&row.pract==='25201'&&row.payee==='25202'&&row.paymentMode==='AP',billing252DepartedNurseMspRemoved:kind==='departure'&&retained&&row?.pract===''&&row.payee==='25202'&&row.paymentMode==='AP'&&row.first==='RN'&&row.last==='TRAINING',billing252RoleMembershipChanged:kind==='members'&&retained&&members.length===1&&members[0]?.type==='USER'&&members[0].name===NEW&&members[0].start==='2026.09.18'&&!members[0].end&&members[0].basket&&members[0].taskList&&members[0].messageBoard}}

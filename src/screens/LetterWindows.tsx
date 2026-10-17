@@ -1,5 +1,20 @@
+import {isE2e267,e2e267DefaultMethod,e2e267Methods,e2e267Recipient,e2e267,e2e267CanQueue,e2e267MarkQueued,e2e267SavedDocument,e2e267FileBytes} from '../data/cih-e2e267-source'
+import {CihE2e267DistributionTools} from './CihE2e267Tools'
+import {isPostCovidSource,postCovidSavedLetter,queuePostCovidLetter,retainPostCovidLetter} from '../data/cih-postcovid-source'
+import {isCihPowerChartCarePlanChart,useCihPowerChartCarePlanSource,cihPowerChartCanQueue,markCihPowerChartLocalQueued,CIH_PC_CAREPLAN_CODE,CIH_PC_CAREPLAN_CODE_SYSTEM} from '../data/cih-powerchart-careplan-source'
+import {isAdmin110,admin110ActualLetter,printAdmin110Document} from '../data/cih-admin110-source'
+import {PrintPreviewWindow} from './PrintPreviewWindow'
+import {wdnySource,wdnySavedLines,saveWdnyLetter} from '../data/cih-wdny-source'
+import {CihWdnySend} from './CihWdnyWindows'
+import {isWdnyChart} from '../data/cih-wdny-source'
+import {CihRncOrderLetter} from './CihRncOrderLetter'
+import {cihRncDraft} from '../data/cih-rnc-letter-source'
+import {isCihRncChart} from '../data/cih-rnc-letter-source'
+import {CihOrderProviderLookup} from './cih-order-lookups'
+import {useEncounterSession} from '../host/encounterArea'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useChartExport } from '../data/chart-records'
+import { cihOrderExport, saveCihOrder, useCihOrderSession } from '../data/cih-order-records'
 import { addLetterDistribution } from '../data/chartSession'
 import {
   DEFAULT_TEMPLATE, DESKTOP_PROVIDER, DOC_TYPE_OF, beginLetter, consultOrders, currentOrderId, letterBody, letterHeader, letterOrder, setLetterFlow, useLetterFlow,
@@ -61,6 +76,11 @@ import { PatientFieldRow, patientPhn } from './patientKit'
 const dot = (v?: string) => (v ?? '').split(' ')[0]!.replace(/\//g, '.')
 
 /** The yellow two-line patient block Order Detail and Letter Setup share. */
+function useCihChartOrders() {
+  const data = useChartExport(); const patient = usePatient(); const session = useCihOrderSession()
+  return cihOrderExport(data, patient.chart, session)
+}
+
 function PatientBlock() {
   const p = usePatient()
   return (
@@ -80,7 +100,7 @@ function PatientBlock() {
 
 /* --- Select Consultation Order ------------------------------------------ */
 function SelectConsultationOrderWindow({ close, open }: AreaWindowProps) {
-  const data = useChartExport()
+  const data = useCihChartOrders()
   const rows = consultOrders(data).map((r) => ({
     id: r.id_order ?? '', date: dot(r.dtm_ord_date), type: r.str_order_type ?? '',
     to: r.str_performed_by ?? '', code: r.str_code ?? '', description: r.str_description ?? r.str_code_term ?? '',
@@ -149,7 +169,7 @@ const STATUS_WORD: Record<string, string> = Object.fromEntries([
 ])
 
 function OrderDetailWindow({ args, close, open }: AreaWindowProps) {
-  const data = useChartExport()
+  const data = useCihChartOrders()
   const p = usePatient()
   const orderId = typeof args.orderId === 'string' ? args.orderId : null
   const order = orderId ? consultOrders(data).find((r) => r.id_order === orderId) : undefined
@@ -157,12 +177,21 @@ function OrderDetailWindow({ args, close, open }: AreaWindowProps) {
   const standard = useStandardReferralMode()
   const [letters] = useAttachedLetters()
   const attached = letters.filter((l) => l.chart === p.chart && l.orderId === order?.id_order)
+  const rnc=isCihRncChart(p.chart),area=useEncounterSession()
+  const [rncValues,setRncValues]=useState<Record<string,string>>({description:order?.str_description??'',recipient:order?.str_performed_by??'',date:dot(order?.dtm_ord_date)||MOIS_TODAY,status:order?.str_status??'IP'})
+  const [rncRecipient,setRncRecipient]=useState(false),[rncRequired,setRncRequired]=useState(false)
+  const rncOrderId=order?.id_order??`cih-rnc-order-${p.chart}`
   const [bookedBy, setBookedBy] = useState('')
-  useScreenReport({ referralMode: standard ? 'standard' : 'new', attachedLetters: attached.length })
+  const [saved, setSaved] = useState(false)
+  const save = () => {
+    if(rnc){if(!rncValues.description?.trim()||!rncValues.recipient?.trim()||!area.session.saved.some(e=>e.id===area.activeEncounter)){setRncRequired(true);return false}saveCihOrder(p.chart,{...(order??{}),id_order:rncOrderId,id_chart:p.chart,id_encounter:area.activeEncounter!,dtm_ord_date:rncValues.date!.replaceAll('.','/'),str_order_type:'CONSULTATION',str_order_by:DESKTOP_PROVIDER,str_status:rncValues.status??'IP',str_description:rncValues.description!,str_performed_by:rncValues.recipient!,str_note:text,str_code:rncValues.description==='SEXUALLY TRANSMITTED INFECTIOUS DISEASE'?'8088009':'',str_code_system:rncValues.description==='SEXUALLY TRANSMITTED INFECTIOUS DISEASE'?'SNOMED-CT':'',cih_source_page:'153356708'});setSaved(true);setRncRequired(false);return true}
+    saveCihOrder(p.chart, { ...(order ?? {}), id_order: order?.id_order ?? 'cih-referral-order', dtm_ord_date: order?.dtm_ord_date ?? MOIS_TODAY.replace(/\./g,'/'), str_order_type: 'CONSULTATION', str_order_by: order?.str_order_by ?? DESKTOP_PROVIDER, str_status: order?.str_status ?? 'IP', str_note: text }); setSaved(true)
+  }
+  useScreenReport({ referralMode: standard ? 'standard' : 'new', attachedLetters: attached.length, referralTextSaved: saved && !!text.trim() })
   const field = (label: string, value: string, w: number, dots = false) => (
     <>
       <span className="pb-form__label" style={{ textAlign: 'right' }}>{label}</span>
-      {dots ? <PBLookup w={w} defaultValue={value} /> : <PBInput w={w} defaultValue={value} />}
+      {rnc&&['Description:','Referred To:','Order Date:'].includes(label)?(label==='Referred To:'?<PBLookup name='cih-rnc-order-recipient' w={w} value={rncValues.recipient??''} readOnly onDots={()=>setRncRecipient(true)}/>:<PBInput w={w} data-tutorial-id={'host.mois.field.cih-rnc-order-'+(label==='Description:'?'description':'date')} value={rncValues[label==='Description:'?'description':'date']??''} onChange={event=>setRncValues(all=>({...all,[label==='Description:'?'description':'date']:event.target.value}))}/>):dots ? <PBLookup w={w} defaultValue={value} /> : <PBInput w={w} defaultValue={value} />}
     </>
   )
   return (
@@ -180,7 +209,7 @@ function OrderDetailWindow({ args, close, open }: AreaWindowProps) {
             {field('Order Type:', 'CONSULTATION', 110)}
             <span className="pb-form__label" style={{ textAlign: 'right' }}>Status:</span>
             <span className="pb-row" style={{ gap: 6 }}>
-              <PBSelect w={130} options={ORDER_STATUSES} defaultValue={STATUS_WORD[order?.str_status ?? 'IP'] ?? 'IN PROCESS'} />
+              <PBSelect w={130} options={ORDER_STATUSES} value={rnc?STATUS_WORD[rncValues.status??'IP']:undefined} onChange={rnc?event=>setRncValues(all=>({...all,status:ORDER_STATUS_ROWS.find(row=>row.status===event.target.value)?.code??'IP'})):undefined} data-tutorial-id={rnc?'host.mois.field.cih-rnc-order-status':undefined} defaultValue={rnc?undefined:STATUS_WORD[order?.str_status ?? 'IP'] ?? 'IN PROCESS'} />
               <span className="pb-form__label">Priority:</span><PBInput w={70} defaultValue={order?.str_priority_code ?? 'ROUTINE'} />
             </span>
           </div>
@@ -225,6 +254,7 @@ function OrderDetailWindow({ args, close, open }: AreaWindowProps) {
           <span className="pb-row__spacer" /><span className="pb-link" style={{ color: LW.link }}>UNSIGNED</span>
         </div>
       </div>
+      {rncRecipient&&<CihOrderProviderLookup sourceProfile='rnc' onClose={()=>setRncRecipient(false)} onPick={name=>{setRncValues(all=>({...all,recipient:name}));setRncRecipient(false)}}/>}{rncRequired&&<div role='alert'>Enter the supplied Description and recipient, and select this chart’s saved Encounter before creating the local referral draft.</div>}
       <div className="pb-row" style={{ gap: 6, padding: '8px 10px 10px', flex: 'none' }}>
         {standard && (
           /* 303589 `2301b448…`: Paste Provider Address... pastes the Referred
@@ -235,8 +265,8 @@ function OrderDetailWindow({ args, close, open }: AreaWindowProps) {
         )}
         <DialogButton id="order-detail-spelling" width={78}>Spelling...</DialogButton>
         <span className="pb-row__spacer" />
-        <DialogButton id="order-detail-save" width={78}>Save (F2)</DialogButton>
-        <DialogButton id="order-detail-save-close" width={78} onClick={close}>Save / Close</DialogButton>
+        <DialogButton id="order-detail-save" width={78} onClick={save}>Save (F2)</DialogButton>
+        <DialogButton id="order-detail-save-close" width={78} onClick={() => {save();close()}}>Save / Close</DialogButton>
         <DialogButton id="order-detail-cancel" width={78} onClick={close}>Cancel</DialogButton>
         <span style={{ width: standard ? 12 : 40 }} />
         {standard ? (
@@ -268,8 +298,9 @@ function OrderDetailWindow({ args, close, open }: AreaWindowProps) {
                 /* Create Referral Note... starts a referral: whatever the last
                    letter was (a consult, a sent one), its type, template, Letter
                    Setup counts and Distributed flag do not carry into this one */
+                if(rnc&&!save())return
                 beginLetter('referral')
-                setLetterFlow({ orderId: order?.id_order ?? null })
+                setLetterFlow({ orderId: rnc?rncOrderId:order?.id_order ?? null })
                 close()
                 open('select-letter-template')
               }}
@@ -301,7 +332,7 @@ function OrderDetailWindow({ args, close, open }: AreaWindowProps) {
    `send-document`, tools `send-`). */
 export function SendWindow({
   id, anchorPrefix, toolPrefix = '', onPasteCarePlan, band, docType, author, setAuthor, recipient, setRecipient,
-  useTemplate, templateRadio, template, setTemplate, onTemplate, onPlain, radioAnchors, report, onNext, onClose, after,
+  useTemplate, templateRadio, template, setTemplate, onTemplate, onPlain, radioAnchors, report, onNext, onClose, after, onAuthorLookup, onRecipientLookup, onTemplateLookup,
 }: {
   /** the window's anchor slug — `host.mois.dialog.{id}` */
   id: string
@@ -310,6 +341,9 @@ export function SendWindow({
   /** before the two strip buttons' command ids */
   toolPrefix?: string
   onPasteCarePlan?: () => void
+  onAuthorLookup?:()=>void
+  onRecipientLookup?:()=>void
+  onTemplateLookup?:()=>void
   /** the band over the patient row */
   band: ReactNode
   /** the Document Type cell */
@@ -354,9 +388,9 @@ export function SendWindow({
           {docType}
           <span />
           <span className="pb-form__label">Author:</span>
-          <span data-tutorial-id={`host.mois.field.${anchorPrefix}-author`}><PBLookup w={580} value={author} onChange={setAuthor} name={`${anchorPrefix}-author`} /></span><span />
+          <span data-tutorial-id={`host.mois.field.${anchorPrefix}-author`}><PBLookup w={580} value={author} onChange={setAuthor} name={`${anchorPrefix}-author`} onDots={onAuthorLookup} /></span><span />
           <span className="pb-form__label">Primary Recipient:</span>
-          <span data-tutorial-id={`host.mois.field.${anchorPrefix}-recipient`}><PBLookup w={580} value={recipient} onChange={setRecipient} name={`${anchorPrefix}-recipient`} /></span>
+          <span data-tutorial-id={`host.mois.field.${anchorPrefix}-recipient`}><PBLookup w={580} value={recipient} onChange={setRecipient} name={`${anchorPrefix}-recipient`} onDots={onRecipientLookup} /></span>
           <span className="pb-link" style={{ color: LW.link, textDecoration: 'underline' }}>ENC# EMPTY</span>
         </div>
         <div data-tutorial-id={`host.mois.group.${anchorPrefix}-as`} style={{ display: 'grid', gridTemplateColumns: '118px auto 1fr', rowGap: 4, padding: '6px 12px', alignItems: 'center', borderBottom: '1px solid #9a9a9a' }}>
@@ -364,7 +398,7 @@ export function SendWindow({
           {templateRadio === true
             ? <PBRadio name={`${anchorPrefix}-as`} label="Use a Letter Template" checked={useTemplate} onChange={onTemplate} tutorialId={radioId('template')} />
             : templateRadio}
-          <span style={{ paddingLeft: 12 }}>{useTemplate && <PBLookup w={340} value={template} onChange={setTemplate} name={`${anchorPrefix}-template`} />}</span>
+          <span style={{ paddingLeft: 12 }}>{useTemplate && <PBLookup w={340} value={template} onChange={setTemplate} name={`${anchorPrefix}-template`} onDots={onTemplateLookup} />}</span>
           <span />
           <PBRadio name={`${anchorPrefix}-as`} label="Use Plain Text Report" checked={!useTemplate} onChange={onPlain} tutorialId={radioId('plain')} />
           <span />
@@ -386,8 +420,9 @@ export function SendWindow({
 /* --- Send (New Information Request) ------------------------------------- */
 const TEMPLATE_TEXT = 'To Whom It May Concern,\n\n This is an information request. Please respond.\n\nSincerely yours,'
 
-function SendInformationRequestWindow({ close, open }: AreaWindowProps) {
-  const data = useChartExport()
+function SendInformationRequestWindow(props:AreaWindowProps){const p=usePatient();return isWdnyChart(p.chart)?<CihWdnySend close={props.close} open={props.open}/>:<GenericSendInformationRequestWindow {...props}/>}
+function GenericSendInformationRequestWindow({ close, open }: AreaWindowProps) {
+  const data = useCihChartOrders()
   /* the recipient the address book returns for this chart's CDX clinic */
   const cdx = consultOrders(data).find((r) => r.str_recipient_id_system === 'CDXCLINICID')
   const [author, setAuthor] = useState(DESKTOP_PROVIDER)
@@ -452,11 +487,17 @@ function DistributionPreview({ lines }: { lines: string[] }) {
   )
 }
 
-function CreateDistributionWindow({ close }: AreaWindowProps) {
+function CreateDistributionWindow({ close,open }: AreaWindowProps) {
   const p = usePatient()
-  const data = useChartExport()
+  const sourceE2e=isE2e267(p.chart)
+  const pcSource=useCihPowerChartCarePlanSource(),pcCare=isCihPowerChartCarePlanChart(p.chart)
+  const data = useCihChartOrders()
   const flow = useLetterFlow()
-  const header = letterHeader(flow.doc, data, flow)
+  const [e2eLetters]=useAttachedLetters()
+  const e2eDocument=sourceE2e?e2e267SavedDocument(p,flow.letterId,e2eLetters):undefined
+  const genericHeader=letterHeader(flow.doc,data,flow)
+  const baseHeader=e2eDocument?.kind==='standalone-misc'?{...genericHeader,title:e2eDocument.template,date:e2eDocument.date,left:genericHeader.left.map(field=>field.label==='Primary Recipient:'?{...field,value:e2eDocument.recipient??''}:field.label==='Author:'?{...field,value:e2eDocument.author}:field),right:genericHeader.right.map(field=>field.label==='Type:'?{...field,value:e2eDocument.type}:field.label==='Code:'?{...field,value:e2eDocument.codeSystem+': '+e2eDocument.code}:field),loinc:e2eDocument.codeSystem??'',loincName:e2eDocument.code??''}:genericHeader
+  const header=pcCare&&flow.doc==='care-plan'?{...baseHeader,right:baseHeader.right.map(field=>field.label==='Diagnosis:'?{...field,value:pcSource.savedDiagnosis}:field.label==='Note:'?{label:'Code:',value:pcSource.savedDiagnosis==='ALEXIA'?CIH_PC_CAREPLAN_CODE_SYSTEM+': '+CIH_PC_CAREPLAN_CODE:''}:field.label==='Type:'?{...field,value:pcSource.documentType}:field)}:baseHeader
   const order = flow.doc === 'referral' || flow.doc === 'consult' ? letterOrder(data, flow.orderId) : undefined
   const primary = header.left.find((f) => f.label === 'Primary Recipient:')?.value ?? ''
   /* CDX when the recipient is a CDX clinic, else Mail (303589: "If you are
@@ -465,7 +506,7 @@ function CreateDistributionWindow({ close }: AreaWindowProps) {
   const cdx = order?.str_recipient_id_system === 'CDXCLINICID' || flow.doc === 'information-request' || !!flow.responseTo || flow.doc === 'notification'
   const copies = (header.right.find((f) => f.label === 'Copies To:')?.value ?? '').split(';').map((s) => s.trim()).filter(Boolean)
   const [rows, setRows] = useState(() => [
-    { method: cdx ? 'CDX' : 'MAIL', type: 'PRIMARY RECIPIENT', name: primary, id: order?.str_recipient_id ? `${order.str_recipient_id_system}: ${order.str_recipient_id}` : '', location: '', fax: '' },
+    { method: sourceE2e?e2e267DefaultMethod():pcCare?'CDX':isWdnyChart(p.chart)?'PRINT':cdx ? 'CDX' : 'MAIL', type: 'PRIMARY RECIPIENT', name: primary, id: sourceE2e?e2e267Recipient().referenceId:order?.str_recipient_id ? `${order.str_recipient_id_system}: ${order.str_recipient_id}` : '', location: '', fax: '' },
     ...copies.map((name) => ({ method: 'MAIL', type: 'SECONDARY RECIPIENT', name, id: '', location: '', fax: '' })),
   ])
   const [cur, setCur] = useState(0)
@@ -473,16 +514,28 @@ function CreateDistributionWindow({ close }: AreaWindowProps) {
   const [, setResponses] = useOrderResponses()
   const [, queueFax] = useFaxLog()
   const [, addDocDistribution] = useSessionDocDistributions()
+  const [wdnyPrintOpen,setWdnyPrintOpen]=useState(false)
+  const [adminPrintOpen,setAdminPrintOpen]=useState(false)
+  const adminDocument=isAdmin110(p.chart)?admin110ActualLetter(p.chart,letters.find(l=>l.id===flow.letterId)):undefined
   const [queued, setQueued] = useState(false)
+  const [printed, setPrinted] = useState(false)
+  // CIH18290456: Northern Health referral/consult FAX means Print and manual fax.
+  const manualFax = (flow.doc === 'referral' || flow.doc === 'consult') && rows.some(r => r.method === 'FAX')
   /* a letter written in the Letter Writer is a PDF with a Preview pane; a
      plain-text report is shown as text (2961349 `d7d34094…`) */
   const plain = flow.template === '' && (flow.doc === 'information-request' || !!flow.plainText || flow.doc !== 'referral' && flow.doc !== 'consult' && flow.doc !== 'care-plan')
-  const letterLines = letterBody(flow.doc, p, header).map((l) => l.runs.map((r) => r.s).join(''))
+  const postCovid=isPostCovidSource(p.chart),postCovidLetter=postCovidSavedLetter(p.chart,flow.letterId,letters)
+  const letterLines = adminDocument?(adminDocument.sourceTextBlocks??[]).flatMap(b=>b.lines):postCovid?(postCovidLetter?.sourceTextBlocks??[]).flatMap(block=>block.lines):pcCare?pcSource.snapshotText.split('\n'):isWdnyChart(p.chart)?wdnySavedLines():letterBody(flow.doc, p, header).map((l) => l.runs.map((r) => r.s).join(''))
   const filesize = `${(38 + letterLines.length * 1.3).toFixed(1)} Kb`
   const right = header.right
-  useScreenReport({ distributionMethods: rows.map((r) => pbSlug(r.method)).join(','), distributionPreview: !plain })
+  useScreenReport({ distributionMethods: rows.map((r) => pbSlug(r.method)).join(','), distributionPreview: !plain, distributionPrinted: printed, distributionManualFax: manualFax })
 
   const distribute = () => {
+    if (manualFax) return
+    if(sourceE2e){if(rows.length!==1||!e2e267CanQueue(p,flow.letterId,letters,rows[0]!.method,rows[0]!.name))return;const actual=e2e267SavedDocument(p,flow.letterId,letters)!;const queuedRows=[{method:rows[0]!.method,type:'PRIMARY RECIPIENT',name:rows[0]!.name,status:'LOCAL QUEUED'}];addLetterDistribution(p.chart,{orderId:actual.orderId,doc:flow.doc,date:actual.date,title:actual.template,rows:queuedRows});addDocDistribution({chart:p.chart,documentId:actual.id,date:nowStamp(),title:actual.template,rows:queuedRows});setLetters(all=>all.map(letter=>letter.id===actual.id&&letter.chart===p.chart?{...letter,status:'DISTRIBUTED'}:letter));e2e267MarkQueued(actual.id);finish();return}
+    if(postCovid){if(rows.length!==1||rows[0]!.name!==postCovidLetter?.recipient||!queuePostCovidLetter(p.chart,flow.letterId,letters,rows[0]!.method))return;addLetterDistribution(p.chart,{orderId:postCovidLetter!.orderId,doc:flow.doc,date:postCovidLetter!.date,title:postCovidLetter!.template,rows:[{method:'CDX',type:'PRIMARY RECIPIENT',name:postCovidLetter!.recipient??'',status:'LOCAL QUEUED'}]});const record={...postCovidLetter!,status:'DISTRIBUTED' as const};setLetters(all=>[record,...all.filter(letter=>letter.id!==record.id)]);retainPostCovidLetter(record);finish();return}
+    if(pcCare){if(!cihPowerChartCanQueue(p,letters,header.right.find(field=>field.label==='Type:')?.value??'',{author:header.left.find(field=>field.label==='Author:')?.value??'',recipient:primary})||rows.length!==1||rows[0].method!=='CDX'||rows[0].name!=='NH PowerChart')return;addLetterDistribution(p.chart,{orderId:null,doc:flow.doc,date:header.date,title:header.title,rows:[{method:'CDX',type:'PRIMARY RECIPIENT',name:'NH PowerChart',status:'LOCAL QUEUED'}]});const was=letters.find(letter=>letter.id===pcSource.documentId&&letter.chart===p.chart);if(was)setLetters(all=>[{...was,status:'DISTRIBUTED'},...all.filter(letter=>letter.id!==was.id)]);markCihPowerChartLocalQueued(p.chart);finish();return}
+    if(isWdnyChart(p.chart)&&(!flow.letterId||!letters.some(letter=>letter.id===flow.letterId&&letter.chart===p.chart)||rows.some(row=>row.method!=='PRINT')||!wdnySource.get().printedLocal))return
     const faxing = rows.filter((r) => r.method === 'FAX')
     const stamp = nowStamp()
     const title = flow.correctionOf ? `${header.title} (CORRECTED)` : header.title
@@ -504,12 +557,13 @@ function CreateDistributionWindow({ close }: AreaWindowProps) {
       const was = letters.find((l) => l.id === id)
       setLetters((all) => [
         {
-          id, chart: p.chart, orderId: order.id_order!, date: was?.date ?? MOIS_TODAY, author: flow.author, doc: flow.doc, type: DOC_TYPE_OF[flow.doc],
+          ...(isCihRncChart(p.chart)?was:{}),id, chart: p.chart, orderId: order.id_order!, date: was?.date ?? MOIS_TODAY, author: flow.author, doc: flow.doc, type: DOC_TYPE_OF[flow.doc],
           note: order.str_description ?? '', status: 'DISTRIBUTED', template: flow.template, correctionOf: flow.correctionOf ?? undefined,
         },
         ...all.filter((l) => l.id !== id),
       ])
     }
+    if(isWdnyChart(p.chart)){const was=letters.find(letter=>letter.id===flow.letterId&&letter.chart===p.chart);if(was){const record={...was,status:'DISTRIBUTED' as const};setLetters(all=>[record,...all.filter(letter=>letter.id!==record.id)]);saveWdnyLetter(record);wdnySource.set(source=>({...source,distributedLocal:true}))}}
     if (faxing.length) { setQueued(true); return }
     finish()
   }
@@ -537,8 +591,11 @@ function CreateDistributionWindow({ close }: AreaWindowProps) {
         <div className="pb-row" style={{ gap: 0, padding: '2px 12px', borderTop: `1px solid ${LW.ruleSoft}` }}>
           <span style={{ width: 90 }}>Source:</span><span style={{ width: 130 }}>SYSTEM</span>
           <span style={{ width: 50 }}>Date:</span><span style={{ width: 110 }}>{header.date}</span>
-          <span>{header.loinc} {header.loincName}</span><span className="pb-row__spacer" /><b>{flow.distributed ? 'SIGNED' : 'UNSIGNED'}</b>
+          <span data-tutorial-id={e2eDocument?.kind==='standalone-misc'?'host.mois.field.e2e267-template-coding':undefined}>{header.loinc} {header.loincName}</span><span className="pb-row__spacer" /><b>{flow.distributed ? 'SIGNED' : 'UNSIGNED'}</b>
         </div>
+        {postCovid&&<p style={{margin:6}}>Actual saved programme draft and supplied external PCP. CDX is a local training queue with no delivery receipt. For FAX or INTERNAL, Cancel and create PLEASE FAX LETTER for the source ADMIN role; unknown fax/provider identifiers remain blank.</p>}
+        {pcCare&&<p style={{margin:6}}>Archived source local queue only: the exact saved Shared Care Plan and six identifiers must match. External receipt/banner update is unverified.</p>}
+        {sourceE2e&&<CihE2e267DistributionTools patient={p} letters={letters} letterId={flow.letterId} onRecipient={(name,reference,method)=>setRows([{method,type:'PRIMARY RECIPIENT',name,id:reference,location:'',fax:''}])}/>}
         <PBBand>Recipient Distribution</PBBand>
         <div style={{ height: 110, flex: 'none', display: 'flex' }} data-tutorial-id="host.mois.group.recipient-distribution">
           <PBDataWindow
@@ -550,9 +607,9 @@ function CreateDistributionWindow({ close }: AreaWindowProps) {
               {
                 key: 'method', header: 'Method', width: 130,
                 render: (r, i) => (
-                  <PBSelect w={120} options={['CDX', 'FAX', 'MAIL', 'PRINT', 'INTERNAL']} value={r.method}
+                  <PBSelect w={120} options={sourceE2e?e2e267Methods(e2e267.get().senderSubscribed,e2e267Recipient()):['CDX', 'FAX', 'MAIL', 'PRINT', 'INTERNAL']} value={r.method}
                     data-tutorial-id={i === 0 ? 'host.mois.field.distribution-method' : `host.mois.field.distribution-method-${i}`}
-                    onChange={(e) => setRows((v) => v.map((x, j) => (j === i ? { ...x, method: e.target.value, fax: e.target.value === 'FAX' ? x.fax || '250-565-7470' : x.fax } : x)))} />
+                    onChange={(e) => setRows((v) => v.map((x, j) => (j === i ? { ...x, method: e.target.value, fax: e.target.value === 'FAX' ? x.fax || (postCovid?'':'250-565-7470') : x.fax } : x)))} />
                 ),
               },
               { key: 'type', header: 'Recipient Type', width: 170 },
@@ -566,7 +623,7 @@ function CreateDistributionWindow({ close }: AreaWindowProps) {
             ]}
           />
         </div>
-        {plain ? (
+        {e2eDocument?.kind==='standalone-misc'?<div data-tutorial-id="host.mois.field.e2e267-supporting-document" style={{padding:12,flex:1,background:'#fff'}}>Provided neutral PDF: INBOUND-DOCUMENT-TRAINING.pdf ({e2e267FileBytes('INBOUND-DOCUMENT-TRAINING.pdf')?.byteLength??0} actual bytes). Production template code: unknown (not supplied). No clinical template body was supplied. The displayed LOCAL-TRAINING-E2E code is fictional and is stored on this same native Document.</div>:plain ? (
           <>
             <PBBand>Report (Read Only)</PBBand>
             <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: '8px 10px', fontFamily: '"Lucida Console", monospace', whiteSpace: 'pre-wrap' }}>
@@ -579,15 +636,16 @@ function CreateDistributionWindow({ close }: AreaWindowProps) {
             <div className="pb-band">
               <span>Preview</span><span className="pb-band__spacer" />
               <b style={{ color: '#0000ff', marginRight: 10 }} data-tutorial-id="host.mois.field.filesize">Filesize: {filesize}</b>
-              <PBButton size="sm" style={{ width: 80 }} command="distribution-print">Print</PBButton>
+              <PBButton size="sm" style={{ width: 80 }} command="distribution-print" onClick={() => {if(adminDocument)setAdminPrintOpen(true);else if(isWdnyChart(p.chart))setWdnyPrintOpen(true);else setPrinted(true)}}>Print</PBButton>
             </div>
-            <DistributionPreview lines={letterLines} />
+            {isCihRncChart(p.chart)&&flow.template==='RN(C) ORDER FORM'?<div style={{flex:1,overflow:'auto',background:'#fff',padding:24}}><CihRncOrderLetter readOnly recordBlocks={cihRncDraft(p.chart,flow.orderId??'').blocks}/></div>:<DistributionPreview lines={letterLines} />}
           </>
         )}
       </div>
       <DialogFooter gap={6} padding="10px 0">
         <DialogButton
           id="distribute-f2"
+          disabled={manualFax||sourceE2e&&(rows.length!==1||!e2e267CanQueue(p,flow.letterId,letters,rows[0]!.method,rows[0]!.name))||postCovid&&(!postCovidLetter||rows.length!==1||rows[0]!.method!=='CDX')||pcCare&&!cihPowerChartCanQueue(p,letters,header.right.find(field=>field.label==='Type:')?.value??'',{author:header.left.find(field=>field.label==='Author:')?.value??'',recipient:primary})}
           width={92}
           isDefault
           /* sends at once: the lessons grade "the writer has closed" right
@@ -597,8 +655,10 @@ function CreateDistributionWindow({ close }: AreaWindowProps) {
         >
           Distribute (F2)
         </DialogButton>
-        <DialogButton id="distribution-cancel" width={78} onClick={close}>Cancel</DialogButton>
+        <DialogButton id="distribution-cancel" width={78} onClick={()=>{if(postCovid&&postCovidLetter)open('cih-postcovid-letter-writer');else close()}}>Cancel</DialogButton>
       </DialogFooter>
+      {adminPrintOpen&&adminDocument&&<PrintPreviewWindow args={{title:adminDocument.template,pages:[['Chart '+p.chart,'Document '+adminDocument.id,...letterLines].join('\n')],bare:true}} zIndex={104} onPrinted={range=>{if(printAdmin110Document(p.chart,adminDocument,range))setPrinted(true)}} close={()=>setAdminPrintOpen(false)} open={()=>false}/>}
+      {wdnyPrintOpen&&<PrintPreviewWindow args={{title:'WDNY Information Request — local training print',pages:[wdnySavedLines().join('\n')],bare:true}} zIndex={104} onPrinted={()=>{setPrinted(true);wdnySource.set(source=>({...source,printedLocal:true}))}} close={()=>setWdnyPrintOpen(false)} open={()=>false}/>}
       {queued && (
         /* 2616562 `c85ea0f7…` */
         <PBMessageBox title="Success: Fax Queued" icon="info" buttons={[{ label: 'OK', value: 'ok', default: true, command: 'fax-queued-ok' }]} onClose={() => { setQueued(false); finish() }}>

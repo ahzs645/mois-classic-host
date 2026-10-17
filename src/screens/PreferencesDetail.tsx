@@ -1,3 +1,11 @@
+import {useScreenReport} from '../host/screen-state'
+import {cheat2018DisplayedSaved} from '../data/cih-cheatsheet2018-preference-source'
+import {ice2026DisplayedPreference} from '../data/cih-ice2026-source'
+import {cheat2018Instructions,cheat2018Reasons} from '../data/cih-cheatsheet2018-preference-source'
+import {MOIS_TODAY} from '../data/clock'
+import {sourceCovid24,covidProcedureProfiles} from '../data/cih-vaccination-procedures'
+import {usePatient} from '../data/patient-context'
+import {mha2023Instructions} from '../data/cih-mha2023-captured-source'
 import type { MoisRecord } from '../data/charts'
 import { date } from '../data/charts/relations'
 import { PREFERENCE_BY, PREFERENCE_FORMS, PREFERENCE_REASONS, preferenceInstructionsFor } from '../data/preferenceVocab'
@@ -32,15 +40,17 @@ const slash = (v: string) => v.replace(/\./g, '/')
 export function PreferencesDetail({ record, records = [], onChange }: {
   record?: MoisRecord; records?: MoisRecord[]; onChange: (field: string, value: string) => void
 }) {
+  const patient=usePatient()
+  useScreenReport({cheat2018DisplayedSaved:cheat2018DisplayedSaved(patient.chart,record),ice2026DisplayedPreference:ice2026DisplayedPreference(patient.chart,record)})
   const value = (field: string) => record?.[field] ?? ''
   const input = (field: string, label: string) => <PBInput w="100%" className="pb-preference-detail__code" aria-label={label}
     value={value(field)} readOnly />
   const area = (field: string, label: string, anchor: string) => <PBTextArea w="100%" aria-label={label} value={value(field)}
-    readOnly={!record} data-tutorial-id={`host.mois.field.${anchor}`} onChange={e => onChange(field, e.target.value)} />
-  const options = (field: string) => field === 'str_form' ? FORMS : field === 'str_reason_code' ? REASONS
+    readOnly={!record} data-tutorial-id={`host.mois.field.${anchor}`} onChange={e => onChange(field, e.target.value)} onKeyDown={e=>{if(field==='str_instruction'&&(e.key==='Enter'||e.key==='Tab')){const text=sourceCovid24(patient.chart,e.currentTarget.value);if(text!==undefined){if(e.key==='Enter')e.preventDefault();onChange(field,text)}}}} />
+  const options = (field: string) => field === 'str_form' ? FORMS : field === 'str_reason_code' ? cheat2018Reasons(patient.chart,REASONS)
     : field === 'str_by' ? [...new Set([...PREFERENCE_BY, ...records.map(r => r.str_by ?? '').filter(Boolean)])]
     : field === 'str_instruction_code' ? record?.str_classification ? [...new Set([
-      ...preferenceInstructionsFor(record.str_classification, record.str_preference),
+      ...cheat2018Instructions(patient.chart,record.str_classification,record.str_preference??'',mha2023Instructions(patient.chart,record.str_classification,record.str_preference??'',preferenceInstructionsFor(record.str_classification, record.str_preference))),
       ...records.filter(r => r.str_classification === record.str_classification && r.str_type === record.str_type
         && r.str_preference === record.str_preference).map(r => r.str_instruction_code ?? '').filter(Boolean),
     ])] : []
@@ -66,7 +76,7 @@ export function PreferencesDetail({ record, records = [], onChange }: {
         <label>Start Date:<PBInput w="100%" align="center" aria-label="Preference start date" value={date(record?.dtm_start)} readOnly={!record}
           data-tutorial-id="host.mois.field.preference-start-date" onChange={e => onChange('dtm_start', slash(e.target.value))} /></label>
         <label>End Date:<PBInput w="100%" align="center" aria-label="Preference end date" value={date(record?.dtm_end)} readOnly={!record}
-          data-tutorial-id="host.mois.field.preference-end-date" onChange={e => onChange('dtm_end', slash(e.target.value))} /></label>
+          data-tutorial-id="host.mois.field.preference-end-date" onKeyDown={e=>{if(covidProcedureProfiles.get()[patient.chart]?.kind==='end-decline'&&e.ctrlKey&&e.key.toLowerCase()==='t'){e.preventDefault();onChange('dtm_end',slash(MOIS_TODAY))}}} onChange={e => onChange('dtm_end', slash(e.target.value))} /></label>
       </div>
       <div className="pb-preference-detail__flags">
         <PBCheckbox label="Mark as Sensitive" checked={value('str_sensitive') === 'Y'} disabled={!record}

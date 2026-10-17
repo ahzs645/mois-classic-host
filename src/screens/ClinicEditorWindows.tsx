@@ -1,3 +1,6 @@
+import {isProviderNamingSource,PROVIDER_NAMING_ARTIFACT} from '../data/cih-provider-naming-source'
+import {usePatient} from '../data/patient-context'
+import {cihCppConfiguration} from '../data/cih-cpp-source'
 import { useScreenReport } from '../host/screen-state'
 import { useUserAccounts } from '../data/user-account-session'
 import { useCallback, useState, type CSSProperties, type ReactNode } from 'react'
@@ -135,7 +138,7 @@ type Update = (fn: (prev: ClinicRow[]) => ClinicRow[]) => void
  * store holds `null` until the first edit and the node's own rows stand in.
  */
 export function useClinicRows(node: string): [ClinicRow[], Update] {
-  const base = clinicListSpec(node)?.rows ?? EMPTY
+  const base = cihCppConfiguration.get()&&node==='ad-provider-list'?EMPTY:clinicListSpec(node)?.rows ?? EMPTY
   const [stored, setStored] = useSessionState<ClinicRow[] | null>(clinicRowsKey(node), null)
   const update = useCallback<Update>((fn) => setStored((prev) => fn(prev ?? base)), [setStored, base])
   return [stored ?? base, update]
@@ -349,6 +352,7 @@ const resolved = (n: typeof blankNames) => ({
 function NewProviderProfileDialog({ close, open, onAdded }: {
   close: () => void; open: (id: string, args?: Record<string, unknown>) => void; onAdded?: () => void
 }) {
+  const sourceNaming=isProviderNamingSource(usePatient().chart)
   const [rows, update] = useClinicRows('ad-provider-list')
   const [names, setNames] = useState(blankNames)
   const [profile, setProfile] = useState('')
@@ -356,11 +360,13 @@ function NewProviderProfileDialog({ close, open, onAdded }: {
   useScreenReport({ providerNameReady: Boolean(names.first.trim() && names.last.trim()), providerUserAssociated: Boolean(profile) })
   const proceed = () => {
     const n = resolved(names)
+    if(sourceNaming&&(!names.first.trim()||!names.last.trim()||(names.syncDisplay&&!profile)))return
     /* a profile needs a name, and the list is keyed on it */
     if (!n.display || rows.some((r) => S(r.name) === n.display)) return
     update((prev) => [...prev, {
       name: n.display, pract: '', payee: '', payment: '', ptype: '', active: 'Y', serviceEnd: '',
       first: n.first, middle: n.middle, last: n.last, display: n.display, signature: n.signature,
+      ...(sourceNaming?{syncDisplay:n.syncDisplay,syncSignature:n.syncSignature,cih_provider_source:n.display==='PCIPT1 NURSE 1 PRG'?'22315574':PROVIDER_NAMING_ARTIFACT,cih_provider_applied:'N'}:{}),
       userProfile: profile, userAssigned: profile ? MOIS_TODAY : '',
     }])
     onAdded?.()
@@ -382,7 +388,7 @@ function NewProviderProfileDialog({ close, open, onAdded }: {
         </div>
       </ProfileSection>
       <ProfileFooter>
-        <Btn command="continue" w={88} onClick={proceed}>Continue</Btn>
+        <Btn command={sourceNaming?'provider-source-create':'continue'} w={sourceNaming?118:88} onClick={proceed}>{sourceNaming?'Create Provider':'Continue'}</Btn>
         <Btn command="cancel" w={88} onClick={close}>Cancel</Btn>
       </ProfileFooter>
     </DemographicModal>
@@ -440,6 +446,7 @@ function providerSeed(row: ClinicRow): Draft {
 const associationKey = (provider: string) => `admin:provider:${provider}:associated-user-history`
 
 function ProviderWindow({ rowKey, close }: { rowKey: string; close: () => void }) {
+  const sourceNaming=isProviderNamingSource(usePatient().chart)
   const [rows, update] = useClinicRows('ad-provider-list')
   const [key, setKey] = useState(rowKey)
   const row = rows.find((r) => S(r.name) === key) ?? { name: key }
@@ -459,6 +466,7 @@ function ProviderWindow({ rowKey, close }: { rowKey: string; close: () => void }
     const name = S(draft.display) || key
     patchRow(update, 'ad-provider-list', key, {
       ...draft,
+      ...(sourceNaming?{cih_provider_applied:'Y'}:{}),
       name,
       active: draft.activeYes ? 'Y' : 'N',
       serviceEnd: S(draft.serviceEnd),
@@ -516,7 +524,7 @@ function ProviderWindow({ rowKey, close }: { rowKey: string; close: () => void }
         </PBTabs>
       </div>
 
-      <Footer left={<Btn command="save" w={88} onClick={save}>Save</Btn>}>
+      <Footer left={<Btn command={sourceNaming?'provider-source-apply':'save'} w={sourceNaming?118:88} onClick={save}>{sourceNaming?'Apply Changes':'Save'}</Btn>}>
         <Btn command="save-close" w={88} onClick={() => { save(); close() }}>Save / Close</Btn>
         <Btn command="cancel" w={88} onClick={close}>Cancel</Btn>
       </Footer>

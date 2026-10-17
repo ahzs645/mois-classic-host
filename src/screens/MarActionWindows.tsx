@@ -1,3 +1,11 @@
+import {isPhaseI175Admin,phaseI175AdminLookupRows} from '../data/cih-phasei175-admin'
+import {influenza171LookupRows} from '../data/cih-influenza171-source'
+import {isPhaseI175Mar,phaseI175MarLookupRows} from '../data/cih-phasei175-mar'
+import {source755DrugRows} from '../data/cih-source755'
+import {mar264LookupRows} from '../data/cih-mar264-source'
+import {tb2017DotLookupRows} from '../data/cih-tb2017-dot'
+import {usePatient} from '../data/patient-context'
+import {phaseIIMarLookupRows} from '../data/cih-phaseii-mar'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   MAR_CODE_SYSTEMS, MAR_REFERENCE_SETS, friendlyNameMatch, marDrugName, searchMarDrugCodes, type MarDrugCode,
@@ -409,11 +417,12 @@ export function MarDrugCodeLookupWindow({ initial = '', onPick, onClose }: {
   onPick: (drug: MarDrugCode) => void
   onClose: () => void
 }) {
+  const phaseIIPatient=usePatient()
   const [typed, setTyped] = useState(initial)
   const [query, setQuery] = useState(initial.length >= 4 ? initial : '')
   const [system, setSystem] = useState<string>(MAR_CODE_SYSTEMS[0])
   const [refSet, setRefSet] = useState<string>('')
-  const rows = useMemo(() => searchMarDrugCodes(query, system, refSet), [query, system, refSet])
+  const rows = useMemo(() => isPhaseI175Admin(phaseIIPatient.chart)?phaseI175AdminLookupRows(phaseIIPatient.chart,query,system,refSet):isPhaseI175Mar(phaseIIPatient.chart)?phaseI175MarLookupRows(phaseIIPatient.chart,query,system,refSet):[...source755DrugRows(phaseIIPatient.chart,query,system,refSet),...influenza171LookupRows(phaseIIPatient.chart,query,system,refSet),...mar264LookupRows(phaseIIPatient.chart,query,system,refSet),...tb2017DotLookupRows(phaseIIPatient.chart,query,system,refSet),...phaseIIMarLookupRows(phaseIIPatient.chart,query,system,refSet),...searchMarDrugCodes(query, system, refSet)], [phaseIIPatient.chart,query, system, refSet])
   const c = usePagedCursor(rows.length)
   const row = rows[c.at]
   useScreenReport({ marDrugRows: rows.length, marReferenceSet: refSet ? pbSlug(refSet) : null })

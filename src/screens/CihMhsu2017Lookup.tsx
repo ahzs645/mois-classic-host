@@ -1,0 +1,9 @@
+import {useState} from 'react'
+import {PBButton,PBInput,PBRadio} from '../pb'
+import {ModalWindow} from './dialogKit'
+import {mhsu2017Terms,mhsu2017Record} from '../data/cih-mhsu-2017-source'
+import type {MoisRecord} from '../data/charts'
+export function CihMhsu2017Lookup({chart,node,record,onSelect,onClose}:{chart:string;node:string;record:MoisRecord;onSelect:(record:MoisRecord)=>void;onClose:()=>void}){
+ const [code,setCode]=useState(''),[date,setDate]=useState(''),[by,setBy]=useState('');const terms=mhsu2017Terms(chart,node);const selected=mhsu2017Record(chart,node,record,code,date,by)
+ return <ModalWindow id="mhsu-2017-source-lookup" title={node==='interventions'?'Master Intervention List':'Advanced Lookup Social History'} report onClose={onClose} windowStyle={{width:720,height:480}}><div style={{padding:12,overflow:'auto'}}><p>2017 source edition · Category MHSU</p><div style={{display:'grid',gridTemplateColumns:'90px 1fr',gap:5}}><b>Code</b><b>Description</b>{terms.map(t=><div key={t.code} style={{display:'contents'}}><PBRadio name="mhsu2017-code" label={t.code} checked={code===t.code} tutorialId={'host.mois.field.mhsu2017-'+node+'-'+t.code} onChange={()=>setCode(t.code)}/><span>{t.description}</span></div>)}</div><p>Date: <PBInput value={date} data-tutorial-id="host.mois.field.mhsu2017-date" onChange={e=>setDate(e.target.value)}/></p>{node==='interventions'&&<p>By: <PBInput value={by} data-tutorial-id="host.mois.field.mhsu2017-by" onChange={e=>setBy(e.target.value)}/></p>}<p>Only the explicitly supplied fictional record is entered. Extended Leave is recorded in Preferences per this workflow. MHSU11/12 Social History descriptions are truncated in the capture and remain unavailable.</p><PBButton command="mhsu2017-lookup-ok" disabled={!selected} onClick={()=>{if(selected){onSelect(selected);onClose()}}}>OK</PBButton><PBButton command="mhsu2017-lookup-cancel" onClick={onClose}>Cancel</PBButton></div></ModalWindow>
+}

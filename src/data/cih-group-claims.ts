@@ -1,0 +1,9 @@
+import {blankClaim,type UnsentClaim} from './claims'
+import type {Patient} from './patients'
+import {groupKeyOf,type GroupPatient,type GroupVisitRow} from './schedulerExtras'
+export interface CihGroupClaimDetails {fees:string[];issues:string[];units:string[];start:string;stop:string;refer1:'N/A'|'To'|'By';refer2:'N/A'|'To'|'By';referBy:string;note:string}
+/** One native MSP claim has one Fee Item. Preserve every supplied batch service as its own local claim. */
+export function cihGroupClaims(visit:GroupVisitRow,patients:GroupPatient[],roster:Patient[],details:CihGroupClaimDetails):UnsentClaim[]{
+ const entries=details.fees.slice(0,4).map((code,i)=>({code:code.trim(),issue:details.issues[i]??'',units:details.units[i]??'1.00',index:i})).filter(item=>item.code)
+ return patients.flatMap(patient=>entries.map(entry=>{const r=roster.find(p=>p.chart===patient.chart);const form={...blankClaim(visit.date,visit.provider),chart:patient.chart,first:patient.first,last:patient.last,middle:r?.middle??'',dob:r?.dob??'',insurance:r?.insurance??'',insuredBy:patient.payor==='Other'?'Other':r?.insuranceBy??'BC',fee:entry.code,unit:'0.00',noService:entry.units,diag1:entry.issue,diag2:'',diag3:'',start:details.start,finish:details.stop,ref1:details.refer1,ref2:details.refer2,ref1Pract:details.refer1==='N/A'?'':details.referBy,mspNote:details.note,payPatient:patient.payor==='Other',state:'saved' as const,status:'Complete' as const};return {id:`group-${groupKeyOf(visit)}-${patient.chart}-${entry.index+1}`,groupBatch:groupKeyOf(visit),chart:patient.chart,last:patient.last,first:patient.first,service:visit.date,doctor:visit.provider,fee:entry.code,dob:form.dob,insrBy:form.insuredBy,insrNbr:form.insurance,billed:'0.00',compl:true,hold:false,sub:'R',diag:entry.issue,origin:'bulk' as const,form};}))
+}

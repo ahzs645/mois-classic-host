@@ -1,0 +1,16 @@
+import {useState} from 'react'
+import {usePatient} from '../data/patient-context'
+import {useEncounterSession} from '../host/encounterArea'
+import {useSessionState} from '../host/screen-windows'
+import {useScreenReport} from '../host/screen-state'
+import {projectCihMarSaved,cihMarSavedRecords} from '../data/cihMarSaved'
+import {marDrugName} from '../data/marDrugCodes'
+import type {MarEvent,MarOrder} from '../data/marOrders'
+import type {MarSession} from './MarView'
+import {MarRecordWindow} from './MarWindows'
+import {MarDrugCodeLookupWindow} from './MarActionWindows'
+import {registerAreaWindow,type AreaWindowProps} from './areaWindowRegistry'
+import {isOatSource} from '../data/cih-oat-source'
+import {OAT_PROVIDED_MAR_NOTE} from '../data/cih-oat-compositions'
+function CihOatAdministerMedication({close}:AreaWindowProps){const p=usePatient(),area=useEncounterSession(),[session,setSession]=useSessionState<MarSession>(`mar:${p.chart}`,{added:[],deleted:[],cancelled:[]}),[lookup,setLookup]=useState(false),[picked,setPicked]=useState<{name:string;seq:number;sourceCode?:string;sourceCodeSystem?:string;sourceProvenance?:string}>(),[invalid,setInvalid]=useState(false);const save=(entry:MarEvent,end:boolean)=>{const encounter=entry.record?.id_encounter;if(!encounter||!area.session.saved.some(e=>e.id===encounter)||entry.record?.['ui:coded-medication-name']!==entry.generic||entry.status!=='ADMINISTERED'||entry.generic!=='ACETAMINOPHEN 500MG TABLET'||entry.record.str_comment!==OAT_PROVIDED_MAR_NOTE){setInvalid(true);return}const id='cih-oat-mar-'+(session.added.length+1),event:MarEvent={...entry,id,record:{...entry.record,id_mar:id,id_chart:p.chart,cih_source:'160269568',cih_source_adaptation:'current captured training product; not source clipped buprenorphine/naloxone'}},order:MarOrder={id:'cih-oat-mar-order-'+(session.added.length+1),orderDate:entry.date,orderTime:entry.time,med:entry.generic,orderBy:'TECHNICAL SUPPORT',detail:entry.dose+' '+entry.units+' for 1 DOSE',dosage:entry.dose,dosageUnit:entry.units,frequency:'',duration:'1',durationUnit:'DOSE',route:entry.record.str_route??'',signed:{action:'SIGNED',note:'Supplied completed administration record',on:entry.date+' TECHNICAL SUPPORT'},created:entry.date+' TECHNICAL SUPPORT',modified:'',events:[event]};const next={...session,added:[order,...session.added]};setSession(next);projectCihMarSaved(p.chart,next.added.flatMap(o=>o.events).filter(e=>e.record?.id_chart===p.chart));if(end)close()};useScreenReport({cihOatMarInvalid:invalid,cihOatNativeMarSaved:cihMarSavedRecords(p.chart).some(r=>r.record?.cih_source==='160269568'&&r.record.id_encounter==='500001'&&r.record.str_comment===OAT_PROVIDED_MAR_NOTE)});if(!isOatSource(p.chart))return null;return <><MarRecordWindow kind="administer" picked={picked} onLookup={()=>setLookup(true)} onSave={save} onClose={close}/>{lookup&&<MarDrugCodeLookupWindow onPick={drug=>{setPicked({name:marDrugName(drug),seq:(picked?.seq??0)+1,...(drug.sourceProvenance?{sourceCode:drug.sourceCode,sourceCodeSystem:drug.sourceCodeSystem,sourceProvenance:drug.sourceProvenance}:{})});setLookup(false)}} onClose={()=>setLookup(false)}/>}</>}
+registerAreaWindow('cih-oat-administer-medication',CihOatAdministerMedication)

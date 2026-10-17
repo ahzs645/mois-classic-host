@@ -1,3 +1,7 @@
+import {useEffect} from 'react'
+import {useOpenWindow} from './areaWindowRegistry'
+import {isPhaseI175Reactions,draftPhaseI175Reactions,discardPhaseI175Reactions,phaseI175ReactionTerms} from '../data/cih-phasei175-reactions'
+import {aefiReturnEnabled,aefiRecommendationReturn,AEFI_RETURN_RISK} from '../data/cih-aefi-recommendation-return'
 import { cloneElement, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useChartExport } from '../data/chart-records'
 import type { MoisRecord } from '../data/charts'
@@ -370,7 +374,8 @@ export function AgentList({ agents, setCur, onChange, onLookup, anchor }: {
 
 /* c05 / c15: Code 101 · "…" 15 · Reaction 609 · Rank 62 on the white body,
    no "no rows" line; the header stops at Rank. */
-function ReactionGrid({ reactions, cur, setCur, onChange, anchor }: {
+function ReactionGrid({ reactions, cur, setCur, onChange, anchor, onLookup }: {
+  onLookup?:(index:number)=>void
   reactions: EventReaction[]; cur: number; setCur: (i: number) => void; onChange: (next: EventReaction[]) => void; anchor?: string
 }) {
   const edit = (i: number, k: keyof EventReaction, v: string) => onChange(reactions.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
@@ -382,7 +387,7 @@ function ReactionGrid({ reactions, cur, setCur, onChange, anchor }: {
         style={{ '--pb-dw-row-h': '18px', width: 787, flex: 'none' } as CSSProperties}
         columns={[
           { key: 'code', header: 'Code', width: 101, headAlign: 'center', render: (r, i) => <PBInput w="100%" style={cell} value={r.code} onChange={(e) => edit(i, 'code', e.target.value)} /> },
-          { key: 'dots', header: '', width: 15, dots: true, render: () => '…' },
+          { key: 'dots', header: '', width: 15, dots: true, render: (_r,i) => onLookup?<button type="button" style={{border:0,padding:0,background:'transparent'}} data-tutorial-id={i===cur?'host.mois.lookup.phasei175-risk-reaction':undefined} onClick={()=>onLookup(i)}>…</button>:'…' },
           {
             key: 'term', header: 'Reaction', width: 609, headAlign: 'center',
             render: (r, i) => <PBInput w="100%" style={cell} value={r.term} onChange={(e) => edit(i, 'term', e.target.value)}
@@ -655,6 +660,7 @@ export function ElevateToRiskWindow({ eventId, onClose, onFiled }: { eventId: st
   const chosen = listed[cur]
   const ok = () => {
     if (!chosen) return
+    if(aefiReturnEnabled()&&(aefiRecommendationReturn.get().decision!=='risk'||aefiRecommendationReturn.get().viewedEvent!==eventId))return
     const t = event?.record.str_intolerance_type ?? ''
     const agentType: AgentType = specific ? 'Drug (Specific)'
       : /^FOOD/.test(t) ? 'Food' : /^ENV/.test(t) ? 'Environmental' : 'Drug (Category)'
@@ -667,6 +673,7 @@ export function ElevateToRiskWindow({ eventId, onClose, onFiled }: { eventId: st
       severity: event?.record.str_severity ?? '',
       firstOccurrence: event?.onset || MOIS_TODAY,
       linkEvents: [eventId],
+      ...(aefiReturnEnabled()?{comments:AEFI_RETURN_RISK}:{}),
     })
     onFiled()
   }
@@ -780,7 +787,10 @@ export function RiskReactionsPane({ record }: { record?: MoisRecord }) {
     const rows = id.startsWith('session-') ? storedRiskReactions(ix.chart, id) : (ix.data?.reaction_risk ?? []).filter((r) => r.id_allergy === id)
     return rows.map((r, i) => ({ code: r.str_reaction_code ?? '', term: r.str_reaction ?? '', rank: r.num_rank ?? String(i) }))
   }, [ix.chart, ix.data, id])
-  const [reactions, setReactions] = useState<EventReaction[]>(filed)
+  const [reactions, setDraftReactions] = useState<EventReaction[]>(filed)
+  const openSourceReaction=useOpenWindow()
+  const setReactions=(rows:EventReaction[])=>{setDraftReactions(rows);draftPhaseI175Reactions(ix.chart,id,rows)}
+  useEffect(()=>()=>discardPhaseI175Reactions(ix.chart,id),[ix.chart,id])
   const [cur, setCur] = useState(0)
   return (
     <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', background: 'var(--pb-face)' }}>
@@ -788,7 +798,7 @@ export function RiskReactionsPane({ record }: { record?: MoisRecord }) {
         { id: 'risk-new-reaction', label: 'New Reaction', w: 117, disabled: !id, onClick: () => { setReactions([...reactions, { code: '', term: '', rank: String(reactions.length) }]); setCur(reactions.length) } },
         { id: 'risk-delete-reaction', label: 'Delete Reaction', w: 117, onClick: () => { if (reactions.length) { setReactions(reactions.filter((_, i) => i !== cur)); setCur(0) } } },
       ]} />
-      <ReactionGrid reactions={reactions} cur={cur} setCur={setCur} onChange={setReactions} anchor="risk-reaction" />
+      <ReactionGrid reactions={reactions} cur={cur} setCur={setCur} onChange={setReactions} anchor="risk-reaction" onLookup={isPhaseI175Reactions(ix.chart)?i=>openSourceReaction('cih-clinical-lookup',{title:'Reactions — source2016 supplied caption',terms:phaseI175ReactionTerms(ix.chart),onPick:(term:{code:string;term:string})=>setReactions(reactions.map((row,j)=>j===i?{...row,...term}:row))}):undefined} />
     </div>
   )
 }

@@ -1,4 +1,7 @@
 import { useState, type ComponentType } from 'react'
+import {historicalDaybook,retainHistoricalPrepareSummary} from '../data/cih-historical-daybook-source'
+import {useUnsentClaims} from '../data/billingStore'
+import {usePatientRoster} from '../data/patient-context'
 import { useScreenReport } from '../host/screen-state'
 import { MOIS_TODAY, patients } from '../data/patients'
 import {
@@ -408,13 +411,11 @@ function RecallListParams({ args, close, open }: AreaWindowProps) {
    MSP Billing ▸ Complete Unsent Records
    ======================================================================== */
 function UnsentRecordsParams({ args, close, open }: AreaWindowProps) {
+  const source=historicalDaybook.use(),liveClaims=useUnsentClaims(usePatientRoster())
   const [detail, setDetail] = useState(bool(args.detail, false))
   const [hold, setHold] = useState(false)
   useScreenReport({ report: 'complete-unsent-records', reportType: detail ? 'detail' : 'summary' })
-  const ok = () => open('print-preview', {
-    title: 'Complete Unsent Records',
-    pages: unsentClaimsPages(detail, hold),
-  })
+  const ok = () => {const pages=unsentClaimsPages(detail,hold,source.enabled?liveClaims.rows:undefined);if(source.enabled&&!detail&&!hold)retainHistoricalPrepareSummary(liveClaims.rows,pages[0]??'');open('print-preview', {title:'Complete Unsent Records',pages})}
   return (
     <ParamFrame id="report-params-complete-unsent-records" prefix="unsent" title="Report: MSP Billing - Complete Unsent Records" w={640} h={505} onOk={ok} onCancel={close}>
       <ParamSection>Report Type</ParamSection>

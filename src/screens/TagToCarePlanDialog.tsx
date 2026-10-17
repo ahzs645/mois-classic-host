@@ -1,3 +1,7 @@
+import {hfc251OrderTagRecord,hfc251OrderTagMetadata} from '../data/cih-programme251-hfc-snapshot-source'
+import {isScp2017} from '../data/cih-scp2017-contract'
+import {phaseIIFacilityTagMetadata,notePhaseIIFacilityTagChange} from '../data/cih-phaseii-facility-tag'
+import {canCihCareSourceChange} from '../data/cih-additional-source-followups';
 import { useState, type CSSProperties } from 'react'
 import { recordsForNode, useChartExport } from '../data/chart-records'
 import { CARE_PLAN_SECTIONS } from '../data/carePlanRows'
@@ -38,6 +42,7 @@ import { DialogFooter } from './formKit'
 
 /** Category and Section per folder; the capture shows only Consults. */
 const FOLDER_TAG: Record<string, { category: string; section: string; code: (r: MoisRecord) => string; description: (r: MoisRecord) => string }> = {
+  ltm: { category:'LONG TERM MEDICATION',section:'LONG TERM MEDICATIONS',code:r=>r.str_cdic??'',description:r=>r.str_medication??'' },
   consults: { category: 'CONSULT', section: 'CONSULTS', code: (r) => r.str_code ?? '', description: (r) => r.str_description ?? r.str_code_term ?? '' },
   imaging: { category: 'IMAGE', section: 'GENERAL', code: (r) => r.str_code ?? '', description: (r) => r.str_description ?? '' },
   procedures: { category: 'PROCEDURE', section: 'GENERAL', code: (r) => r.str_code ?? '', description: (r) => r.str_description ?? '' },
@@ -50,6 +55,8 @@ const FOLDER_TAG: Record<string, { category: string; section: string; code: (r: 
     (`source`), or the folder's first as it opens. The right-click Option List
     (screens/RecordOptionList.tsx) reuses it to name the record it acts on. */
 export function tagRecordFor(node: string | undefined, data: MoisChartExport | null, source?: MoisRecord): TagCarePlanRecord & { date: string } {
+  const hfc=source?.id_chart?hfc251OrderTagRecord(source.id_chart,node,source):undefined
+  if(hfc)return hfc
   const spec = node ? FOLDER_TAG[node] : undefined
   const r = spec ? (source ?? recordsForNode(data, node!)[0]) : undefined
   if (spec && r) {
@@ -86,12 +93,14 @@ export function TagToCarePlanDialog({ node, source, record, onOk, onClose }: {
   const [section, setSection] = useState(rec.section)
   const [rank, setRank] = useState('0')
   const ok = () => {
+    if(!canCihCareSourceChange(patient.chart,true))return
     if (rec.description) {
       addCarePlanTag(patient.chart, {
         section: section || 'GENERAL', rank, date: rec.date, description: rec.description,
-        detail: '', category: rec.category, code: rec.code,
+        detail: isScp2017(patient.chart)&&node==='ltm'?[source?.str_dose_freq,source?.dtm_end&&'End: '+source.dtm_end,source?.str_office_note].filter(Boolean).join('\n'):'', ...(isScp2017(patient.chart)&&node==='ltm'?{sourceRecordId:source?.id_medication_lt,sourceNode:'ltm',sourceChart:patient.chart}:{}), category: rec.category, code: rec.code, ...phaseIIFacilityTagMetadata(patient.chart,source), ...hfc251OrderTagMetadata(patient.chart,node,source),
       })
     }
+    if(phaseIIFacilityTagMetadata(patient.chart,source))notePhaseIIFacilityTagChange(patient.chart,'tag')
     onOk?.(section, rank)
   }
 

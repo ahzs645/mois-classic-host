@@ -1,3 +1,5 @@
+import {isMhkSource,mhkSource,mhkSourceOutcomes,recordMhkIdentityVerification,inviteMhkSource,deregisterMhkSource,saveMhkSourceNoInterest} from '../data/cih-mhk-source'
+import {useOpenWindow} from './areaWindowRegistry'
 import { useState, type ReactNode } from 'react'
 import { MHK_ACTIVITY, MHK_ACTIVITY_KEY, daysFromToday, useMhkChart, type MhkActivity } from '../data/myhealthkey'
 import { ChartHeaderIdentity, usePatient } from '../data/patient-context'
@@ -83,36 +85,39 @@ const Line = ({ label, children, w = 110 }: { label: string; children: ReactNode
 
 function MyHealthKeyChartView(_: FolderViewProps) {
   const base = usePatient()
+  const source=mhkSource.use(),openSourceWindow=useOpenWindow()
   const edits = usePatientEdits(base.chart)
   const p = { ...base, ...edits }
   const [mhk, setMhk] = useMhkChart(base.chart)
   const [, setActivity] = useSessionState<MhkActivity[]>(MHK_ACTIVITY_KEY, MHK_ACTIVITY)
   const [dialog, setDialog] = useState<null | 'identity' | 'deregister' | 'too-soon' | 'checked'>(null)
-  useScreenReport({ registration: regSlug(mhk.registration), scheduling: mhk.registration === 'NONE' ? null : mhk.scheduling ? 'enabled' : 'disabled' })
+  useScreenReport({ ...mhkSourceOutcomes(base.chart,mhk),...(isMhkSource(base.chart)?{dialog:dialog==='identity'?'patient-identity-confirmation':dialog==='checked'?'mhk-check-status':dialog==='deregister'?'mhk-deregister':dialog==='too-soon'?'mhk-deregister-refused':null}:{}), registration: regSlug(mhk.registration), scheduling: mhk.registration === 'NONE' ? null : mhk.scheduling ? 'enabled' : 'disabled' })
 
-  const log = (event: string) => [{ when: stampNow().replace(/\s+/g, ' '), event, channel: 'MOIS', status: 'DONE' }, ...mhk.log]
+  const log = (event: string) => [{ when: stampNow().replace(/\s+/g, ' '), event, channel: 'MOIS', status: isMhkSource(base.chart)?'LOCAL':'DONE' }, ...mhk.log]
   const activity = (registration: string, reason: string) => setActivity((all) => [{
     chart: base.chart, last: (p.last ?? '').toUpperCase(), first: (p.first ?? '').toUpperCase(), registration,
-    validFrom: toDashes(MOIS_TODAY), validTo: registration === 'INVITED' ? toDashes(daysFromToday(30)) : '',
+    validFrom: toDashes(MOIS_TODAY), validTo: registration === 'INVITED' ? toDashes(daysFromToday(isMhkSource(base.chart)?14:30)) : '',
     reason, createdBy: 'ADMINISTRATOR', updatedBy: '', updated: `${toDashes(MOIS_TODAY)} ${hhmm()}:00`,
   }, ...all])
 
   const invite = () => {
+    if(isMhkSource(base.chart)&&!inviteMhkSource())return
     setMhk({
       registration: 'INVITED', detail: 'Patient has been sent an invite to myhealthkey', reason: 'Patient Registration',
-      validFrom: MOIS_TODAY, until: daysFromToday(30), created: stampNow(), createdBy: 'ADMINISTRATOR', modified: '', modifiedBy: '',
+      validFrom: MOIS_TODAY, until: daysFromToday(isMhkSource(base.chart)?14:30), created: stampNow(), createdBy: 'ADMINISTRATOR', modified: '', modifiedBy: '',
       scheduling: false, log: log('Patient Invite'),
     })
     activity('INVITED', 'Patient Registration')
     setDialog(null)
   }
   const checkStatus = () => {
-    if (mhk.registration === 'INVITED') {
+    if (mhk.registration === 'INVITED'&&(!isMhkSource(base.chart)||source.registered)) {
       setMhk({ registration: 'ALLOW', detail: 'Patient has completed registration with myhealthkey', until: '', modified: stampNow(), modifiedBy: 'SYSTEM.POLLING.PHR', scheduling: true, log: log('Patient Status - Registration Complete') })
     }
     setDialog('checked')
   }
   const deregister = () => {
+    if(isMhkSource(base.chart)&&!deregisterMhkSource())return
     setMhk({
       registration: 'NOT ALLOW', detail: 'Patient has deregistered via myhealthkey', reason: 'Patient deregistered by Clinic.',
       validFrom: MOIS_TODAY, until: '', created: stampNow(), createdBy: 'ADMINISTRATOR', modified: '', modifiedBy: '',
@@ -122,18 +127,21 @@ function MyHealthKeyChartView(_: FolderViewProps) {
     setDialog(null)
   }
   const registered = mhk.registration === 'ALLOW' || mhk.registration === 'NOT ALLOW'
-  const canInvite = mhk.registration === 'NONE' || mhk.registration === 'NOT ALLOW'
+  const canInvite = (mhk.registration === 'NONE' || mhk.registration === 'NOT ALLOW')&&(!isMhkSource(base.chart)||!source.notInterested)
 
   return (
     <>
       <PBViewHeader title="myhealthkey" right={<ChartHeaderIdentity />} />
       <PBCommandRow commands={[
-        { label: 'Invite', disabled: !canInvite, onClick: () => setDialog('identity') },
+        { label: isMhkSource(base.chart)&&source.scenario==='invite'?'Register':'Invite', disabled: !canInvite, onClick: () => setDialog('identity') },
         { label: 'Deregister', disabled: mhk.registration === 'NONE' || mhk.registration === 'NOT ALLOW', onClick: () => setDialog(mhk.registration === 'ALLOW' ? 'deregister' : 'too-soon') },
         { label: 'Check Status', onClick: checkStatus },
+        ...(isMhkSource(base.chart)&&source.scenario==='decline'?[{label:'No Interest',disabled:source.notInterested,onClick:()=>saveMhkSourceNoInterest()}]:[]),
         { label: 'Refresh' },
+        ...(isMhkSource(base.chart)?[{label:'Open Local Invitation',disabled:!source.invited&&!source.registered,onClick:()=>openSourceWindow('cih-mhk-source-portal')}]:[]),
       ]} />
       <ChartIdentityStrip patient={p} upper widths={{ first: 170, middle: 150, last: 190 }} />
+      {isMhkSource(base.chart)&&source.notInterested&&<p style={{padding:6,background:'#fff5cf'}}>No Interest — provided fictional choice retained locally. No invitation was sent. The source does not capture the resulting vendor consent code, so none is invented.</p>}
       {mhk.registration !== 'NONE' ? (
         <>
           <div className="pb-groupbox" data-tutorial-id="host.mois.group.mhk-patient-consent" style={{ flex: 'none' }}>
@@ -141,7 +149,7 @@ function MyHealthKeyChartView(_: FolderViewProps) {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, padding: '4px 8px' }}>
               <div>
                 <Line label="Instruction:">
-                  <b data-tutorial-id="host.mois.field.mhk-instruction">{mhk.registration}</b>
+                  <b data-tutorial-id="host.mois.field.mhk-instruction">{isMhkSource(base.chart)&&source.scenario==='invite'&&mhk.registration==='INVITED'?'ALLOW/INCOMPLETE':mhk.registration}</b>
                   {mhk.registration === 'INVITED' && <span style={{ color: '#e00000' }}>●</span>}
                 </Line>
                 <Line label="Valid from:"><span style={{ width: 100 }}>{mhk.validFrom}</span><span>Until:&nbsp;&nbsp;{mhk.until}</span></Line>
@@ -175,12 +183,12 @@ function MyHealthKeyChartView(_: FolderViewProps) {
         <div style={{ padding: '10px 12px', color: '#555', flex: 'none' }}>This patient has not been invited to myhealthkey.</div>
       )}
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <PBBand>Communication History</PBBand>
+        <PBBand>{isMhkSource(base.chart)&&source.scenario!=='invite'?'Recent Activity':'Communication History'}</PBBand>
         <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
           <PBDataWindow rows={mhk.log}
             columns={[
               { key: 'when', header: 'Date / Time', width: 130, align: 'center' }, { key: 'event', header: 'Event', width: 300 },
-              { key: 'channel', header: 'Channel', width: 110, align: 'center' }, { key: 'status', header: 'Status', width: 100, align: 'center' },
+              { key: 'channel', header: isMhkSource(base.chart)&&source.scenario!=='invite'?'Direction':'Channel', width: 110, align: 'center' }, { key: 'status', header: 'Status', width: 100, align: 'center' },
             ]}
             empty="No myhealthkey events for this chart." />
         </div>
@@ -209,6 +217,7 @@ function MyHealthKeyChartView(_: FolderViewProps) {
 /* --- Patient Identity Confirmation ------------------------------------------------ */
 function IdentityConfirmation({ patient, onClose, onConfirm }: { patient: Patient; onClose: () => void; onConfirm: () => void }) {
   const [correcting, setCorrecting] = useState(false)
+  const [photoId,setPhotoId]=useState(false),[fivePoint,setFivePoint]=useState(false),[uniqueEmail,setUniqueEmail]=useState(false)
   const rows: [string, string][] = [
     ['First Name:', patient.first ?? ''],
     ['Last Name:', patient.last ?? ''],
@@ -218,17 +227,18 @@ function IdentityConfirmation({ patient, onClose, onConfirm }: { patient: Patien
     ['eMail:', patient.emailHome ?? ''],
   ]
   const [ok, setOk] = useState<Record<string, boolean>>({})
-  const allOk = rows.every(([k, v]) => v && ok[k])
+  const allOk = rows.every(([k, v]) => v && ok[k])&&(!isMhkSource(patient.chart)||(photoId&&fivePoint&&uniqueEmail))
   useScreenReport({ checked: Object.values(ok).filter(Boolean).length })
   return (
-    <DetailWindow id="patient-identity-confirmation" title="Patient Identity Confirmation" width={380} onClose={onClose}
+    <DetailWindow id="patient-identity-confirmation" title="Patient Identity Confirmation" width={isMhkSource(patient.chart)?510:380} onClose={onClose}
       buttons={<>
-        <Btn id="identity-confirm" isDefault width={90} disabled={!allOk} onClick={onConfirm}>Confirm (F2)</Btn>
+        <Btn id="identity-confirm" isDefault width={90} disabled={!allOk} onClick={()=>{if(isMhkSource(patient.chart))recordMhkIdentityVerification(photoId,fivePoint,uniqueEmail);onConfirm()}}>Confirm (F2)</Btn>
         <Btn id="identity-cancel" width={80} onClick={onClose}>Cancel</Btn>
       </>}>
       <div style={{ margin: 8, padding: 6, border: '2px solid #d33', textAlign: 'center', whiteSpace: 'normal', background: '#fff' }}>
         Please carefully review the patient's Government issued ID to confirm these values are accurate.
       </div>
+      {isMhkSource(patient.chart)&&<div style={{padding:8,background:'#fff4cf'}}><p>Supplied fictional enrollment facts: photo ID is physically/virtually visible, five identity values match, and this email belongs only to this patient. These local checks do not verify a real ID.</p><PBCheckbox label="Government issued photo ID seen" checked={photoId} onChange={setPhotoId} tutorialId="host.mois.field.mhk-source-photo-id"/><PBCheckbox label="Exact five-point match to the supplied photo ID" checked={fivePoint} onChange={setFivePoint} tutorialId="host.mois.field.mhk-source-five-point"/><PBCheckbox label="Unique patient email — not shared with family" checked={uniqueEmail} onChange={setUniqueEmail} tutorialId="host.mois.field.mhk-source-unique-email"/></div>}
       <div className="pb-groupbox" style={{ margin: '0 8px 6px' }}>
         <PBBand right={<Btn id="correct-demographics" onClick={() => setCorrecting(true)}>Correct Demographics</Btn>}>Identity</PBBand>
         <div className="pb-row" style={{ padding: '3px 8px', fontWeight: 700 }}>

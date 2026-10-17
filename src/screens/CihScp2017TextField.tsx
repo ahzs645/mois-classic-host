@@ -1,0 +1,13 @@
+import {useState,type ComponentProps} from 'react'
+import {PBButton,PBDataWindow,PBInput,PBTextArea,PBBand} from '../pb'
+import {usePatient} from '../data/patient-context'
+import {isScp2017,SCP2017_TEXT_TEMPLATES} from '../data/cih-scp2017-contract'
+import {StageWindow} from './StageWindow'
+/** Dated24806898 F4 Text Lookup. Author is a disclosed source alias; no live
+ * provider identity or template authority is inferred. Cancel preserves input. */
+export function CihScp2017TextField({onTemplate,...props}:ComponentProps<typeof PBTextArea>&{onTemplate:(text:string)=>void}){
+ const patient=usePatient(),[open,setOpen]=useState(false),[query,setQuery]=useState(''),[author,setAuthor]=useState(''),[description,setDescription]=useState(''),[cur,setCur]=useState(0)
+ const rows=SCP2017_TEXT_TEMPLATES.filter(row=>row.name.includes(query.toUpperCase())&&row.author.includes(author.toUpperCase())&&row.description.includes(description.toUpperCase())),row=rows[cur]
+ const pick=()=>{if(row){onTemplate(row.text);setOpen(false)}}
+ return <><PBTextArea {...props} onKeyDown={event=>{props.onKeyDown?.(event);if(isScp2017(patient.chart)&&event.key==='F4'&&!props.readOnly&&!props.disabled){event.preventDefault();setQuery('');setAuthor('');setDescription('');setCur(0);setOpen(true)}}}/>{open&&<StageWindow id="scp2017-text-lookup" title="Text Lookup Service" width={780} height={440} onClose={()=>setOpen(false)} footer={<><PBButton command="scp2017-text-select" disabled={!row} onClick={pick}>Select</PBButton><PBButton command="scp2017-text-cancel" onClick={()=>setOpen(false)}>Cancel</PBButton></>}><PBBand>Text and Label List</PBBand><div className="pb-row" style={{padding:4,gap:2}}><PBInput aria-label="Author filter" w={140} value={author} data-tutorial-id="host.mois.field.scp2017-text-author" onChange={event=>{setAuthor(event.target.value);setCur(0)}}/><PBInput aria-label="Name filter" value={query} w={265} data-tutorial-id="host.mois.field.scp2017-text-search" onChange={event=>{setQuery(event.target.value);setCur(0)}}/><PBInput aria-label="Description filter" value={description} w="100%" data-tutorial-id="host.mois.field.scp2017-text-description" onChange={event=>{setDescription(event.target.value);setCur(0)}}/></div><PBDataWindow rows={rows} current={cur} onCurrentChange={setCur} onActivate={pick} rowTutorialId={row=>'host.mois.row.scp2017-template-'+row.id} columns={[{key:'author',header:'Author',width:140},{key:'name',header:'Name',width:265},{key:'description',header:'Description'}]} style={{flex:1}}/><div style={{padding:8}}>August2017 source template selected only on the supplied qualified clinician's instruction. This historical illustration does not select a care plan or infer a finding.</div></StageWindow>}</>
+}

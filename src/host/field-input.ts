@@ -14,6 +14,8 @@
    - any other input or text area is typed into.
    ========================================================================= */
 
+import { anchoredControl } from './anchored-control'
+
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
 function nativeSet(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string) {
@@ -24,8 +26,33 @@ function nativeSet(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElemen
 
 export async function setFieldValue(root: HTMLElement, field: string, value: unknown): Promise<void> {
   const id = `host.mois.field.${field}`
-  const anchor = [...root.querySelectorAll<HTMLElement>('[data-tutorial-id]')]
-    .find((node) => node.getAttribute('data-tutorial-id') === id)
+  const anchor = anchoredControl(root, id)
+  const sourceRadios = anchor ? [...anchor.querySelectorAll<HTMLInputElement>('input[type="radio"]')] : []
+  if (sourceRadios.length && anchor?.dataset.moisChoiceLabels) {
+    const labels = JSON.parse(anchor.dataset.moisChoiceLabels) as Record<string,string>
+    const wanted = labels[String(value)] ?? String(value ?? '')
+    // Exact native values take precedence. Wrapping labels commonly have no
+    // htmlFor/id; two empty strings must not associate another radio's label.
+    const option = sourceRadios.find(radio => radio.value === String(value))
+      ?? sourceRadios.find(radio => radio.closest('label')?.textContent?.trim() === wanted
+        || (!!radio.id && [...anchor.querySelectorAll<HTMLLabelElement>('label')].some(label => label.htmlFor === radio.id && label.textContent?.trim() === wanted))
+        || radio.closest('.ms-ChoiceField')?.querySelector('label')?.textContent?.trim() === wanted)
+    if (!option) throw new Error(`${id} has no source radio choice "${wanted}".`)
+    option.click()
+    return
+  }
+  const sourceDropdown = anchor?.querySelector<HTMLElement>('[role="combobox"]')
+  if (sourceDropdown && anchor?.dataset.moisChoiceLabels) {
+    const labels = JSON.parse(anchor.dataset.moisChoiceLabels) as Record<string, string>
+    const label = labels[String(value)] ?? String(value ?? '')
+    sourceDropdown.click()
+    await nextFrame()
+    await nextFrame()
+    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(item => item.getClientRects().length && item.textContent?.trim() === label)
+    if (!option) throw new Error(`${id} has no visible source choice "${label}".`)
+    option.click()
+    return
+  }
   const control = anchor?.matches('input, textarea, select')
     ? anchor
     : anchor?.querySelector<HTMLElement>('input, textarea, select')
@@ -35,6 +62,10 @@ export async function setFieldValue(root: HTMLElement, field: string, value: unk
     if (control.checked !== (value === true || value === 'true')) control.click()
     return
   }
+  if (control instanceof HTMLInputElement && control.type === 'radio') {
+    if (value === true || value === 'true' || value === control.value) control.click()
+    return
+  }
   const text = String(value ?? '')
   if (control instanceof HTMLSelectElement) {
     nativeSet(control, text)
@@ -42,11 +73,13 @@ export async function setFieldValue(root: HTMLElement, field: string, value: unk
     return
   }
   if (control instanceof HTMLInputElement && control.closest('.pb-dddw')) {
+    control.blur()
     control.focus()
     await nextFrame()
     const want = text.toUpperCase()
-    const row = [...document.querySelectorAll<HTMLElement>('.pb-dddw__list tbody tr')]
-      .find((tr) => (tr.textContent ?? '').toUpperCase().includes(want))
+    const rows = [...document.querySelectorAll<HTMLElement>('.pb-dddw__list tbody tr')]
+    const row = rows.find(tr => [...tr.querySelectorAll('td')].some(cell => (cell.textContent ?? '').trim().toUpperCase() === want))
+      ?? rows.find(tr => (tr.textContent ?? '').toUpperCase().includes(want))
     if (!row) throw new Error(`${id} has no list entry "${text}".`)
     row.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
     return

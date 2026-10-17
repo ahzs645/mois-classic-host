@@ -1,3 +1,6 @@
+import{FAMILY287_CHILD,FAMILY287_MOTHER}from'../data/cih-historical-family287-contract'
+import{isFamily287,family287Rows}from'../data/cih-historical-family287'
+import{cihFamilyStore}from '../data/cih-family-history'
 import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
 import { usePatient, usePatientRoster } from '../data/patient-context'
 import { patientEdits, updatePatient } from '../data/patient-edits'
@@ -246,8 +249,8 @@ export type DemographicTerm = { term: string; category: string; code: string; sy
 // The only city code/alternate transcribed in the supplied lookup screenshot.
 export const geographicTerms: DemographicTerm[] = [{ term: 'PRINCE GEORGE', category: 'CITY', code: 'JBLVS', system: 'PP-BC', alternates: ['PRG'] }]
 
-export function DemographicLookupDialog({ title, value, rows: source, city, onPick, onClose }: {
-  title: string; value: string; rows: DemographicTerm[]; city?: boolean; onPick: (row: DemographicTerm) => void; onClose: () => void
+export function DemographicLookupDialog({ title, value, rows: source, city, onPick, onClose, tutorialPrefix }: {
+  title: string; value: string; rows: DemographicTerm[]; city?: boolean; tutorialPrefix?: string; onPick: (row: DemographicTerm) => void; onClose: () => void
 }) {
   const p = usePatient()
   const [search, setSearch] = useState(value)
@@ -277,15 +280,15 @@ export function DemographicLookupDialog({ title, value, rows: source, city, onPi
         <label>Limit list to <PBInput aria-label="Lookup limit" w={64} value={limit} onChange={e => setLimit(e.target.value)} /> records</label>
       </div>
     </div>
-    <div className="pb-row" style={{ padding: 4 }}><span>Search For:</span><PBInput aria-label={`${title} search`} style={{ flex: 1 }} value={search} onChange={e => { setSearch(e.target.value); setCur(0) }} /><PBButton onClick={() => setCur(0)}>Search</PBButton></div>
-    <div style={{ display: 'flex', flex: 1, minHeight: 0, padding: 4 }}><PBDataWindow style={{ flex: 1, background: 'white' }} rows={rows} current={cur} onCurrentChange={setCur} onActivate={onPick}
+    <div className="pb-row" style={{ padding: 4 }}><span>Search For:</span><PBInput data-tutorial-id={tutorialPrefix ? `host.mois.field.${tutorialPrefix}-search` : undefined} aria-label={`${title} search`} style={{ flex: 1 }} value={search} onChange={e => { setSearch(e.target.value); setCur(0) }} /><PBButton onClick={() => setCur(0)}>Search</PBButton></div>
+    <div style={{ display: 'flex', flex: 1, minHeight: 0, padding: 4 }}><PBDataWindow style={{ flex: 1, background: 'white' }} rows={rows} current={cur} onCurrentChange={setCur} onActivate={onPick} rowTutorialId={tutorialPrefix ? r => `host.mois.row.${tutorialPrefix}-${r.term.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : undefined}
       columns={[{ key: 'term', header: 'Term' }, { key: 'category', header: 'Category', width: 170 }, { key: 'code', header: 'Code', width: 90 }, { key: 'system', header: 'Code System', width: 120 }]}
       empty="No matching entries in the available lookup data." /></div>
     <div style={{ padding: 6 }}>Rows: {rows.length}</div><PBBand>Alternate Terms [{selected?.alternates?.length ?? 0}]</PBBand>
     <div style={{ background: 'white', padding: 6, minHeight: 54 }}>{selected?.alternates?.join(', ')}</div>
     <DialogButtons><PBButton onClick={() => setSavedSettings({ systems, categories })}>Save My Default Settings</PBButton>
       <PBButton onClick={() => { setSystems(savedSettings?.systems ?? (city ? ['PP-BC'] : [...new Set(source.map(r => r.system))])); setCategories(savedSettings?.categories ?? (city ? ['CITY', 'COMMUNITY', 'DISTRICT MUNICIPALITY'] : [...new Set(source.map(r => r.category))])); setSearch(''); setCode(''); setCategory(''); setStatus('Active'); setLimit('200') }}>Restore Settings</PBButton>
-      <PBButton disabled={!selected} onClick={() => selected && onPick(selected)}>Select</PBButton><PBButton onClick={onClose}>Cancel</PBButton></DialogButtons>
+      <PBButton command={tutorialPrefix ? `${tutorialPrefix}-select` : undefined} data-tutorial-id={tutorialPrefix ? `host.mois.command.${tutorialPrefix}-select` : undefined} disabled={!selected} onClick={() => selected && onPick(selected)}>Select</PBButton><PBButton command={tutorialPrefix ? `${tutorialPrefix}-cancel` : undefined} data-tutorial-id={tutorialPrefix ? `host.mois.command.${tutorialPrefix}-cancel` : undefined} onClick={onClose}>Cancel</PBButton></DialogButtons>
   </DemographicModal>
 }
 
@@ -302,7 +305,7 @@ export function AddressExpiryDialog({ onClose }: { onClose: () => void }) {
       <Text x={18} cy={21} bold>Would you like to archive the patient's current address?</Text>
       <Text x={86} cy={48}>If yes, please select an expiry date:</Text>
       <Text x={86} cy={72}>Expiry Date:</Text>
-      <At x={156} y={64} w={95} h={16}><PBInput aria-label="Address expiry date" w="100%" align="center" style={{ height: '100%' }} value={expiry} onChange={e => setExpiry(e.target.value)} /></At>
+      <At x={156} y={64} w={95} h={16}><PBInput aria-label="Address expiry date" data-tutorial-id="host.mois.field.cih-address-expiry" w="100%" align="center" style={{ height: '100%' }} value={expiry} onChange={e => setExpiry(e.target.value)} /></At>
       {/* INFERRED: the capture never shows a refused date */}
       {error && <Text x={156} cy={94}><span role="alert" style={{ color: '#c00000' }}>{error}</span></Text>}
       <Btn x={88} y={109} w={75} command="archive-ok" onClick={() => {
@@ -353,14 +356,17 @@ export function AddressWizardDialog({ onClose }: { onClose: () => void }) {
   const [added, setAdded] = useState<Patient[]>([])
   const [unticked, setUnticked] = useState<string[]>([])
   const roster = usePatientRoster()
+  const actualFamily=cihFamilyStore.use()
   const familyHx = useChartRecords('family_hx')
   const preloaded = useMemo(() => {
+    if(isFamily287(patient.chart)){const linked=new Set(family287Rows(patient.chart).map(r=>r.linkedChart));return roster.filter(p=>p.chart!==patient.chart&&linked.has(p.chart))}
     const names = new Set(familyHx.map(r => familyKey(String(r.str_name ?? ''))).filter(Boolean))
     return roster.filter(p => p.chart !== patient.chart && names.has(familyKey(`${p.first} ${p.last}`)))
-  }, [familyHx, roster, patient.chart])
+  }, [familyHx, roster, patient.chart,actualFamily])
   const members = [...preloaded, ...added.filter(p => !preloaded.some(m => m.chart === p.chart))]
   const selected = members.map(m => m.chart).filter(c => !unticked.includes(c))
   const [current, setCurrent] = useState(0)
+  useScreenReport(isFamily287(patient.chart)?{historical287WizardExactLinkedChild:patient.chart===FAMILY287_MOTHER&&members.length===1&&members[0]?.chart===FAMILY287_CHILD&&selected.length===1&&selected[0]===FAMILY287_CHILD}:{})
   useScreenReport(adding ? { prompt: 'find-add-patient' } : {})
   const columns = [{ key: 'chart', header: 'Chart', width: 61 }, { key: 'last', header: 'Last Name', width: 96 }, { key: 'first', header: 'First Name', width: 86 },
     { key: 'middle', header: 'Middle Name', width: 73 }, { key: 'address', header: 'Address', width: 101 }, { key: 'address2', header: 'Address', width: 98 },

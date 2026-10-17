@@ -1,0 +1,5 @@
+/** Explicit source81005825 community compositions. These aliases select genuine shared native primitives, not source290 proof. */
+export const COVID810_COMPLEMENT_KINDS=['first','mod','pfi','cev','quick-bc','quick-qc','quick-none','contact','aai-multiple','cancel','refill','copy-refill','find-cancel','find-rebook','double-book'] as const
+export type Covid810ComplementKind=typeof COVID810_COMPLEMENT_KINDS[number]
+export const COVID810_COMPLEMENT_FIXTURES=Object.fromEntries(COVID810_COMPLEMENT_KINDS.map(kind=>['cih-covid810-complement-'+kind,kind])) as Record<string,Covid810ComplementKind>
+export const COVID810_COMPLEMENT_COMMENTS='SUPPLIED FICTIONAL COMMUNITY CLINIC — PH COVID BURNS LAKE\nClinic2026.09.24 at09:00–11:00. Ten-minute appointments, INJ/DE, two five-minute slots.\nTRAINING HEALTH UNIT; TRAINING ROOM A.\nHistorical source81005825 community administration only. Eligibility, vaccine brand and any clinician designation are independently supplied; no clinical screening or current availability inferred.'

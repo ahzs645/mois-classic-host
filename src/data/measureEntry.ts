@@ -1,4 +1,5 @@
 import { hhmm } from './clock'
+import { LAB_CODE_MASTER_ROWS } from './labCodeMaster.generated'
 import { createSignal } from './sessionStore'
 
 /* ============================================================================
@@ -44,6 +45,8 @@ export type LabCode = {
 
 /** the Code column's "…" list, in code order */
 export const LAB_CODES: LabCode[] = [
+  // CIH97912788 exact supplied-result code. No C-SSRS questionnaire or scoring rules are inferred.
+  { code:'42762',klass:'',quick:'',test:'SUICIDE RISK' },
   { code: '951', klass: 'PHYSI', quick: 'BMI', test: 'BODY MASS INDEX', lower: '18.5', upper: '25' },
   { code: '1835', klass: '', quick: 'UBLD', test: 'URINE BLOOD', units: '/uL' },
   { code: '1900', klass: '', quick: '', test: 'URINE PROTEIN', units: 'g/L' },
@@ -84,7 +87,12 @@ export const LAB_CODES: LabCode[] = [
 export function resolveLabCode(typed: string): LabCode | undefined {
   const t = typed.trim().toUpperCase()
   if (!t) return undefined
-  return LAB_CODES.find((c) => c.code === t) ?? LAB_CODES.find((c) => c.quick && c.quick === t)
+  const known = LAB_CODES.find((c) => c.code === t) ?? LAB_CODES.find((c) => c.quick && c.quick === t)
+  if (known) return known
+  // Direct code/Enter uses the same exported master dictionary as the ellipsis.
+  // Unprovided class/ranges stay blank; no terminology equivalence is inferred.
+  const master = LAB_CODE_MASTER_ROWS.find(row => row[0] === t || row[1] === t)
+  return master ? { code: master[0], klass: '', quick: master[1], test: master[2], units: master[3] } : undefined
 }
 
 /**
@@ -116,6 +124,12 @@ export type Phq9Answers = {
 }
 
 export type MeasureDraft = {
+  reservedId?: string
+  facility?: string
+  facilityReference?: string
+  comments?: string
+  collected?: string
+  by?: string
   code: string
   test: string
   units: string
@@ -169,7 +183,7 @@ export const BLANK_DRAFT: MeasureDraft = {
 }
 
 export function startDraft(chart: string) {
-  of(chart).draft = { ...BLANK_DRAFT }
+  of(chart).draft = { ...BLANK_DRAFT, reservedId: nextEntryId(chart) }
   emit()
 }
 

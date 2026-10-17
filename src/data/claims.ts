@@ -35,6 +35,10 @@ export type UnsentClaim = {
   /* --- carried by the live list (data/billingStore.ts), not the captures --- */
   /** a stable id: `u1`… for the training rows, `n1`… for one made this session */
   id?: string
+  /** Local Group Booking batch identity; survives the Unsent store allocating a native claim id. */
+  groupBatch?: string
+  /** Local provided-Encounter claim identity; never an external submission receipt. */
+  sourceEncounter?: string; sourceChart?: string; sourceSentClaim?: string
   /** the Claim Review Wizard's columns (303601 `e974131a`) */
   payee?: string; facility?: string; clar?: string; location?: string
   diag?: string
@@ -58,6 +62,8 @@ export const unsentClaims: UnsentClaim[] = [
 ]
 
 export type SentClaim = {
+  /** Provided local training claim identity, retained through actual resubmission. */
+  sourcePatient?: UnsentClaim
   /** a stable id (`s1`…) the session's toggles are kept against */
   id: string
   service: string; diag: string; fee: string; ins: string
@@ -100,6 +106,7 @@ export const sentClaims: SentClaim[] = SENT_ROWS.map((c) => ({
    ========================================================================= */
 
 export type ClaimForm = {
+  sourceSentClaim?: string
   doctor: string
   chart: string
   first: string
@@ -139,6 +146,8 @@ export type ClaimForm = {
   wcbNo?: string; injury?: string
   /** OTHER */
   facility?: string; subFacility?: string
+  /** Actual source-only Change Payee choice; a retained override is inactive when unchecked. */
+  changePayee?: boolean; payeeOverride?: string
   /** Action ▸ Set as Pay Patient (PP) Claim (Ctrl+P) */
   payPatient?: boolean
   /** Diag Code 1 is an ICD-9 code MOIS mapped from this SNOMED-CT code (2069402) */
@@ -187,7 +196,7 @@ export function claimFromRow(row: UnsentClaim): ClaimForm {
   if (row.form) {
     return {
       ...row.form,
-      id: row.id, doctor: row.doctor, fee: row.fee, unit: row.billed,
+      id: row.id, sourceSentClaim:row.sourceSentClaim, doctor: row.doctor, fee: row.fee, unit: row.billed,
       clarification: row.clar ?? row.form.clarification, location: row.location ?? row.form.location,
       facility: row.facility ?? row.form.facility, hold: row.hold,
       status: row.compl ? 'Complete' : 'Incomplete', state: 'picked',
@@ -195,7 +204,7 @@ export function claimFromRow(row: UnsentClaim): ClaimForm {
   }
   return {
     ...blankClaim(row.service, row.doctor),
-    id: row.id,
+    id: row.id, sourceSentClaim:row.sourceSentClaim,
     chart: row.chart, first: row.first, last: row.last,
     insuredBy: row.insrBy, insurance: row.insrNbr, dob: row.dob,
     fee: row.fee, unit: row.billed, diag1: row.diag ?? '780', mappedFrom: row.mappedFrom,
@@ -222,6 +231,10 @@ export const UNSENT_ADDED_KEY = 'billing:unsent-added'
      RE, P9  `fa942311f4…` (2257761, a failed enrollment claim)
    ========================================================================= */
 export const MSP_EXPLANATORY_CODES: Record<string, string> = {
+  FX: 'This is a Reciprocal Claim',
+  BV: 'Service date exceeds allowable claim submission period',
+  AC: 'This is not a valid PHN for MSP',
+  CF: 'Time service was rendered is missing or invalid',
   K4: 'PLEASE REFER TO THE PROTOCOL FOR THIS FEE ITEM',
   RE: 'ENCOUNTER RECEIVED',
   P9: 'REGISTRATION NOT ELIGIBLE FOR PCO SITE',
@@ -241,4 +254,4 @@ export const explanatoryCodes = (c: SentClaim | null | undefined): string[] =>
 /** The chart, insurance number and birth date the sent lists do not carry,
     from the same patient's row on the unsent list. */
 export const sentClaimPatient = (c: SentClaim): UnsentClaim | undefined =>
-  unsentClaims.find((u) => u.last === c.last && u.first === c.first)
+  c.sourcePatient ?? unsentClaims.find((u) => u.last === c.last && u.first === c.first)

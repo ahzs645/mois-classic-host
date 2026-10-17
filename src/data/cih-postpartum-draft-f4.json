@@ -1,0 +1,56 @@
+{
+  "metadata": {
+    "pageId": "119538113",
+    "title": "DRAFT NHVC Postpartum and Newborn F4 Template",
+    "sectionPath": [
+      "CIS Integrated Healthcare",
+      "Archived Confluence Pages (Restricted Access)",
+      "DRAFT NHVC Postpartum and Newborn Assessment Overview",
+      "NHVC Postpartum and Newborn Standard Operating Procedure"
+    ],
+    "sourceVersion": "1",
+    "sourceModified": "2023-03-10 14:11:29.183",
+    "documentMetadata": {
+      "MOIS Module": "Patient Chart",
+      "MOIS Folder": "Encounters",
+      "MOIS Version": "Insert the current version of MOIS this standard reflects. For example, 02.24.58",
+      "Page Status": "WAITING ON APPROVAL"
+    },
+    "statusFlags": [
+      "archived",
+      "draft"
+    ],
+    "labels": [
+      {
+        "name": "nhvc",
+        "namespace": "global"
+      }
+    ],
+    "headings": [
+      {
+        "level": 1,
+        "title": "Postpartum Assessment Copy & Paste"
+      },
+      {
+        "level": 1,
+        "title": "Newborn Assessment Copy & Paste"
+      },
+      {
+        "level": 1,
+        "title": "Clinical Informatics Sign-Offs"
+      }
+    ],
+    "sourceBodySha256": "d9a9645ba61de951b0cb63ecaa309640039e70916d90659e0507d8049d77109b"
+  },
+  "postpartum": {
+    "name": "Postpartum Assessment — DRAFT WAITING ON APPROVAL",
+    "text": "Situation: Caller located in the Northern Health Region at the time of call. Information obtained from: Patient/Parent/Guardian/<other>\nPer policy and MOH standards, family is to be contacted within 24-48 hours of hospital discharge (wherever possible) to complete the initial postpartum assessment.\nBackground:\nClient is G<number>, T<number>, P<number>, A<number>, L<number>\nGave birth on <date> to newborn <male/female/undifferentiated> via <spontaneous vaginal birth/C-section> at <number of> weeks gestation.\nFeeding plan: <breastfeeding/human breastmilk/milk substitutes>\nLabour and birth summary (if available), newborn record part 1 and part 2 (if available), and Community Liaison record reviewed: NO/YES\nAny emergent needs identified: NO/YES If yes, specify needs:\nAny complex needs identified: NO/YES If yes, specify needs:\nAssessment:\nDynamic form Postpartum Assessment completed? NO/YES\nAny emergent needs identified? NO/YES If yes, specify needs:\nAny complex needs identified: NO/YES If yes, specify needs:\nRecommendations:\nNursing Priority Screening <insert number>\nClient would like in person follow up: NO/YES\nIf yes, <in home/in clinic> and approximate best day/time of day for in person visit:\nIf no, client is aware how to contact their Primary Care Provider and Primary Care Team: NO/YES\nHave any <requests for internal NH services AND/OR referrals for external services> been sent for further assessment or connection: NO/YES. If yes, where?\nMedical follow up and/or connection to community resources recommended: NO/YES (If yes, where and what?)\nClient offered and emailed the below key online resources: NO/YES/DECLINED\nBaby's Best Chance - HealthLink BC\nPregnancy & Parenting - Health Link BC\nPregnancy and Baby - Northern Health\nNorthern Health Virtual Primary and Community Care Clinic - Northern Health\nLocal Health Units - Northern Health\nNeeds identified for further follow up at future visit: <list any needs identified in assessment>"
+  },
+  "newborn": {
+    "name": "Newborn Assessment — DRAFT WAITING ON APPROVAL",
+    "text": "Situation: Caller located in the Northern Health Region at the time of call. Information obtained from: Patient/Parent/Guardian/<other>\nPer policy and MOH standards, family is to be contacted within 24-48 hours of hospital discharge (wherever possible) to complete the initial newborn assessment.\nBackground:\nNewborn <male/female/undifferentiated> born on <date> at <time> via <spontaneous vaginal birth/C-section/Vacuum/Forceps> at <gestational age> gestation.\nMethod of feeding: <breastfeeding/expressed breastmilk/human milk substitutes>\nNewborn record part 1 and part 2 (if available) and Community Liaison record reviewed: NO/YES\nAny emergent needs identified: NO/YES If yes, specify needs:\nAny complex needs identified: NO/YES If yes, specify needs:\nAssessment:\nDynamic form Newborn Assessment (Birth to 7 weeks 6 days) completed: NO/YES\nAny emergent needs identified? NO/YES If yes, <specify needs>:\nAny complex needs identified: NO/YES If yes, <specify needs>:\nHas parent/guardian been provided with The Period of PURPLE Crying App in acute care: NO/YES\nIf no, education provided re: how to download the app and what The Period of PURPLE Crying is about: NO/YES\nIf yes, reviewed what parent/guardian knows about The Period of PURPLE Crying and reinforced key points: NO/YES\nHas parent/guardian been provided Safer Sleep for My Baby: NO/YES\nIf no, information e-mailed to client and education provided: NO/YES\nIf yes, reviewed what the parent/guardian knows about Safer Sleep for My Baby and reinforced key points: NO/YES\nHas parent/guardian been provided with the Biliary Atresia: BC Infant Stool Card: NO/YES\nIf no, education provided and Biliary Atresia: BC Infant Stool Card e-mailed to parent/guardian: NO/YES\nIf yes, reviewed what the parent/guardian knows about Biliary Atresia: BC Infant Stool Card and reinforced key points: NO/YES\nIs parent/guardian aware of need for Vitamin D supplementation in breastfed infants: NO/YES\nIf no, provided education: NO/YES\nIf yes, reviewed what the parent/guardian knows about Vitamin D supplementation in breastfed infants and ensured that they have Vitamin D for Breastfed Infants and Toddlers in Northern BC handout: NO/YES\nHas parent/guardian enrolled in SmartParent: NO/YES\nIf no, provided education re: SmartParent and how to enroll: NO/YES\nRecommendation :\nNursing Priority Screening <insert number>\nParent/caregiver would like in person follow up by community nurse: NO/YES\nIf yes, <in home/in clinic> and approximate best day of week/time of day for in person visit:\nIf no, parent/caregiver is aware how to contact their Physician and Primary Care Team: NO/YES\nHave any <requests for internal NH services AND/OR referrals for external services> been sent for further assessment or connection: NO/YES. If yes, where?\nMedical follow up and/or connection to community resources recommended:\nNO/YES (If yes, where and what?)\nParent/caregiver reminded of 2 Month Immunization appointment date/time/location: NO/YES\nIf 2 month Immunization appointment not booked in C-MOIS parent/caregiver encouraged to call local Health Unit to book: NO/YES\nParent/caregiver offered and emailed the below key online resources: NO/YES/DECLINED\nBaby's Best Chance - HealthLink BC\nPregnancy & Parenting - Health Link BC\nPregnancy and Baby - Northern Health\nNorthern Health Virtual Primary and Community Care Clinic - Northern Health\nLocal Health Units - Northern Health\nNeeds identified for further follow up at future visit: <list any needs identified in assessment>"
+  },
+  "clinicalAnswersSupplied": false,
+  "saveComplete": false,
+  "boundary": "Exact independent unapproved draft bodies. No nursing score, assessment answers, resource delivery, signature or approved template inferred."
+}

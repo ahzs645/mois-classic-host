@@ -1,3 +1,5 @@
+import {isPhaseIICompositions} from '../data/cih-phaseii-compositions'
+import {CihPhaseIILetterSignature} from './CihPhaseIILetterSignature'
 import { useState } from 'react'
 import { useChartExport, useChartRecords } from '../data/chart-records'
 import { carePlanRows, carePlanSnapshotText } from '../data/carePlanRows'
@@ -127,6 +129,7 @@ function AttachedLettersWindow({ args, close, open }: AreaWindowProps) {
             <PBRadio key={o} name="attached-letter-option" label={o} checked={option === i} onChange={() => { setOption(i); setCur(0) }} tutorialId={`host.mois.field.letter-option-${pbSlug(o)}`} />
           ))}
         </div>
+        {isPhaseIICompositions(p.chart)&&shown[cur]&&<CihPhaseIILetterSignature letter={shown[cur]!}/>}
         <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex' }}>
           <OptionsGrid rows={shown} cur={cur} setCur={setCur} prefix="attached-letter" />
         </div>
@@ -219,7 +222,7 @@ function SendDocumentWindow({ args, close, open }: AreaWindowProps) {
 
   const pasteCarePlan = () => {
     const head = source === 'None' ? [] : source === 'Clinic' ? CLINIC_LINES : [DESKTOP_PROVIDER, ...CLINIC_LINES.slice(1)]
-    setReport(carePlanSnapshotText(carePlanRows(data, session.tags), p, MOIS_TODAY, head))
+    setReport(carePlanSnapshotText(carePlanRows(data, session.tags, p.chart), p, MOIS_TODAY, head))
     setSendAs('plain')
     setLetterhead(false)
   }

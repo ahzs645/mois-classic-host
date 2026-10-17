@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import {historicalDaybook,attemptHistoricalPrepare} from '../data/cih-historical-daybook-source'
+import {useUnsentClaims} from '../data/billingStore'
+import {usePatientRoster} from '../data/patient-context'
+import {useOpenWindow} from './areaWindowRegistry'
 import {
   AUTO_UPDATE_ROWS, DOBC_UPDATE, PREPARE_BILLS, RECONCILE, TELEPLAN_LOGIN, TELEPLAN_OPTIONS, TELEPLAN_RESULTS,
 } from '../data/exchange'
@@ -22,6 +26,7 @@ import { Body, Heading, Lbl, Prompt, Radio, StatusList } from './ExchangeKit'
 
 /* --- Prepare Bills — 303383 image 81237c69 -------------------------------- */
 export function PrepareBillsView() {
+  const source=historicalDaybook.use(),claims=useUnsentClaims(usePatientRoster()),openWindow=useOpenWindow()
   const [at, setAt] = useState(0)
   useScreenReport({ status: at === PREPARE_BILLS.status.length - 1 ? 'complete' : 'ready' })
   const row = (label: string, value: string, w = 62) => (
@@ -35,10 +40,11 @@ export function PrepareBillsView() {
       <PBViewHeader title={PREPARE_BILLS.title} />
       <PBCommandRow commands={[
         /* sends the LFP registration and PBF enrolment claims too (A2) */
-        { label: 'Run', onClick: () => { setAt(PREPARE_BILLS.status.length - 1); billingPrograms.prepareBills() } },
+        { label: 'Run', onClick: () => { if(attemptHistoricalPrepare(claims.rows))return;setAt(PREPARE_BILLS.status.length - 1); billingPrograms.prepareBills() } },
         { label: 'Close Window' },
       ]} />
       <Body>
+        {source.enabled&&source.prepare&&source.prepareAttempted&&<div style={{padding:10,border:'1px solid #808080'}}>Provided local sequencing failure: <b data-tutorial-id='host.mois.field.historical-prepare-retained-sequence'>{source.sequence}</b>. Original Unsent claims are retained; no sequence repair or transmission occurred.<PBButton command='historical-prepare-open-draft' onClick={()=>openWindow('historical-prepare-draft')}>Retain Local IT Draft</PBButton></div>}
         <Heading>Claim Information</Heading>
         <div data-tutorial-id="host.mois.group.claim-information">
           {PREPARE_BILLS.claims.map((c) => row(c.label, c.value))}
