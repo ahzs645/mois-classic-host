@@ -199,7 +199,8 @@ function PaintedForm({ fields, record, choiceKey, node, onSearch, onChange, onCh
   )
 }
 
-type ReportViewProps = { screen: ReportScreen; node?: string; initialRecordId?: string }
+/** cihSession: a CIH lesson fixture, whose Documents and Consults folders keep their source record workflow (screens/reportRecordEdits.tsx) */
+type ReportViewProps = { screen: ReportScreen; node?: string; initialRecordId?: string; cihSession?: boolean }
 
 /** "JALIL, AHMAD" → "AJ" */
 const initialsOf = (name: string) => name.split(',').map((p) => p.trim()).reverse().filter(Boolean).map((p) => p[0]).join('')
@@ -229,7 +230,7 @@ export function ClinicalReportView(props: ReportViewProps) {
   return props.node === 'paper' ? <PaperFormsView screen={props.screen} node="paper" /> : <ReportView key={props.node} {...props} />
 }
 
-function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewProps) {
+function ReportView({ screen: layout, node = '', initialRecordId, cihSession = false }: ReportViewProps) {
   useScreenReport(aefiReturnOutcomes())
   const nodeRecords = useNodeRecords(node)
   /* Preferences: this session's (New Preference, Quick Entry) first, saved
@@ -271,7 +272,7 @@ function ReportView({ screen: layout, node = '', initialRecordId }: ReportViewPr
     node: RECORD_FOLDERS.has(node) && !scp2017ReportProfile(patient.chart,node) && !(node==='interventions'&&isCihMhsu2017(patient.chart)) ? node : '', rows: measures.rows, records, columns: layout.columns, cur, setCur,
     newWindow: node === 'reaction' || node === 'allergy' ? ALLERGY_WINDOWS.newRisk : node === 'events' ? ADVERSE_WINDOWS.newEvent : undefined,
   })
-  const edits = useReportRecordEdits(own.active ? 'measures' : node, measures.rows, records, cur, setCur)
+  const edits = useReportRecordEdits(own.active ? 'measures' : node, measures.rows, records, cur, setCur, cihSession)
   const tabs = measures.active ? screen.tabs?.map((t) => (t.startsWith('Panel (') ? measures.panel.caption : t)) : screen.tabs
   const activeTab = measures.active && tab.startsWith('Panel (') ? measures.panel.caption : tab
   const preferenceGrid = useRef<HTMLDivElement>(null)

@@ -48,6 +48,9 @@ export function useReportRecordEdits(
   records: MoisRecord[],
   cur: number,
   setCur: (i: number) => void,
+  /* the CIH source record workflow (report move, attachment bindings) runs
+     only in a CIH lesson session; every other chart keeps the plain grid */
+  cihSession = false,
 ) {
   const patient = usePatient()
   const state = cihReportMove.use()
@@ -66,7 +69,7 @@ export function useReportRecordEdits(
   const historicalMhsu = isCihMhsu2017(patient.chart) && ['socialhx','interventions'].includes(node)
   const [historicalLookup,setHistoricalLookup]=useState(false)
   useScreenReport(isCihMhsu2017(patient.chart)?cihMhsu2017Outcomes(patient.chart):{})
-  const managed = scpReport || phaseIIFacility || phaseIIProcedure || historicalMhsu || node === 'documents' || node === 'consults' || (node === 'socialhx' && isCihMrrSource(patient.chart))
+  const managed = scpReport || phaseIIFacility || phaseIIProcedure || historicalMhsu || (cihSession && (node === 'documents' || node === 'consults')) || (node === 'socialhx' && isCihMrrSource(patient.chart))
   const scope = reportScope(patient.chart, node)
   const saved = state.folders[scope] ?? emptyReportFolder()
   const [drafts, setDrafts] = useState<Record<string, MoisRecord>>({})
@@ -81,7 +84,7 @@ export function useReportRecordEdits(
   const copied = Object.values(state.printed).find(entry => entry.file === currentBinding?.file)
   const fieldsCopied = !!current && !!copied && current.str_description === copied.source.str_note && current.str_order_by === copied.source.str_author && current.dtm_finish_date?.replaceAll('.', '/') === copied.source.dtm_date?.replaceAll('.', '/') && current.str_facility === (copied.source.str_facility ?? '') && current.str_filler_ref_no === (copied.source.str_filler_ref_no ?? '') && current.str_report === (copied.source.str_comment ?? copied.source.str_note ?? '')
   useScreenReport(node==='socialhx'&&isCihMrrSource(patient.chart)?cihMrrOutcomes(patient):{})
-  useScreenReport(managed ? { reportRecordSaved: !!current && !!saved.records[reportIdentity(current)] && !drafts[reportIdentity(current)], reportMoveFieldsCopied: fieldsCopied, reportMoveTargetAttached: !!copied, reportMoveSourcePrinted: Object.keys(state.printed).length > 0, reportMoveSourceDeleted: Object.values(state.folders).some(folder => folder.removed.some(id => Object.keys(state.printed).some(key => key.endsWith(':'+id))) && folder.removed.every(id => !!folder.reasons[id])), ...(deleting ? { dialog: deleting === 'confirm' ? 'report-delete-confirm' : 'report-delete-reason' } : {}) } : {})
+  useScreenReport(managed ? { rows: currentRecords.length, draft: Object.keys(drafts).length > 0, reportRecordSaved: !!current && !!saved.records[reportIdentity(current)] && !drafts[reportIdentity(current)], reportMoveFieldsCopied: fieldsCopied, reportMoveTargetAttached: !!copied, reportMoveSourcePrinted: Object.keys(state.printed).length > 0, reportMoveSourceDeleted: Object.values(state.folders).some(folder => folder.removed.some(id => Object.keys(state.printed).some(key => key.endsWith(':'+id))) && folder.removed.every(id => !!folder.reasons[id])), ...(deleting ? { dialog: deleting === 'confirm' ? 'report-delete-confirm' : 'report-delete-reason' } : {}) } : {})
   const enabled = !managed && node !== 'measures' && node !== 'prefs'
   const base = useMemo(() => rows.map((row, i): Listed => ({ row, record: records[i], src: i })), [records, rows])
   const d = useDraftRecords<Listed>({

@@ -149,8 +149,10 @@ type NewChart = { chart: string }
 
 const BLANK: Patient = { chart: '', status: 'A', first: '', middle: '', last: '', dob: '', gender: '' }
 
-export function DemographicsView({ onLookup, onStepChart, onRegistered,onDeleted,initialTab,familyConnectionDialog=false,connectionsSource2020=false }: {
+export function DemographicsView({ onLookup, onStepChart, onRegistered,onDeleted,initialTab,familyConnectionDialog=false,connectionsSource2020=false,refreshKeepsSaved=false }: {
   connectionsSource2020?:boolean
+  /** a CIH training session: Refresh rereads the last Save rather than the export */
+  refreshKeepsSaved?:boolean
   initialTab?: 'Connections'
   /** Source2014 family modal: unique actual command IDs avoid the chart toolbar behind it. */
   familyConnectionDialog?:boolean
@@ -294,7 +296,12 @@ export function DemographicsView({ onLookup, onStepChart, onRegistered,onDeleted
   }
   const refresh = () => {
     if (fresh) { setFresh(null); return }
-    undoPatient(open.chart)
+    /* Refresh discards the chart's local changes and reads its export/roster
+       again (docs/demographics-fidelity-audit.md). A CIH training session
+       reads back what it last saved instead: its lessons retain a Save
+       across Refresh. */
+    if (refreshKeepsSaved) undoPatient(open.chart)
+    else refreshPatient(open.chart)
     undoCihDemographics(open.chart)
     if(isCihMrrSource(open.chart)||isProgrammeNotOfAge(open.chart))undoCihMrrOccupations(open.chart)
   }

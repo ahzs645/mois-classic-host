@@ -19,7 +19,7 @@ import {cihCoreServiceOutcomes} from '../data/cih-core-compositions'
 import {cihBpmhServiceSnapshot} from '../data/cih-bpmh-source'
 import {cihFallsServiceOutcomes} from '../data/cih-falls-services'
 import { useState } from 'react'
-import { useChartRecords } from '../data/chart-records'
+import { useChartExport, useChartRecords } from '../data/chart-records'
 import type { MoisRecord } from '../data/charts'
 import { usePatient } from '../data/patient-context'
 import { useScreenReport } from '../host/screen-state'
@@ -31,7 +31,7 @@ const parse=<T,>(text:string|undefined,fallback:T):T=>{try{return JSON.parse(tex
 /** 70471976 current documented service lifecycle. Baseline exported events are
  * retained; edits create local saved records with an actual encounter link. */
 export function CihNativeServicesPage({encounter,visit}:{encounter:string;visit:ServiceEventVisit}) {
- const patient=usePatient(), exportedEpisodes=useChartRecords('chart_service'), exportedEvents=useChartRecords('service_event')
+ const patient=usePatient(), exportData=useChartExport(), exportedEpisodes=useChartRecords('chart_service'), exportedEvents=useChartRecords('service_event')
  const episodes=useCihRows(patient.chart,'chart_service',exportedEpisodes), events=useCihRows(patient.chart,'service_event',exportedEvents)
  const [cur,setCur]=useState(0),[episodeCur,setEpisodeCur]=useState(0),[picker,setPicker]=useState(false)
  const [editor,setEditor]=useState<{key:number;id?:string;episodeId?:string;record:ServiceEventRecord;orders:LinkedOrderRow[]}|null>(null)
@@ -40,9 +40,11 @@ export function CihNativeServicesPage({encounter,visit}:{encounter:string;visit:
  const listShown=sourceCovid?shown.filter(row=>row.str_phase!=='One Time'):shown
  const oneTimeShown=sourceCovid?shown.filter(row=>row.str_phase==='One Time'):[]
  const active=episodes, selected=active[episodeCur]
+ /* an exported event's health issues are its tdt_service_event_diag rows; a locally saved one carries its own */
+ const exportIssues=(event:MoisRecord)=>(exportData?.service_event_diag??[]).filter(d=>d.id_service_event===event.id_service_event).map(d=>({issue:d.str_diag_code_term??'',certainty:d.str_certainty??''}))
  const record=(event:MoisRecord):ServiceEventRecord=>{
   const episode=episodes.find(r=>r.id_chart_service===event.id_chart_service)
-  return {start:episode?.dtm_start??event.dtm_start??'',stop:episode?.dtm_end??'',episode:episode?.str_service_code_term??'',episodeCode:episode?.cih_episode_code??'',mrp:episode?.str_service_mrp??event.str_service_mrp??'',memberOf:episode?.str_member_of??'',note:episode?.str_note??'',stopNote:episode?.str_stop_note??'',stopReason:episode?.str_stop_code_term??'',phase:event.str_phase??event.str_service_phase??'',event:event.str_service_code_term??'',eventCode:event.cih_event_code??'',issues:parse(event.cih_health_issues,[])}
+  return {start:episode?.dtm_start??event.dtm_start??'',stop:episode?.dtm_end??'',episode:episode?.str_service_code_term??'',episodeCode:episode?.cih_episode_code??'',mrp:episode?.str_service_mrp??event.str_service_mrp??'',memberOf:episode?.str_member_of??'',note:episode?.str_note??'',stopNote:episode?.str_stop_note??'',stopReason:episode?.str_stop_code_term??'',phase:event.str_phase??event.str_service_phase??'',event:event.str_service_code_term??'',eventCode:event.cih_event_code??'',issues:event.cih_health_issues===undefined?exportIssues(event):parse(event.cih_health_issues,[])}
  }
  const open=(phase:string)=>{
   if(isProgramme251Lsw(patient.chart)&&phase!=='Follow Up')return

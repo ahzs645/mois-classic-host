@@ -1,3 +1,4 @@
+import {CIH_LESSON_OUTCOME_PATHS} from './cih-lesson-outcome-paths'
 import {CLERICAL_MONTH_FIXTURE,CLERICAL_MONTH_PATHS} from '../data/cih-clerical2016-month-contract'
 import {PHASEI175_REVIEW_FIXTURE,PHASEI175_REVIEW_PATHS} from '../data/cih-phasei175-chart-review-contract'
 import {CHEAT2018_CASES,CHEAT2018_KINDS,CHEAT2018_CONTROL_FIXTURE,CHEAT2018_PATHS} from '../data/cih-cheatsheet2018-preference-contract'
@@ -1380,6 +1381,7 @@ export const moisClassicHostManifest: HostEmulatorManifest = {
   fixtures,
   defaultFixture: MOIS_CLASSIC_DEFAULT_FIXTURE,
   snapshotPaths: [
+    ...CIH_LESSON_OUTCOME_PATHS,
     ...PHASEI175_REVIEW_PATHS.map(key=>'host.screen.'+key),
     ...OFFICE82_PATHS.map(key=>'host.screen.'+key),
     ...PAPER2023_PATHS.map(key=>'host.screen.'+key),
@@ -3720,6 +3722,11 @@ export const moisClassicHostManifest: HostEmulatorManifest = {
   },
   anchors: [
     'host.mois.desktop',
+    /* CIH lesson surfaces stamped as literals (a file name keeps its dot) */
+    'host.mois.cih-hcc-historical-page1',
+    'host.mois.inactivation-policy',
+    'host.mois.table.covid-daybook-reference-{index}',
+    'host.mois.row.file-services-correction.csv',
     'host.mois.navigator',
     'host.mois.workarea',
     /* the frame's bands, named as the manual's window tour names them:

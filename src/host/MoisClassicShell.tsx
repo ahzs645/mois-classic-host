@@ -1,4 +1,5 @@
 import {configureOffice23035Source,OFFICE23035_FIXTURE} from '../data/cih-office23035-source'
+import { chartNavigatorRows } from '../data/chartUtilities'
 import {enableClericalMonth} from '../data/cih-clerical2016-month-source'
 import {CLERICAL_MONTH_FIXTURE,CLERICAL_MONTH_MHC,CLERICAL_MONTH_START} from '../data/cih-clerical2016-month-contract'
 import {CihClericalMonthReporter} from '../screens/CihClericalMonthReporter'
@@ -2004,12 +2005,16 @@ function Frame({
 
   /* topmost first: the Chart Navigator is opened from the Find Patient window
      and paints over it, so it has to win the chain. */
+  /* an Open Chart reminder belongs to the loaded chart: a Next / Previous pick
+     the host has not loaded (a pinned `chart`) raises none. Arrival and
+     booking reminders name their own event's chart. */
+  const reminderShown = Boolean(mainShown && reminderChart && reminderRows.length && (reminderVariant !== 'chart' || reminderChart === openChart))
   const dialog = fieldAudit ? (
       fieldAudit.step === 'not-available' ? 'audit-information-not-available'
         : fieldAudit.step === 'register' ? 'register-table-field' : 'change-audit-report'
     )
     : noChartOpen ? 'no-chart-available'
-    : mainShown && reminderChart && reminderRows.length ? reminderVariant === 'chart' ? 'opening-chart-reminder' : `${reminderVariant}-opening-reminder`
+    : reminderShown ? reminderVariant === 'chart' ? 'opening-chart-reminder' : `${reminderVariant}-opening-reminder`
     : areaWindow ? areaWindow.id
     : cdxNavigator ? 'record-navigator'
     : cdxDetail ? 'patient-message-detail'
@@ -2129,7 +2134,9 @@ function Frame({
           const digits = (value: string) => value.replace(/\D/g, '')
           const rows = file.identifiers.filter((value): value is string => typeof value === 'string').flatMap(identifier => {
             const patient = roster.find(p => file.kind === 'CHART' ? p.chart === identifier : digits(p.insurance ?? '') === digits(identifier))
-            return patient ? [{ chart: patient.chart, name: `${patient.last},${patient.first}`, description: `Loaded ${file.kind === 'CHART' ? 'Chart Number' : 'PHN'}:${identifier}` }] : []
+            /* a chart the roster lacks keeps the prepared sample's own row (data/chartUtilities) */
+            const sample = file.kind === 'CHART' ? chartNavigatorRows.find(row => row.chart === identifier) : undefined
+            return patient ? [{ chart: patient.chart, name: `${patient.last},${patient.first}`, description: `Loaded ${file.kind === 'CHART' ? 'Chart Number' : 'PHN'}:${identifier}` }] : sample ? [sample] : []
           })
           setLoadedNavigatorRows(rows)
           navigatorSelection.current = rows[0]?.chart ?? ''
@@ -2211,6 +2218,8 @@ function Frame({
             ? anchoredControl(root, `host.mois.field.${args.field}`)
             : root.contains(document.activeElement) ? document.activeElement as HTMLElement : root
           const nativeSourceDate = (start.id==='cih-webforms-source'||start.id in NHVC_SOP_FIXTURES||(start.id==='cih-core-hcc'||start.id===HCC_LOCAL_SUBMIT_FIXTURE)&&stateRef.current.patient==='900155'&&['dateCreated','serviceDate','dateReferralIntakeCompleted'].includes(String(args.field))) && anchoredTarget?.dataset.moisNativeDate==='true'
+            /* the CIH MHSU core-data and HoNOS drafts commit Date Created the same way: a key in the native date input */
+            || (start.id==='cih-core-mhsu'||start.id==='cih-mrr-source')&&args.field==='dateCreated'&&!!anchoredTarget?.querySelector('input')
           const target = nativeSourceDate ? anchoredTarget?.querySelector<HTMLInputElement>('input') ?? anchoredTarget : anchoredTarget
           if (!target) throw new Error('The shortcut field is not on screen.')
           target.focus()
@@ -2868,7 +2877,7 @@ function Frame({
                 />
               )}
               {view === 'demographics' && (start.id==='cih-aai-2014-source'||start.id in AAI2014_FIXTURES) && <CihAai2014Folder/>}
-              {view === 'demographics' && start.id!=='cih-aai-2014-source' && !(start.id in AAI2014_FIXTURES) && <DemographicsView connectionsSource2020={start.id==='cih-clinical-followups'} onLookup={openLookup} onStepChart={(delta) => selectPatient(stepChart(chart, delta, roster))} onRegistered={patient => selectPatient(patient.chart)} onDeleted={start.id==='cih-phaseii-compositions'?()=>selectPatient('900218'):undefined} />}
+              {view === 'demographics' && start.id!=='cih-aai-2014-source' && !(start.id in AAI2014_FIXTURES) && <DemographicsView refreshKeepsSaved={start.id.startsWith('cih-')} connectionsSource2020={start.id==='cih-clinical-followups'} onLookup={openLookup} onStepChart={(delta) => selectPatient(stepChart(chart, delta, roster))} onRegistered={patient => selectPatient(patient.chart)} onDeleted={start.id==='cih-phaseii-compositions'?()=>selectPatient('900218'):undefined} />}
               {view === 'notifications' && <NotificationView />}
               {view === 'groupvisit' && <GroupVisitView onOpenPatient={start.id==='cih-phaseii-compositions'?(target,row)=>{if(target!==chart)phaseIIGroupOpen.current={chart:target,row};selectPatient(target);pickModule('chart');openNode('encounters');if(target===chart)mdi.open({kind:'encounter',key:'encounter:'+target+':'+row.id,title:'Encounter '+row.id,props:{encounter:row,loadEncounterForms,encounterFormSlot}})}:undefined} />}
               {view === 'careplan' && !(selected === 'risks' && (start.id==='cih-current-mar-create-risk-consent' || start.id.startsWith('cih-risk-current-') || start.id.startsWith('cih-risk-legacy-') || (start.id==='cih-aai-2014-under19'||start.id==='cih-birth2014-aai-family'))) && <CarePlanView screen={carePlan} initialRecordId={recordSelection?.chart===chart&&recordSelection.node===selected?recordSelection.id:undefined} sourceEdition={start.id==='cih-phaseii-historical-source'?'phaseii':start.id === 'cih-immunization-risk-source' ? 'immunization-2013' : undefined} />}
@@ -2897,7 +2906,7 @@ function Frame({
               {(view==='report'||view==='order') && start.id==='cih-quality-review-all-source' && ['imaging','consults','procedures','orders','admissions'].includes(selected) && <CihFullQualityRecords key={selected} family={selected as CihQualityFamily}/>}
               {view === 'report' && !(selected==='conditions'&&isCare52(chart)) && !(selected==='conditions'&&isTbCurrentInitial(chart)) && !(selected==='documents'&&start.id.startsWith('cih-cdx-quality-')) && !(selected==='documents'&&start.id==='cih-cii-pcp-notification-source') && !(selected==='conditions'&&start.id.startsWith('cih-birth2014-')) && !(start.id==='cih-quality-review-all-source'&&['imaging','consults','procedures','orders','admissions'].includes(selected)) && !(selected==='conditions'&&start.id==='cih-tb-contact-tracing-source') && !(selected==='documents'&&(isPostCovidSource(chart)||isAdmin110(chart))) && !(selected==='documents'&&start.id==='cih-wdny-source') && !(selected==='documents'&&['900161','900320'].includes(chart)) && !(selected==='alerts' && start.id==='cih-census-access-source') && !(selected==='alerts' && start.id==='cih-historical-admin') && !(selected==='alerts' && start.id==='cih-phone-alert-source') && !(selected === 'famhx' && (start.id===FAMILY287_FIXTURE||start.id === HFC251_FAMILY_FIXTURE||start.id === 'cih-registration'||start.id.startsWith('cih-birth2014-'))) && !(selected === 'conditions' && (start.id===OFFICE82_FIXTURE || start.id in MAR264_FIXTURES || start.id===SCP2017_FIXTURE || start.id.startsWith('cih-aefi-historical-recommendation-') || (start.id==='cih-sti-index-source'||start.id==='cih-sti-contact-source'||start.id==='cih-rnc-orderer-source'||start.id==='cih-rnc-receiver-source') || ['cih-phaseii-historical-source','cih-phaseii-compositions'].includes(start.id) || start.id === 'cih-clinical-followups' || CIH_PROGRAMME_FIXTURES[start.id]?.kind==='palliative' || start.id.startsWith('cih-rcd-') || start.id.startsWith('cih-risk-current-') || start.id==='cih-tst-contact-source' || (['cih-tb-requisition-source','cih-tb-full-followup-source'].includes(start.id)||start.id.startsWith('cih-tb-recommendation-')) || start.id==='cih-mrr-source' || start.id==='cih-core-mhsu' || start.id==='cih-core-hcc')) && !(selected === 'risks' && (start.id==='cih-current-mar-create-risk-consent' || start.id.startsWith('cih-risk-current-') || start.id.startsWith('cih-risk-legacy-') || (start.id==='cih-aai-2014-under19'||start.id==='cih-birth2014-aai-family'))) && !(cihDemographics && selected === 'admissions') && (
                 <ClinicalReportView
-                  node={selected} screen={{ ...report, rows: exportRows }}
+                  node={selected} screen={{ ...report, rows: exportRows }} cihSession={start.id.startsWith('cih-')}
                   initialRecordId={recordSelection?.chart === chart && recordSelection.node === selected ? recordSelection.id : undefined}
                 />
               )}
@@ -2956,7 +2965,7 @@ function Frame({
 
         {/* modal child window — layered above the MDI frame and any child */}
         {/* an alternate launch mode keeps the frame's chart reminder until the Main Program is up */}
-        {mainShown && reminderChart && reminderRows.length > 0 && findPatient(reminderChart, roster) && (
+        {reminderShown && reminderChart && findPatient(reminderChart, roster) && (
           <OpeningChartReminderDialog
             patient={findPatient(reminderChart, roster)!}
             variant={reminderVariant}

@@ -1135,7 +1135,7 @@ export function SelectFormDialog({ onCreate, onClose, loadEncounterForms, builtI
   }, [loadEncounterForms])
   const sourceChart=usePatient().chart
   // Source-edition forms must remain available when Main supplies its current form library.
-  const sourceRows:FormListRow[]=[...(isFamily2020(sourceChart)?[{type:'ENCOUNTER FORMS',name:COVID2020_TITLE,version:'Known title only; Oct7/2020 incomplete draft'}]:[]),...cihSourceBuilderForms(sourceChart),...(sourceChart==='900163'?selectFormRows.filter(row=>row.name===CIH_MSE_ER_TITLE):[]),...(sourceChart==='900207'?[{type:'ENCOUNTER FORMS',name:CIH_CCM_INTERVIEW_TITLE,version:''}]:[])]
+  const sourceRows:FormListRow[]=[...(isFamily2020(sourceChart)?[{type:'ENCOUNTER FORMS',name:COVID2020_TITLE,version:'Known title only; Oct7/2020 incomplete draft'}]:[]),...cihSourceBuilderForms(sourceChart),...(sourceChart==='900163'?selectFormRows.filter(row=>row.name===CIH_MSE_ER_TITLE):[]),...(sourceChart==='900207'?[{type:'ENCOUNTER FORMS',name:CIH_CCM_INTERVIEW_TITLE,version:''}]:[]),...(sourceChart==='900160'?[{type:'ENCOUNTER FORMS',name:'PRENATAL ASSESSMENT',version:'',presetKey:'source-archived-prenatal'}]:[])]
   const sourcePresets=new Set(sourceRows.map(row=>row.presetKey)),sourceNames=new Set(sourceRows.map(row=>row.name))
   const formRows=sourceChart===HCC_HISTORICAL_CHART?HCC_HISTORICAL_SELECTOR_ROWS:sourceRows.length?[...forms.filter(row=>!sourcePresets.has(row.presetKey??'')&&!sourceNames.has(row.name)),...(loading?[]:builtIn.filter(row=>!sourceNames.has(row.name))),...sourceRows]:[...forms,...(loading?[]:builtIn)]
   const { shown, filterRow } = useColumnFilters(formRows, [

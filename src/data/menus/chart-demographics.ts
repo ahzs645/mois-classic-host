@@ -23,10 +23,12 @@ import { registerMenus } from './index'
    ========================================================================= */
 
 registerMenus('chart:demographic', (ctx) => {
-  const base = ctx.base?.Action ?? []
   const source=ctx.trainingFixture?.startsWith('cih-covid-procedure-')?Object.values(covidProcedureProfiles.get())[0]:undefined
+  /* the source's Create Task is the chart menu's own item, pre-filled — one entry, not a second */
+  const sourceTask:PBMenuItem|undefined=source?{label:'Create Task',key:'Ctrl+K',onSelect:()=>ctx.go.open?.('create-task',{chart:source.chart,patient:'VACCINATION TRAINING',linkedTo:'Chart - record id: '+source.chart,recordId:source.chart,detail:COVID_HOME_DETAIL,assigneeOptions:['PH COVID IMM WORKSPACE']})}:undefined
+  const base = (ctx.base?.Action ?? []).map(entry=>sourceTask&&entry.label==='Create Task'?sourceTask:entry)
   const extra: PBMenuItem[] = [
-    ...(source?[{label:'Create Task',key:'Ctrl+K',onSelect:()=>ctx.go.open?.('create-task',{chart:source.chart,patient:'VACCINATION TRAINING',linkedTo:'Chart - record id: '+source.chart,recordId:source.chart,detail:COVID_HOME_DETAIL,assigneeOptions:['PH COVID IMM WORKSPACE']})}]:[]),
+    ...(sourceTask&&!base.includes(sourceTask)?[sourceTask]:[]),
     { label: 'Print Demographics', key: 'Ctrl+D', onSelect: () => ctx.go.open?.('print-demographics') },
     { label: 'Family Summary', key: 'Ctrl+F', onSelect: () => ctx.go.open?.('family-summary') },
     { label: 'Create Unsent Claim', key: 'Ctrl+B', onSelect: () => ctx.go.node?.('bl-unsent') },

@@ -78,7 +78,7 @@ import {apptStatusCodes} from '../data/encounterPickers'
 import { useEffect, useMemo, useState } from 'react'
 import { isCihFallsSource } from '../data/cih-source-measure-panels'
 import { contextPoint, RowContextMenu, type ContextMenuAt } from './RowContextMenu'
-import { useChartExport, useChartRows } from '../data/chart-records'
+import { recordsForNode, useChartExport, useChartRows } from '../data/chart-records'
 import { cihOrderWorkflowChildren, cihOrderWorkflowOutcomes, saveCihOrderWorkflowChildren, useCihOrderWorkflowChildren, type CihOrderOfficeNote } from '../data/cih-order-workflow'
 import { DesktopLayer } from './StageWindow'
 import { CihOrderOfficeNoteDialog } from './CihOrderOfficeNoteDialog'
@@ -200,7 +200,8 @@ export function OrderView({ onAttachment,sourceProfile,sourceCommunication=false
   const [draft, setDraft] = useState<OrderRow | null>(()=>sourceReferralEncounter||sopReferral?{date:MOIS_TODAY,type:'CONSULTATION',by:DESKTOP_PROVIDER,to:'',for:'',st:'IN PROCESS',links:'-',attach:'-'}:null)
   const openWindow = useOpenWindow()
 
-  const savedRecords = cihOrders(exportData, patient.chart, orderSession)
+  /* the export's orders in the folder's own order (newest first), as the grid always listed them */
+  const savedRecords = cihOrders(exportData ? { ...exportData, order: recordsForNode(exportData, 'orders') } : null, patient.chart, orderSession)
   const exported = rowsFromExport('orders', savedRecords, exportData) as unknown as OrderRow[]
   const [patch, setPatch] = useState<MoisRecord>(()=>sopReferral?{id_chart:patient.chart,id_encounter:sopReferral,cih_source_page:'108496806'}:sourceReferralEncounter?{id_chart:patient.chart,id_encounter:sourceReferralEncounter,cih_source_page:isCheat265Referral(patient.chart)?'186024165':isBilling252(patient.chart)?'239404745':'32279596'}:{})
   const [lookup, setLookup] = useState<'by' | 'to' | 'for' | 'assign' | null>(null)
