@@ -563,7 +563,7 @@ import { QuickEntryListView } from '../screens/QuickEntryListView'
 import { resetConcepts } from '../data/concepts'
 import {
   PBInstrumentationProvider, PBMdiHost, PBMdiProvider, PBMenuBar, PBMessageBox, PBModuleBar, PBStatusBar, PBTree, PBWindow,
-  pbSlug, useMdi, type PBInstrumentationPayload, type PBTreeNode, type PBWindowClass,
+  pbSlug, useMdi, usePBWindowDriver, type PBBox, type PBInstrumentationPayload, type PBResizeEdge, type PBTreeNode, type PBWindowClass,
   PBScaleOverlay,
 } from '../pb'
 import '../pb/kit.css'
@@ -951,13 +951,6 @@ function useFrameGeometry(
        way it does under a real window, and `current()` keeps it on screen */
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  /* the live drag: written by pointermove, read on every frame */
-  const drag = useRef<
-    | { kind: 'move'; dx: number; dy: number; start: Rect }
-    | { kind: 'resize'; edge: string; x: number; y: number; start: Rect }
-    | null
-  >(null)
-
   /** The box the window occupies now, whether maximised or not. */
   const current = useCallback((): Rect => {
     const desktop = desktopRef.current
@@ -1003,16 +996,30 @@ function useFrameGeometry(
     setMaximized((was) => !was)
   }, [current, maximized, rect])
 
-  const begin = useCallback((event: React.PointerEvent<HTMLElement>, start: () => typeof drag.current) => {
-    if (event.button !== 0) return
-    /* the title-bar buttons live inside the drag surface */
-    if ((event.target as HTMLElement).closest('.pb-titlebar__btn')) return
-    event.preventDefault()
-    /* capture keeps the drag alive past the window's edge; without it the
-       desktop's own move/up handlers still see the pointer */
-    try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* not capturable */ }
-    drag.current = start()
+  /* The move and the resize are the window driver's (pb/window-driver): while
+     the pointer is down the box goes straight to the window's element, and
+     `rect` takes the final one on release. */
+  const driver = usePBWindowDriver()
+  const gesture = useCallback((event: React.PointerEvent<HTMLElement>, start: Rect) => {
+    const win = event.currentTarget.closest<HTMLElement>('.pb-window')
+    return {
+      rect: { x: start.left, y: start.top, width: start.width, height: start.height },
+      place: (box: PBBox) => {
+        if (win) Object.assign(win.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.width}px`, height: `${box.height}px` })
+      },
+      commit: (box: PBBox) => setRect({ left: box.x, top: box.y, width: box.width, height: box.height }),
+    }
   }, [])
+  /** A press that starts a drag: the main button, and not on a title-bar
+      button (they live inside the drag surface). */
+  const pressed = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || (event.target as HTMLElement).closest('.pb-titlebar__btn')) return false
+    event.preventDefault()
+    return true
+  }
+  /* the window stays below and right of the desktop's origin; the desktop
+     scrolls to one dragged past its other edges */
+  const DESKTOP = { left: 0, top: 0, right: Infinity, bottom: Infinity }
 
   /** The size a maximised window comes back to, so a drag has somewhere to go. */
   const restoredBox = useCallback((box: Rect): Rect => (rect ?? {
@@ -1028,58 +1035,28 @@ function useFrameGeometry(
    * so the window does not jump out from under it.
    */
   const onMovePointerDown = useCallback((event: React.PointerEvent<HTMLElement>) => {
-    const box = current()
-    if (!maximized) {
-      begin(event, () => ({ kind: 'move', dx: event.clientX - box.left, dy: event.clientY - box.top, start: box }))
-      return
+    if (!pressed(event)) return
+    let start = current()
+    if (maximized) {
+      const restored = restoredBox(start)
+      const grip = ((event.clientX - start.left) / start.width) * restored.width
+      start = { ...restored, left: event.clientX - grip, top: Math.max(0, event.clientY - 12) }
+      setMaximized(false)
+      setRect(start)
     }
-    const restored = restoredBox(box)
-    const grip = ((event.clientX - box.left) / box.width) * restored.width
-    const start = { ...restored, left: event.clientX - grip, top: Math.max(0, event.clientY - 12) }
-    setMaximized(false)
-    setRect(start)
-    begin(event, () => ({ kind: 'move', dx: grip, dy: event.clientY - start.top, start }))
-  }, [begin, current, maximized, restoredBox])
+    driver.beginMove(event, { ...gesture(event, start), keep: { area: DESKTOP, overhangLeft: false } })
+  }, [current, driver, gesture, maximized, restoredBox])
 
   /** Dragging any edge does the same: a maximised window restores under the grip. */
-  const onResizePointerDown = useCallback((edge: string, event: React.PointerEvent<HTMLElement>) => {
-    const box = current()
+  const onResizePointerDown = useCallback((edge: PBResizeEdge, event: React.PointerEvent<HTMLElement>) => {
+    if (!pressed(event)) return
+    const start = current()
     if (maximized) {
       setMaximized(false)
-      setRect(box)
+      setRect(start)
     }
-    begin(event, () => ({ kind: 'resize', edge, x: event.clientX, y: event.clientY, start: box }))
-  }, [begin, current, maximized])
-
-  const onPointerMove = useCallback((event: React.PointerEvent<HTMLElement>) => {
-    const move = drag.current
-    if (!move) return
-    if (move.kind === 'move') {
-      setRect({
-        ...move.start,
-        left: Math.max(0, event.clientX - move.dx),
-        top: Math.max(0, event.clientY - move.dy),
-      })
-      return
-    }
-    const dx = event.clientX - move.x
-    const dy = event.clientY - move.y
-    const { left, top, width, height } = move.start
-    const next = { left, top, width, height }
-    if (move.edge.includes('e')) next.width = Math.max(MIN_W, width + dx)
-    if (move.edge.includes('s')) next.height = Math.max(MIN_H, height + dy)
-    if (move.edge.includes('w')) {
-      next.width = Math.max(MIN_W, width - dx)
-      next.left = Math.max(0, left + (width - next.width))
-    }
-    if (move.edge.includes('n')) {
-      next.height = Math.max(MIN_H, height - dy)
-      next.top = Math.max(0, top + (height - next.height))
-    }
-    setRect(next)
-  }, [])
-
-  const endDrag = useCallback(() => { drag.current = null }, [])
+    driver.beginResize(event, edge, { ...gesture(event, start), limits: { minWidth: MIN_W, minHeight: MIN_H }, area: DESKTOP })
+  }, [current, driver, gesture, maximized])
 
   const style: React.CSSProperties = maximized
     ? {
@@ -1091,7 +1068,7 @@ function useFrameGeometry(
       }
     : { position: 'absolute', ...current(), minWidth: MIN_W }
 
-  return { maximized, style, toggleMaximized, onMovePointerDown, onResizePointerDown, onPointerMove, endDrag }
+  return { maximized, style, toggleMaximized, onMovePointerDown, onResizePointerDown }
 }
 
 export interface MoisClassicShellProps extends HostShellProps {
@@ -2697,11 +2674,6 @@ function Frame({
         className="pb-desktop"
         data-tutorial-id="host.mois.desktop"
         ref={attachDesktop}
-        /* the move/resize drag is captured by the window, but the pointer
-           travels across the desktop while it runs */
-        onPointerMove={frame.onPointerMove}
-        onPointerUp={frame.endDrag}
-        onPointerCancel={frame.endDrag}
       >
         {view === 'cihaccess' && <CihMoisAccessView />}
         {view === 'cihbugreport' && <CihMoisBugReportView failureMode={start.id === 'cih-mois-bug-downtime'} />}

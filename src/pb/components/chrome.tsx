@@ -2,14 +2,12 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, RefOb
 import { useEffect, useId, useRef, useState } from 'react'
 import { pbSlug, usePBInstrumentation } from '../instrumentation'
 import { PBPopup, pbInPopup, usePBPopupOwner, type PBPopupSide } from '../popup'
+import { usePBWindowDriver, type PBResizeEdge } from '../window-driver'
 import {
   GlyphClose, GlyphMaximize, GlyphMinimize, GlyphRestore, IconMoisApp,
 } from '../icons'
 
 const cx = (...v: (string | false | undefined | null)[]) => v.filter(Boolean).join(' ')
-
-/** The eight places a window frame can be dragged from. */
-export type PBResizeEdge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 
 const RESIZE_EDGES: PBResizeEdge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
 
@@ -19,11 +17,15 @@ const RESIZE_EDGES: PBResizeEdge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'
    by an offset from where the layer centres it. The title bar is kept on the
    layer so a window can never be dragged out of reach — Windows would let it
    leave the screen, but there is no taskbar here to bring it back. A sheet
-   window docked in a work area is not on a modal layer and stays put. */
+   window docked in a work area is not on a modal layer and stays put.
+
+   The move itself is the window driver's (pb/window-driver): during the drag
+   the offset goes straight to the element, and the state takes it on release. */
 const DRAG_KEEP_VISIBLE = 60
 
 function useDialogDrag(enabled: boolean) {
   const ref = useRef<HTMLDivElement>(null)
+  const driver = usePBWindowDriver()
   const [offset, setOffset] = useState<{ x: number; y: number } | null>(null)
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
@@ -33,33 +35,16 @@ function useDialogDrag(enabled: boolean) {
     const layer = win?.closest<HTMLElement>('.pb-modal-layer')
     if (!win || !layer) return
     event.preventDefault()
-    const bar = event.currentTarget
-    const start = { x: event.clientX, y: event.clientY }
     const base = offset ?? { x: 0, y: 0 }
-    const rect = win.getBoundingClientRect()
-    const bounds = layer.getBoundingClientRect()
-    const barHeight = bar.getBoundingClientRect().height
-    /* how far the window may travel from where it starts this drag */
-    const minX = bounds.left - rect.right + DRAG_KEEP_VISIBLE
-    const maxX = bounds.right - rect.left - DRAG_KEEP_VISIBLE
-    const minY = bounds.top - rect.top
-    const maxY = bounds.bottom - rect.top - barHeight
-    const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi))
-    bar.setPointerCapture(event.pointerId)
-    const move = (e: PointerEvent) => {
-      setOffset({
-        x: base.x + clamp(e.clientX - start.x, minX, maxX),
-        y: base.y + clamp(e.clientY - start.y, minY, maxY),
-      })
-    }
-    const end = () => {
-      bar.removeEventListener('pointermove', move)
-      bar.removeEventListener('pointerup', end)
-      bar.removeEventListener('pointercancel', end)
-    }
-    bar.addEventListener('pointermove', move)
-    bar.addEventListener('pointerup', end)
-    bar.addEventListener('pointercancel', end)
+    const box = win.getBoundingClientRect()
+    const rect = { x: box.left, y: box.top, width: box.width, height: box.height }
+    const at = (next: { x: number; y: number }) => ({ x: base.x + next.x - rect.x, y: base.y + next.y - rect.y })
+    driver.beginMove(event, {
+      rect,
+      keep: { area: layer.getBoundingClientRect(), keepX: DRAG_KEEP_VISIBLE, keepTop: event.currentTarget.getBoundingClientRect().height },
+      place: (next) => { const to = at(next); win.style.translate = `${to.x}px ${to.y}px` },
+      commit: (next) => setOffset(at(next)),
+    })
   }
 
   const style: CSSProperties | undefined = enabled && offset ? { translate: `${offset.x}px ${offset.y}px` } : undefined

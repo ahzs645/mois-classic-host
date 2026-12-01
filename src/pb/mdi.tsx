@@ -1,7 +1,8 @@
 import { PBRaisedFrom } from './desktop'
-import type { ReactNode } from 'react'
+import { usePBWindowDriver } from './window-driver'
+import type { CSSProperties, ReactNode } from 'react'
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
+  createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore,
 } from 'react'
 
 /* ============================================================================
@@ -15,6 +16,10 @@ import {
 
    Instances are draggable by their title bar, come to front on mouse-down,
    and close independently.
+
+   Which sheets exist, where a new one opens and what reopening a record does
+   are MOIS's rules and live here. Moving a sheet and the order the sheets
+   stack in are the window driver's (pb/window-driver).
    ========================================================================= */
 
 export type PBWindowClass<P = any> = (props: P & { instance: PBInstance }) => ReactNode
@@ -28,6 +33,7 @@ export type PBInstance = {
   props: Record<string, unknown>
   x: number
   y: number
+  /** the sheet's z-index: its place in the order the sheets were last focused */
   z: number
   background?: boolean
 }
@@ -39,6 +45,8 @@ type Ctx = {
   focus: (key: string) => void
   closeAll: () => void
   background: (key: string) => void
+  /** where a drag left a sheet */
+  move: (key: string, x: number, y: number) => void
 }
 
 const MdiContext = createContext<Ctx | null>(null)
@@ -55,26 +63,34 @@ const CASCADE = 24
    inset, so a child's title bar never covers the frame's menus */
 const ORIGIN = { x: 140, y: 84 }
 
+/* the back sheet stacks one above the frame's own content, each sheet in
+   front of it one more: a sheet's z-index is its place among the open sheets,
+   so it stays below the modal layers however often the sheets are focused */
+const SHEET_Z = 11
+
+type Sheet = Omit<PBInstance, 'z'>
+
 export function PBMdiProvider({ children }: { children: ReactNode }) {
-  const [instances, setInstances] = useState<PBInstance[]>([])
-  const top = useRef(10)
+  const driver = usePBWindowDriver()
+  const order = useMemo(() => driver.createOrder(), [driver])
+  const stack = useSyncExternalStore(order.subscribe, order.list, order.list)
+  const [sheets, setSheets] = useState<Sheet[]>([])
+  const live = useRef(sheets)
+  live.current = sheets
+
+  const show = (key: string) => (list: Sheet[]) =>
+    list.some((i) => i.key === key && i.background) ? list.map((i) => (i.key === key ? { ...i, background: false } : i)) : list
 
   const focus = useCallback((key: string) => {
-    setInstances((list) => {
-      const cur = list.find((i) => i.key === key)
-      if (!cur || !cur.background && cur.z === top.current) return list
-      top.current += 1
-      return list.map((i) => (i.key === key ? { ...i, z: top.current, background: false } : i))
-    })
-  }, [])
+    if (!live.current.some((i) => i.key === key)) return
+    order.raise(key)
+    setSheets(show(key))
+  }, [order])
 
   const open = useCallback<Ctx['open']>((spec) => {
-    setInstances((list) => {
-      const existing = list.find((i) => i.key === spec.key)
-      top.current += 1
-      if (existing) {
-        return list.map((i) => (i.key === spec.key ? { ...i, z: top.current, background: false } : i))
-      }
+    order.raise(spec.key)
+    setSheets((list) => {
+      if (list.some((i) => i.key === spec.key)) return show(spec.key)(list)
       const n = list.length
       return [...list, {
         kind: spec.kind,
@@ -83,84 +99,76 @@ export function PBMdiProvider({ children }: { children: ReactNode }) {
         props: spec.props ?? {},
         x: ORIGIN.x + (n % 6) * CASCADE,
         y: ORIGIN.y + (n % 6) * CASCADE,
-        z: top.current,
       }]
     })
-  }, [])
+  }, [order])
 
   const close = useCallback((key: string) => {
-    setInstances((list) => list.filter((i) => i.key !== key))
-  }, [])
+    order.forget(key)
+    setSheets((list) => list.filter((i) => i.key !== key))
+  }, [order])
 
-  const background = useCallback((key: string) => setInstances(list => list.some(i => i.key === key && !i.background) ? list.map(i => i.key === key ? { ...i, background: true } : i) : list), [])
-  const closeAll = useCallback(() => setInstances([]), [])
+  const background = useCallback((key: string) => setSheets(list => list.some(i => i.key === key && !i.background) ? list.map(i => i.key === key ? { ...i, background: true } : i) : list), [])
+  const closeAll = useCallback(() => {
+    for (const key of [...order.list()]) order.forget(key)
+    setSheets([])
+  }, [order])
+  const move = useCallback((key: string, x: number, y: number) => setSheets((list) => list.map((i) => (i.key === key ? { ...i, x, y } : i))), [])
 
+  const instances = useMemo<PBInstance[]>(
+    () => sheets.map((sheet) => ({ ...sheet, z: SHEET_Z + Math.max(0, stack.indexOf(sheet.key)) })),
+    [sheets, stack],
+  )
   const value = useMemo(
-    () => ({ instances, open, close, focus, closeAll, background }),
-    [instances, open, close, focus, closeAll, background],
+    () => ({ instances, open, close, focus, closeAll, background, move }),
+    [instances, open, close, focus, closeAll, background, move],
   )
   return <MdiContext.Provider value={value}>{children}</MdiContext.Provider>
 }
 
+/* where a sheet sits: an encounter sheet also keeps inside the frame from
+   wherever it stands, so its size follows its place */
+function sheetBox(kind: string, x: number, y: number): CSSProperties {
+  return {
+    left: `${x}px`,
+    top: `${y}px`,
+    ...(kind === 'encounter' ? {
+      width: `min(940px, calc(100% - ${x + 8}px))`,
+      height: `min(870px, calc(100% - ${y + 8}px))`,
+    } : {}),
+  }
+}
+
 /* --- PBMdiHost — renders every live sheet ------------------------------- */
 export function PBMdiHost({ classes }: { classes: Record<string, PBWindowClass> }) {
-  const { instances, close, focus } = useMdi()
-  const [dragKey, setDragKey] = useState<string | null>(null)
-  const drag = useRef({ dx: 0, dy: 0 })
-  const [, force] = useState(0)
-  const posRef = useRef<Record<string, { x: number; y: number }>>({})
-
-  useEffect(() => {
-    for (const key of Object.keys(posRef.current)) {
-      if (!instances.some((instance) => instance.key === key)) delete posRef.current[key]
-    }
-  }, [instances])
-
-  /* dragging writes to a ref and repaints, so a fast drag does not queue a
-     state update per mousemove */
-  useEffect(() => {
-    if (!dragKey) return
-    const move = (e: MouseEvent) => {
-      posRef.current[dragKey] = {
-        x: Math.max(0, e.clientX - drag.current.dx),
-        y: Math.max(0, e.clientY - drag.current.dy),
-      }
-      force((n) => n + 1)
-    }
-    const up = () => setDragKey(null)
-    window.addEventListener('mousemove', move)
-    window.addEventListener('mouseup', up)
-    return () => {
-      window.removeEventListener('mousemove', move)
-      window.removeEventListener('mouseup', up)
-    }
-  }, [dragKey])
+  const { instances, close, focus, move } = useMdi()
+  const driver = usePBWindowDriver()
 
   return (
     <>
       {instances.map((inst) => {
         const Klass = classes[inst.kind]
         if (!Klass) return null
-        const pos = posRef.current[inst.key] ?? { x: inst.x, y: inst.y }
         return (
           <div
             key={inst.key}
             className="pb-mdi__sheet"
-            style={{
-              left: pos.x, top: pos.y, zIndex: inst.z, ...(inst.background ? {display: 'none'} : {}),
-              ...(inst.kind === 'encounter' ? {
-                width: `min(940px, calc(100% - ${pos.x + 8}px))`,
-                height: `min(870px, calc(100% - ${pos.y + 8}px))`,
-              } : {}),
-            }}
+            style={{ ...sheetBox(inst.kind, inst.x, inst.y), zIndex: inst.z, ...(inst.background ? {display: 'none'} : {}) }}
             onMouseDown={() => focus(inst.key)}
-            onMouseDownCapture={(e) => {
+            onPointerDownCapture={(e) => {
+              if (e.button !== 0) return
               const bar = (e.target as HTMLElement).closest('.pb-titlebar')
               const btn = (e.target as HTMLElement).closest('.pb-titlebar__btn')
               if (!bar || btn) return
-              const box = (e.currentTarget as HTMLElement).getBoundingClientRect()
-              drag.current = { dx: e.clientX - box.left, dy: e.clientY - box.top }
-              setDragKey(inst.key)
+              const sheet = e.currentTarget
+              /* a sheet stays below and right of the frame's origin; the frame
+                 scrolls to one dragged past its other edges, as MDI does */
+              driver.beginMove(e, {
+                rect: { x: inst.x, y: inst.y, width: sheet.offsetWidth, height: sheet.offsetHeight },
+                keep: { area: { left: 0, top: 0, right: Infinity, bottom: Infinity }, overhangLeft: false },
+                place: (box) => Object.assign(sheet.style, sheetBox(inst.kind, box.x, box.y)),
+                commit: (box) => move(inst.key, box.x, box.y),
+              })
             }}
           >
             <PBRaisedFrom.Provider value={inst.z}>

@@ -385,6 +385,22 @@ instantiated per record. Double-click an encounter row to open it; open
 several at once; they cascade, drag, raise on click, and are listed under the
 frame's **Window** menu.
 
+**Window driver:** `PBWindowDriverProvider` · `usePBWindowDriver` ·
+`builtInWindowDriver` (`src/pb/window-driver.ts`). The kit decides which
+windows exist and what their rules are: the frame and its minimum size, the
+sheets and where a new one cascades from, a dialog staying on the layer that
+raised it. How a pointer drag becomes a box, and which window is in front, it
+asks a driver for: `beginMove`, `beginResize` (any of the eight edges) and
+`createOrder`. The frame, the sheets and the dialogs all go through it, so
+there is one move, one resize and one stacking order instead of one each.
+
+The built-in driver is all this repository needs. A page that shows MOIS
+beside other emulators wraps the shell in `PBWindowDriverProvider` and passes
+its own, so every emulator on it moves, sizes and stacks its windows with the
+same code; nothing is imported from that page. A driver writes the window's
+box to its element once per animation frame (`place`) and hands back the final
+box once, on release (`commit`), so a drag renders nothing.
+
 `PBDataWindow` takes `groupBy` for collapsible group bands, `rowStatus` for
 `alert` / `ok` / `highlight` row colouring, and `rowIcon` for a gutter glyph.
 Bands can be captioned and coloured per group (`groupLabel`, `groupAccent`)
