@@ -1,3 +1,4 @@
+import { MoisBrowserPrintContext, type MoisBrowserPrintDocument } from './browser-print'
 import {configureOffice23035Source,OFFICE23035_FIXTURE} from '../data/cih-office23035-source'
 import { chartNavigatorRows } from '../data/chartUtilities'
 import {enableClericalMonth} from '../data/cih-clerical2016-month-source'
@@ -1072,6 +1073,7 @@ function useFrameGeometry(
 }
 
 export interface MoisClassicShellProps extends HostShellProps {
+  onPrintDocument?: (document: MoisBrowserPrintDocument) => Promise<void>
   /** Standalone viewer only: adds Help ▸ UI Kit gallery. */
   onOpenKit?: () => void
   /**
@@ -1173,7 +1175,9 @@ export function MoisClassicShell(props: MoisClassicShellProps) {
   setMoisEnvironment(env)
   return (
     <PBMdiProvider>
-      <Frame key={env} {...props} />
+      <MoisBrowserPrintContext.Provider value={props.onPrintDocument}>
+        <Frame key={env} {...props} />
+      </MoisBrowserPrintContext.Provider>
     </PBMdiProvider>
   )
 }

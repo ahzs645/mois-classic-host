@@ -1,4 +1,4 @@
-import type { CSSProperties, InputHTMLAttributes, ReactNode } from 'react'
+import type { CSSProperties, InputHTMLAttributes, MouseEventHandler, ReactNode } from 'react'
 import { PBButton, PBGroup, PBInput, PBRadio, PBSelect } from '../pb'
 import { DialogButton } from './WorkspaceDialogFrame'
 
@@ -97,8 +97,8 @@ export function PrintPreviewRail({
   /** override a dialog skin's command ids */
   ids?: Partial<RailIds>
   onApply?: () => void
-  onPrintAll?: () => void
-  onPrintRange?: () => void
+  onPrintAll?: MouseEventHandler<HTMLButtonElement>
+  onPrintRange?: MouseEventHandler<HTMLButtonElement>
   onCancel: () => void
   /** Printer Type's choices; `split` shows the first in a read-only box */
   printerTypes?: readonly string[]
@@ -207,9 +207,9 @@ export function PrintPreviewRail({
 const RAIL_TOP = 9
 
 /** a rail button: 84 × 22 (303518 `8fec3b9c`) — DialogButton is 24 tall */
-function RailButton({ id, children, onClick, disabled }: { id: string; children: ReactNode; onClick?: () => void; disabled?: boolean }) {
+function RailButton({ id, children, onClick, disabled }: { id: string; children: ReactNode; onClick?: MouseEventHandler<HTMLButtonElement>; disabled?: boolean }) {
   return (
-    <PBButton command={id} style={{ width: 84, minWidth: 0, height: 22 }} disabled={disabled} onClick={() => onClick?.()}>
+    <PBButton command={id} style={{ width: 84, minWidth: 0, height: 22 }} disabled={disabled} onClick={onClick}>
       {children}
     </PBButton>
   )

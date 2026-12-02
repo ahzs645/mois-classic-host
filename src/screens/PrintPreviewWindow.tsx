@@ -1,10 +1,11 @@
+import { MoisBrowserPrintContext, moisBrowserPrintDocument } from '../host/browser-print'
 import {preference322,observePreference322Output} from '../data/cih-preference322-source'
 import {observeDowntime563Preview,isDowntime563} from '../data/cih-downtime563-source'
 import {phaseIIReportVariants,phaseIIReportPreviewOutcomes} from '../data/cih-phaseii-report-variants'
 import {usePatient as usePhaseIIPreviewPatient} from '../data/patient-context'
 import {phaseIIGroupOutcomes,markPhaseIIGroupPrintAttempt} from '../data/cih-phaseii-groups'
 import { cihOrderWorkflowProfile, cihOrderWorkflowRows } from '../data/cih-order-workflow'
-import { useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { useScreenReport } from '../host/screen-state'
 import { argBool, argStr } from '../data/text'
 import { registerAreaWindow, type AreaWindowProps } from './areaWindowRegistry'
@@ -135,6 +136,25 @@ export function PrintPreviewWindow({ args, close,zIndex,onPrinted }: AreaWindowP
   useScreenReport(phaseIIReportPreviewOutcomes(phaseIIPatient.chart,a.title??'',pages))
   useScreenReport({ report: a.title ? a.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') : '', pages: pages.length, printed: printed ?? '', cihOrderWorkflowHistoryReportVisible: cihOrderWorkflowProfile.get() && cihOrderWorkflowRows().some(item => pages.some(page => page.includes(item.chart) && page.includes(item.record.str_description ?? '') && item.history.some(entry => entry.field==='Status' && !!entry.from && page.includes(entry.from+'|'+entry.to+'|'+entry.by)))) })
 
+  const browserPrint = useContext(MoisBrowserPrintContext)
+  const pageView = useRef<HTMLDivElement>(null)
+  const [printError, setPrintError] = useState('')
+  const print = async (event: MouseEvent<HTMLButtonElement>, span: string) => {
+    setPrintError('')
+    try {
+      if (browserPrint && event.nativeEvent.isTrusted && pageView.current) {
+        const document = moisBrowserPrintDocument(a.title, !!a.landscape,
+          [...pageView.current.querySelectorAll<HTMLElement>('[data-mois-print-page]')], span)
+        await browserPrint(document)
+      }
+      if (args.phaseIINameTags === true) markPhaseIIGroupPrintAttempt()
+      setPrinted(span)
+      onPrinted?.(span)
+    } catch (error) {
+      setPrintError(error instanceof Error ? error.message : 'The print view could not be opened.')
+    }
+  }
+
   const pickZoom = (z: string) => { setZoom(z); setPercent(z); setScale(Number(z)) }
 
   return (
@@ -151,8 +171,8 @@ export function PrintPreviewWindow({ args, close,zIndex,onPrinted }: AreaWindowP
         copies={{ value: copies, onChange: (e) => setCopies(e.target.value) }}
         range={{ value: range, onChange: (e) => setRange(e.target.value) }}
         onApply={() => { const n = Number(percent); if (n > 0) setScale(n) }}
-        onPrintAll={() => {if(args.phaseIINameTags===true)markPhaseIIGroupPrintAttempt();setPrinted('all');onPrinted?.('all')}}
-        onPrintRange={() => {if(args.phaseIINameTags===true)markPhaseIIGroupPrintAttempt();setPrinted(range || 'all');onPrinted?.(range||'all')}}
+        onPrintAll={event => { void print(event, 'all') }}
+        onPrintRange={event => { void print(event, range || 'all') }}
         onCancel={close}
         printerTypes={['Report Printer', 'Form Printer']}
       >
@@ -160,12 +180,14 @@ export function PrintPreviewWindow({ args, close,zIndex,onPrinted }: AreaWindowP
         <fieldset className="pb-fieldset pb-fieldset--fill" style={{ margin: 0, padding: '6px 6px 2px 9px', flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <legend className="pb-fieldset__legend" style={{ color: '#000', fontWeight: 400, marginLeft: 5, padding: '0 3px' }}>Preview</legend>
           <div
+            ref={pageView}
             data-tutorial-id="host.mois.field.preview-page"
             style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', background: 'var(--pb-face)', border: '1px solid #000' }}
           >
             {pages.map((page, i) => (
               <div
                 key={i}
+                data-mois-print-page=""
                 style={{
                   width: a.landscape ? 1056 : 816, minHeight: a.landscape ? 816 : 1056, boxSizing: 'border-box',
                   margin: i ? '10px 0 0' : 0, background: '#fff', borderRight: '1px solid #000', borderBottom: '1px solid #000',
@@ -189,7 +211,8 @@ export function PrintPreviewWindow({ args, close,zIndex,onPrinted }: AreaWindowP
             <button type="button" className="pb-link" style={{ position: 'absolute', left: 480 }}>Change...</button>
             {/* emulator affordance: MOIS hands the job to Windows and says
                 nothing; the stage names what was sent so the step shows it */}
-            {printed && (
+            {printError&&<span role="alert" style={{ marginLeft: 560 }}>{printError}</span>}
+            {!printError&&printed && (
               <span data-tutorial-id="host.mois.field.preview-printed" style={{ position: 'absolute', left: 560, right: 6, color: '#404040', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 Sent to printer: {printed === 'all' ? `all ${pages.length} page(s)` : `pages ${printed}`}, {copies || '1'} cop{copies === '1' ? 'y' : 'ies'}
               </span>

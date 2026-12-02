@@ -50,7 +50,7 @@ export function DialogButton({
 }: {
   id: string
   children: ReactNode
-  onClick?: () => void
+  onClick?: import('react').MouseEventHandler<HTMLButtonElement>
   disabled?: boolean
   width?: number
   isDefault?: boolean
@@ -61,7 +61,7 @@ export function DialogButton({
       className={isDefault ? 'pb-btn--default' : undefined}
       style={{ width, minWidth: 0, height: 24 }}
       disabled={disabled}
-      onClick={() => onClick?.()}
+      onClick={onClick}
     >
       {children}
     </PBButton>
