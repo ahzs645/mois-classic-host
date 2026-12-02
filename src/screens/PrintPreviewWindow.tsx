@@ -139,13 +139,16 @@ export function PrintPreviewWindow({ args, close,zIndex,onPrinted }: AreaWindowP
   const browserPrint = useContext(MoisBrowserPrintContext)
   const pageView = useRef<HTMLDivElement>(null)
   const [printError, setPrintError] = useState('')
+  const [browserRequested, setBrowserRequested] = useState(false)
   const print = async (event: MouseEvent<HTMLButtonElement>, span: string) => {
     setPrintError('')
+    setBrowserRequested(false)
     try {
       if (browserPrint && event.nativeEvent.isTrusted && pageView.current) {
         const document = moisBrowserPrintDocument(a.title, !!a.landscape,
           [...pageView.current.querySelectorAll<HTMLElement>('[data-mois-print-page]')], span)
         await browserPrint(document)
+        setBrowserRequested(true)
       }
       if (args.phaseIINameTags === true) markPhaseIIGroupPrintAttempt()
       setPrinted(span)
@@ -214,7 +217,7 @@ export function PrintPreviewWindow({ args, close,zIndex,onPrinted }: AreaWindowP
             {printError&&<span role="alert" style={{ marginLeft: 560 }}>{printError}</span>}
             {!printError&&printed && (
               <span data-tutorial-id="host.mois.field.preview-printed" style={{ position: 'absolute', left: 560, right: 6, color: '#404040', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                Sent to printer: {printed === 'all' ? `all ${pages.length} page(s)` : `pages ${printed}`}, {copies || '1'} cop{copies === '1' ? 'y' : 'ies'}
+                {browserRequested ? 'Browser print requested' : <>Sent to printer: {printed === 'all' ? `all ${pages.length} page(s)` : `pages ${printed}`}, {copies || '1'} cop{copies === '1' ? 'y' : 'ies'}</>}
               </span>
             )}
           </div>
