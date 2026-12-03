@@ -400,7 +400,7 @@ export function AddFavouriteWindow({ med, onDone, onClose }: { med?: Med; onDone
    prescription's last print (`dtm_last_printed`), so those prints are listed
    under the user who last touched the record; prints made on this stage are
    listed as made. */
-export function PrescriptionHistoryWindow({ onReprint, onClose }: { onReprint: () => void; onClose: () => void }) {
+export function PrescriptionHistoryWindow({ onReprint, onClose }: { onReprint: (items: readonly Med[], trustedClick: boolean) => void; onClose: () => void }) {
   const sourceChart=usePatient().chart
   const [session, update] = useMedSession()
   const rx = useMedRows('rx')
@@ -421,12 +421,12 @@ export function PrescriptionHistoryWindow({ onReprint, onClose }: { onReprint: (
   const [signing,setSigning]=useState(false)
   useScreenReport({rxSignedPrints:session.printLog.filter(item=>item.signed).length,rxCopyPrints:session.printLog.filter(item=>item.version==='Copy').length})
   const reprint = () => { if(entry)setSigning(true) }
-  const acceptReprint = () => {
+  const acceptReprint = (_ink: { present: boolean; count: number }, trustedClick: boolean) => {
     if (!entry) return
     update((s) => ({ ...s, printLog: [{ ...entry, ...(isRxLtm263(sourceChart)?{id:rxLtm263PrintIdentity(s),signedBy:STAGE_USER,signedAt:stageStamp('  '),completedBy:STAGE_USER,completedAt:stageStamp('  '),deliveryMode:'sign-print' as const}:{}), date: stageStamp('  '), by: STAGE_USER, station: 'MOIS-STAGE', version: 'Copy', signed:true, method:'PRINT' }, ...s.printLog] }))
     setSigning(false)
     setCur(0)
-    onReprint()
+    onReprint(entry.items, trustedClick)
   }
   if(signing&&entry)return <PleaseSignWindow job={{mode:'sign-print',include:entry.items.map(item=>item.id),pharmacy:false,printer:'Default',fax:'DEFAULT'}} requireInk onAccept={acceptReprint} onClose={()=>setSigning(false)}/>
   return (

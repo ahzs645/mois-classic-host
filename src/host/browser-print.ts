@@ -8,6 +8,35 @@ export interface MoisBrowserPrintDocument {
 
 export const MoisBrowserPrintContext = createContext<((document: MoisBrowserPrintDocument) => Promise<void>) | undefined>(undefined)
 
+/** Render the selected records for the practice print workflow. */
+export function moisPrescriptionPrintDocument(
+  owner: Document, patient: string,
+  items: readonly { med: string; dose: string; amount: string; comment: string; order: string; orderBy?: string }[],
+  signed: boolean, pharmacy?: string,
+): MoisBrowserPrintDocument {
+  const title = 'MOIS Practice Prescription'
+  const printable = owner.implementation.createHTMLDocument(title)
+  const style = printable.createElement('style')
+  style.textContent = '@page{size:letter;margin:.6in}body{font:11pt Arial,sans-serif}article{break-inside:avoid;margin:1em 0}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}'
+  printable.head.append(style)
+  const heading = printable.createElement('h1')
+  heading.textContent = title
+  const details = printable.createElement('pre')
+  details.textContent = ['Training copy only', patient, signed ? 'Signed in practice session' : 'Unsigned in practice session',
+    pharmacy ? `Practice recipient: ${pharmacy}` : ''].filter(Boolean).join('\n')
+  printable.body.append(heading, details)
+  for (const item of items) {
+    const article = printable.createElement('article')
+    const name = printable.createElement('h2')
+    const instructions = printable.createElement('pre')
+    name.textContent = item.med
+    instructions.textContent = [item.dose, item.amount, item.comment, [item.order, item.orderBy].filter(Boolean).join(' · ')].filter(Boolean).join('\n')
+    article.append(name, instructions)
+    printable.body.append(article)
+  }
+  return { title, html: '<!doctype html>' + printable.documentElement.outerHTML, viewport: { width: 816, height: 1056 } }
+}
+
 /** Package just the selected report pages. Preview zoom and the surrounding
  * workspace, form controls and open chart are outside the print document. */
 export function moisBrowserPrintDocument(

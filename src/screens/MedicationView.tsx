@@ -49,7 +49,8 @@ import {cihInjectionSnapshot} from '../data/cih-injection-source'
 import {cihCppSourceProfile,cihCppPrinter} from '../data/cih-cpp-source'
 import {cppSourceMayEdit,cppRetainsProvidedTrainingPlan} from '../data/cih-cpp-contract'
 import {useAttachmentLog} from './AttachmentListWindow'
-import { useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
+import { MoisBrowserPrintContext, moisPrescriptionPrintDocument } from '../host/browser-print'
 import { useChartExport, useNodeRecords } from '../data/chart-records'
 import {cihHealthIssueRecords,useCihHealthIssueState} from '../data/cih-health-issues'
 import {beginMedicationCondition,chooseMedicationCondition,commitMedicationCondition,ownedCondition,type MedicationConditionRequest} from '../data/cih-medication-condition-links'
@@ -265,10 +266,26 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
   const rxRows = useMedRows('rx')
   const ltmRows = useMedRows('ltm')
   const filePrint = useFilePrint()
+  const browserPrint = useContext(MoisBrowserPrintContext)
+  const [printError, setPrintError] = useState('')
+  const requestPrescriptionPrint = async (items: readonly Med[], signed: boolean, pharmacy?: string) => {
+    if (!browserPrint) return
+    setPrintError('')
+    try {
+      await browserPrint(moisPrescriptionPrintDocument(document, `${patient.first} ${patient.last} · Chart ${patient.chart}`, items, signed, pharmacy))
+    } catch (error) {
+      setPrintError(error instanceof Error ? error.message : 'The print view could not be opened.')
+    }
+  }
+  const finishPrescription = (job: PrintJob, signed: boolean, trustedClick: boolean) => filePrint(job, signed, items => {
+    if (trustedClick && (job.mode === 'print' || job.mode === 'sign-print')) {
+      void requestPrescriptionPrint(items, signed, job.pharmacy ? job.pharmacyName : undefined)
+    }
+  })
   const interactionsFor = (job: PrintJob) => findInteractions(rxRows.filter((m) => job.include.includes(m.id) && !m.voided), ltmRows, data?.allergy ?? [])
   /* Print (F2) prints; the Sign and … buttons sign first */
-  const printJob = (job: PrintJob) => {
-    if (job.mode === 'print') { filePrint(job, false); win.close(); setRecord('printed') }
+  const printJob = (job: PrintJob, trustedClick: boolean) => {
+    if (job.mode === 'print') { finishPrescription(job, false, trustedClick); win.close(); setRecord('printed') }
     else win.open(MED_WINDOWS.pleaseSign, { job })
   }
   const [sourceCodeText,setSourceCodeText]=useState<string|null>(null)
@@ -686,19 +703,19 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
         <SelectMedsToPrintWindow
           include={Array.isArray(win.window?.args?.include) ? (win.window!.args!.include as string[]) : []}
           onClose={win.close}
-          onPrint={(job) => {
+          onPrint={(job, trustedClick) => {
             /* nothing ticked, nothing to print */
             if (!job.include.length) { win.close(); return }
             if (renewalSource || rx263 || interactionsFor(job).length) win.open(MED_WINDOWS.interaction, { job })
-            else printJob(job)
+            else printJob(job, trustedClick)
           }}
         />
       )}
       {win.is(MED_WINDOWS.interaction) && isPrintJob(win.window?.args?.job) && (
-        renewalSource?<CihRenewal2016InteractionWindow onClose={()=>{cancelRenewal2016(patient.chart);win.close()}} onPrint={()=>printJob(win.window!.args!.job as PrintJob)}/>:<DrugInteractionWindow
+        renewalSource?<CihRenewal2016InteractionWindow onClose={()=>{cancelRenewal2016(patient.chart);win.close()}} onPrint={trustedClick=>printJob(win.window!.args!.job as PrintJob,trustedClick)}/>:<DrugInteractionWindow
           unavailableReason={rx263?RX_LTM263_UNAVAILABLE:undefined} found={rx263?[]:interactionsFor(win.window!.args!.job as PrintJob)}
           onClose={win.close}
-          onPrint={() => printJob(win.window!.args!.job as PrintJob)}
+          onPrint={trustedClick => printJob(win.window!.args!.job as PrintJob, trustedClick)}
         />
       )}
       {win.is(MED_WINDOWS.pleaseSign) && isPrintJob(win.window?.args?.job) && (
@@ -706,9 +723,9 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
           requireInk={rx263}
           job={win.window!.args!.job as PrintJob}
           onClose={win.close}
-          onAccept={() => {
+          onAccept={(_ink, trustedClick) => {
             const job = win.window!.args!.job as PrintJob
-            const actualLocalPrintId=filePrint(job, true)
+            const actualLocalPrintId=finishPrescription(job, true, trustedClick)
             if(rx263&&!actualLocalPrintId){win.close();return}
             win.close()
             setRecord('printed')
@@ -729,7 +746,12 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
           }}
         />
       )}
-      {win.is(MED_WINDOWS.history) && <PrescriptionHistoryWindow onClose={win.close} onReprint={() => setRecord('reprinted')} />}
+      {win.is(MED_WINDOWS.history) && <PrescriptionHistoryWindow onClose={win.close} onReprint={(items, trustedClick) => {
+        setRecord('reprinted')
+        if (trustedClick) void requestPrescriptionPrint(items, true)
+      }} />}
+      {printError && <StageMessageBox id="prescription-print-error" title="Prescription Print"
+        prefix="prescription-print-error-" buttons={[{ label: 'OK', value: 'ok' }]} onClose={() => setPrintError('')}>{printError}</StageMessageBox>}
       {win.is(MED_WINDOWS.renew) && (
         <RenewLtmWindow
           sourceProfile={rx263||harbourRenewal}

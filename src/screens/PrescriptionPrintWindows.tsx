@@ -72,7 +72,7 @@ export function useFilePrint() {
   const {chart}=usePatient();const open=useOpenWindow();
   const rows = useMedRows('rx')
   const [, update] = useMedSession()
-  return (job: PrintJob, signed: boolean) => {
+  return (job: PrintJob, signed: boolean, onFiled?: (items: readonly Med[]) => void) => {
     const picked = rows.filter((m) => job.include.includes(m.id))
     if (!picked.length) return
     recordCihFaxPreparation(chart,job.mode,signed,job.pharmacy,job.pharmacyName??'',job.fax,picked.map(m=>m.id))
@@ -89,6 +89,7 @@ export function useFilePrint() {
         signed, method: job.mode === 'sign-fax' ? 'FAX' : 'PRINT',
       }, ...s.printLog],
     }))
+    onFiled?.(picked)
     return localPrintId
   }
 }
@@ -249,7 +250,7 @@ export function findInteractions(onScript: Med[], longTerm: Med[], allergies: Mo
    Anyway · Cancel Print. The band colours are sampled off the capture. */
 const BAND_FILL: Record<InteractionSeverity, string> = { Major: '#ea8d9c', Moderate: '#e3894d', Minor: '#f2d27c' }
 
-export function DrugInteractionWindow({ found, onPrint, onClose, unavailableReason }: { found: Interaction[]; onPrint: () => void; onClose: () => void; unavailableReason?:string }) {
+export function DrugInteractionWindow({ found, onPrint, onClose, unavailableReason }: { found: Interaction[]; onPrint: (trustedClick: boolean) => void; onClose: () => void; unavailableReason?:string }) {
   const [show, setShow] = useState<'all' | 'drug-drug' | 'drug-adverse'>('all')
   const shut = useTickSet<string>()
   const openRows = useTickSet<number>()
@@ -270,7 +271,7 @@ export function DrugInteractionWindow({ found, onPrint, onClose, unavailableReas
     <StageWindow id={MED_WINDOWS.interaction} title="Drug Interaction Results" width={930} height={830} onClose={onClose}
       footer={<>
         <span className="pb-footer__spacer" />
-        <FooterButton primary onClick={onPrint} tutorialId="host.mois.command.print-anyway">Print Anyway</FooterButton>
+        <FooterButton primary onClick={event => onPrint(event.nativeEvent.isTrusted)} tutorialId="host.mois.command.print-anyway">Print Anyway</FooterButton>
         <FooterButton onClick={onClose} tutorialId="host.mois.command.cancel-print">Cancel Print</FooterButton>
         <span className="pb-footer__spacer" />
       </>}>
@@ -437,7 +438,7 @@ export function DoseTree({ med, rx = true, style }: { med?: Med; rx?: boolean; s
    - Print (F2) · Sign and Print · Sign and Fax · Sign and Task · Cancel. */
 export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose }: {
   include?: string[]
-  onPrint: (job: PrintJob) => void
+  onPrint: (job: PrintJob, trustedClick: boolean) => void
   onClose: () => void
 }) {
   const p = usePatient()
@@ -467,7 +468,7 @@ export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose
   const ph = pharmacies.find((x) => labelOf(x) === pharmacyLabel) ?? pharmacies[0]
   const job = (mode: PrintMode): PrintJob => ({ mode, include: rows.filter((m) => include.has(m.id)).map((m) => m.id), pharmacy, pharmacyName: ph?.name, printer, fax })
   const button = (mode: PrintMode, label: string, primary = false) => (
-    <FooterButton primary={primary} disabled={isRxLtm263(p.chart)&&include.size===0} onClick={() => onPrint(job(mode))} tutorialId={`host.mois.command.${mode === 'print' ? 'print-f2' : pbSlug(label)}`}>{label}</FooterButton>
+    <FooterButton primary={primary} disabled={isRxLtm263(p.chart)&&include.size===0} onClick={event => onPrint(job(mode), event.nativeEvent.isTrusted)} tutorialId={`host.mois.command.${mode === 'print' ? 'print-f2' : pbSlug(label)}`}>{label}</FooterButton>
   )
   const flag = (m: Med | undefined, key: string) => m?.record?.[key] === 'Y'
   const box: CSSProperties = { border: '1px solid var(--pb-border)', background: '#fff' }
@@ -475,6 +476,11 @@ export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose
     <>
     {connectionChoice&&<StageMessageBox id="rx263-add-pharmacy" title="Add New Connection?" prefix="rx263-pharmacy-" buttons={[{label:'Yes',value:'yes'},{label:'No',value:'no'}]} onClose={value=>{addRxLtm263Pharmacy(p.chart,connectionChoice,value==='yes');setConnectionChoice('')}}>Add this pharmacy as a new chart connection?</StageMessageBox>}
     <StageWindow id={MED_WINDOWS.selectToPrint} title="Select Medications to Print" width={1100} height={800} onClose={onClose}
+      onKeyDown={event => {
+        if (event.key !== 'F2' || event.repeat || picking || connectionChoice) return
+        event.preventDefault()
+        if (include.size) onPrint(job('print'), event.nativeEvent.isTrusted)
+      }}
       footer={<>
         <span className="pb-footer__spacer" />
         {button('print', 'Print (F2)', true)}
@@ -639,7 +645,7 @@ function SignaturePad({ strokes, setStrokes, colour, width }: { strokes: string[
   )
 }
 
-export function PleaseSignWindow({ job, onAccept, onClose, requireInk=false }: { job: PrintJob; onAccept: (ink:{present:boolean;count:number}) => void; onClose: () => void; requireInk?:boolean }) {
+export function PleaseSignWindow({ job, onAccept, onClose, requireInk=false }: { job: PrintJob; onAccept: (ink:{present:boolean;count:number}, trustedClick: boolean) => void; onClose: () => void; requireInk?:boolean }) {
   const p = usePatient()
   const meds = useMedRows('rx').filter((m) => job.include.includes(m.id))
   const [strokes, setStrokes] = useState<string[]>([])
@@ -695,7 +701,7 @@ export function PleaseSignWindow({ job, onAccept, onClose, requireInk=false }: {
           <PBButton wide command="sign-more" onClick={()=>setMore(value=>!value)}>{more?'Less...':'More...'}</PBButton>
           <span style={{ flex: '1 1 auto' }} />
           <PBButton wide command="sign-clear" onClick={() => setStrokes(() => [])}>Clear</PBButton>
-          <PBButton wide className="pb-btn--default" command="sign-accept" disabled={requireInk&&!strokes.length} onClick={()=>{if(strokes.length)setAcceptedInk(count=>count+1);onAccept({present:strokes.length>0,count:strokes.length})}}>Accept</PBButton>
+          <PBButton wide className="pb-btn--default" command="sign-accept" disabled={requireInk&&!strokes.length} onClick={event=>{if(strokes.length)setAcceptedInk(count=>count+1);onAccept({present:strokes.length>0,count:strokes.length},event.nativeEvent.isTrusted)}}>Accept</PBButton>
         </div>
       </div>
     </StageWindow>

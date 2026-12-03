@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, KeyboardEventHandler, MouseEventHandler, ReactNode } from 'react'
 import { usePatient } from '../data/patient-context'
 import { useReportDialog } from '../host/screen-windows'
 import { PBBand, PBButton, PBMessageBox, pbSlug } from '../pb'
@@ -19,7 +19,7 @@ export { DesktopLayer } from './dialogKit'
 import { DesktopLayer } from './dialogKit'
 
 export function StageWindow({
-  id, title, width, height, onClose, children, footer, style, bodyStyle, controls,
+  id, title, width, height, onClose, children, footer, style, bodyStyle, controls, onKeyDown,
 }: {
   /** the dialog id: reported as `host.dialog` and anchored `host.mois.dialog.<id>` */
   id: string
@@ -36,9 +36,11 @@ export function StageWindow({
       alone; the MAR Detail Record draws all three
       (evidence/MATRIX-R0766-date-time, R0763-ordered-by). */
   controls?: boolean
+  onKeyDown?: KeyboardEventHandler<HTMLDivElement>
 }) {
   return (
     <ModalWindow id={id} title={title} onClose={onClose} portal="inline" report zIndex={LAYER.stage} controls={controls}
+      layerAttrs={onKeyDown ? { onKeyDown } : undefined}
       windowStyle={{ ...clampTo(24, width, height), ...style }}>
       <div style={{ ...FACE, ...bodyStyle }}>
         {children}
@@ -78,7 +80,7 @@ export function StageMessageBox({
 /** A default-button footer entry: the one F2 presses. */
 export function FooterButton({ children, onClick, primary, disabled, tutorialId, wide = true }: {
   children: ReactNode
-  onClick?: () => void
+  onClick?: MouseEventHandler<HTMLButtonElement>
   primary?: boolean
   disabled?: boolean
   tutorialId?: string
