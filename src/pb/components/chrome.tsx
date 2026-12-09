@@ -295,7 +295,7 @@ function PBMenuList({
             owner={owner}
             open={flyout === j}
             onHover={() => setFlyout(m.menu ? j : null)}
-            onToggle={() => setFlyout(flyout === j ? null : j)}
+            onOpen={() => setFlyout(j)}
             onPick={onPick}
           />
         ),
@@ -306,14 +306,15 @@ function PBMenuList({
 
 /* One row of a drop-down, and the fly-out it may open beside itself. */
 function PBMenuRow({
-  item, menu, owner, open, onHover, onToggle, onPick,
+  item, menu, owner, open, onHover, onOpen, onPick,
 }: {
   item: PBMenuItem
   menu: string
   owner: string
   open: boolean
   onHover: () => void
-  onToggle: () => void
+  /** opens this row's fly-out */
+  onOpen: () => void
   onPick: () => void
 }) {
   const host = usePBInstrumentation()
@@ -330,7 +331,17 @@ function PBMenuRow({
         data-tutorial-id={item.label ? host?.anchor('menu', pbSlug(menu), pbSlug(item.label)) : undefined}
         onMouseEnter={onHover}
         onClick={() => {
-          if (item.menu) { onToggle(); return }
+          /* A fly-out's parent opens its fly-out and keeps it open: the
+             pointer's hover has usually opened it already, and a toggle
+             shut it again under the learner's click. Windows leaves a
+             cascading menu open when its parent is clicked. The click is
+             reported like any choice, so a lesson step "Thumbnail → Zoom"
+             is done by the press a learner makes on Zoom. */
+          if (item.menu) {
+            onOpen()
+            if (item.label) host?.report('menu', { menu: pbSlug(menu), item: pbSlug(item.label) })
+            return
+          }
           onPick()
           if (item.label) host?.report('menu', { menu: pbSlug(menu), item: pbSlug(item.label) })
           item.onSelect?.()
