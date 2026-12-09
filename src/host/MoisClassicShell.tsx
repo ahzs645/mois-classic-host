@@ -1286,7 +1286,16 @@ function Frame({
      by name — see host/screen-windows.tsx */
   const onActionRef = useRef(onAction)
   onActionRef.current = onAction
+  /* Every Refresh press the tutorial is told about, oldest first. MOIS's
+     Refresh re-reads what is already on screen, so it changes nothing else in
+     the snapshot; this log is how a step proves its Refresh was pressed. A
+     lesson grades it with a delta clause (one more entry than when the step
+     began), so the press is required however many Refreshes came before. */
+  const [refreshes, setRefreshes] = useState<HostRecord[]>([])
   const report_ = useCallback((id: string, payload?: HostRecord, result?: HostValue, source?: "user" | "derived") => {
+    if (id === 'host.mois.command' && payload?.command === 'refresh') {
+      setRefreshes((log) => [...log, { id: `refresh-${log.length + 1}` }])
+    }
     onActionRef.current?.(id, payload, result, source)
   }, [])
 
@@ -2043,7 +2052,7 @@ function Frame({
     daybook: daybookStamp(daybook),
     provider: pbSlug(daybookProvider),
     theme: theme === '' ? 'hybrid' : theme === 'pb-theme--flat' ? 'flat' : 'classic',
-    screen:{...screen,...(isMhsu266(chart)?{cihMhsu266EncounterStillOpen:mdi.instances.some(instance=>instance.key===`encounter:${chart}:500001`),cihMhsu266EncounterBackgroundForOrders:selected==='orders'&&mdi.instances.some(instance=>instance.key===`encounter:${chart}:500001`&&instance.background)}:{}),...sourceFaxOutcomes(),...aefiReturnOutcomes(),...mhkSchedulingSnapshot(),...tbRecommendationOutcomes(chart)},
+    screen:{...screen,refreshes,...(isMhsu266(chart)?{cihMhsu266EncounterStillOpen:mdi.instances.some(instance=>instance.key===`encounter:${chart}:500001`),cihMhsu266EncounterBackgroundForOrders:selected==='orders'&&mdi.instances.some(instance=>instance.key===`encounter:${chart}:500001`&&instance.background)}:{}),...sourceFaxOutcomes(),...aefiReturnOutcomes(),...mhkSchedulingSnapshot(),...tbRecommendationOutcomes(chart)},
     /* the last Ctrl+Shift+A: the dictionary entry of the field (its evidence
        ID, '' when the dictionary has none) and what MOIS answered */
     fieldAudit: { ...lastFieldAudit, registered: registeredFields.size },
@@ -2056,7 +2065,7 @@ function Frame({
       reviews: workspace.reviews.length,
       blend: workspace.blend,
     },
-  }), [tbRecommendationSession,mhkSchedulingSession,sourceFaxSession,lastFieldAudit, registeredFields, workspace, screen, apptRow, sched, basketAck, chart, openChart, claimPrompt, printOutput, printParams, daybook, daybookProvider, dialog, encounterDraft, invoicePaid, mdi.instances, module, roster, selected, stoppedReminders, reminderRows, reminderChart, tab, theme, view])
+  }), [refreshes,tbRecommendationSession,mhkSchedulingSession,sourceFaxSession,lastFieldAudit, registeredFields, workspace, screen, apptRow, sched, basketAck, chart, openChart, claimPrompt, printOutput, printParams, daybook, daybookProvider, dialog, encounterDraft, invoicePaid, mdi.instances, module, roster, selected, stoppedReminders, reminderRows, reminderChart, tab, theme, view])
   const stateRef = useRef(state)
   stateRef.current = state
 

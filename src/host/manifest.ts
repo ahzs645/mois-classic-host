@@ -3339,6 +3339,13 @@ export const moisClassicHostManifest: HostEmulatorManifest = {
     'host.screen.workspaceShares', 'host.screen.accountSaves',
     'host.screen.clericalSupportAccount', 'host.screen.primaryCareAssistantProfile', 'host.screen.readOnlyProfile',
     'host.screen.daybookAliasPresent', 'host.screen.resource', 'host.screen.resourceAppointments',
+    /* every Refresh press, oldest first ({ id }), graded with a delta clause:
+       Refresh re-reads the screen and changes nothing else (MoisClassicShell) */
+    'host.screen.refreshes',
+    /* the MOIS Viewer's own Save state (screens/MoisViewerWindow) */
+    'host.screen.viewerSaved', 'host.screen.viewerDirty',
+    /* which BUG report surface is up: list, template, library… (screens/CihMoisBugReportView) */
+    'host.screen.bugSurface',
     'host.module', 'host.node', 'host.view', 'host.tab', 'host.dialog',
     'host.patient', 'host.windows', 'host.draft', 'host.daybook', 'host.provider',
     'host.theme', 'host.invoice', 'host.appt', 'host.booked', 'host.basket', 'host.billed', 'host.reminderStopped',
