@@ -173,7 +173,12 @@ export const schedulerExtras = {
     const seriesOf = { ...state().seriesOf }
     for (const k of keys) delete seriesOf[k]
     const series = state().series
-      .map((s) => ({ ...s, keys: s.keys.filter((k) => !keys.includes(k)) }))
+      .map(s => {
+        if (!s.keys.some(k => keys.includes(k))) return s
+        const offsets = { ...s.offsets }
+        keys.forEach(key => { delete offsets[key] })
+        return { ...s, keys: s.keys.filter(k => !keys.includes(k)), offsets }
+      })
       .filter((s) => s.keys.length)
     set({ seriesOf, series, last: 'series-appointments-deleted' })
   },

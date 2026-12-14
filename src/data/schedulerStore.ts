@@ -1,6 +1,7 @@
 import {legacyResource286Only,legacyResource286ProviderOnly} from './cih-historical-resource286-session'
 import {SUS251_ROLES} from './cih-programme251-sus-contract'
 import {cihProgrammeProfiles,cihProgrammeDirectory} from './cih-programme-source'
+import { practiceBookingName } from './scheduler-practice'
 import { createStore, onSessionReset } from './sessionStore'
 import { SCHEDULER_TODAY, pad2 } from './clock'
 import { slug as pbSlug } from './text'
@@ -40,7 +41,7 @@ import { resetSchedulerExtras } from './schedulerExtras'
 
 export type DayRow = Appointment & { key: string }
 
-type Added = { key: string; provider: string; offset: number; row: Appointment; kind?: 'booked' | 'copy' | 'slot' }
+type Added = { key: string; waitingEntry?: string; provider: string; offset: number; row: Appointment; kind?: 'booked' | 'copy' | 'slot' }
 
 export type Recall = { chart: string; code: string; due: string; reminder: string }
 
@@ -82,7 +83,9 @@ export type SchedulerState = {
   shiftSelection: { owner: string; week: number; resource: boolean } | null
   /** the header menu's Turn Editor - On, and whether Save Layout was used */
   editor: boolean
-  layout: 'default' | 'saved'
+  layout: 'default' | 'saved' | 'modified'
+  widths: Record<string, number>
+  savedLayout: { columns: string[] | null; widths: Record<string, number> } | null
   /** the day book's column order while the editor has moved one */
   columns: string[] | null
   recalls: Recall[]
@@ -98,7 +101,7 @@ const initial = (): SchedulerState => ({
   blocks: initialReservationBlocks(), resourceBlocks: initialResourceBlocks(),
   shifts: initialShiftRows(), resourceShifts: initialResourceShiftRows(), shiftSelection: null,
   shiftWeeks:{}, resourceShiftWeeks:{}, shiftCopy:null,
-  editor: false, layout: 'default', columns: null, recalls: [], last: '', prefill: null,
+  editor: false, layout: 'default', columns: null, widths: {}, savedLayout: null, recalls: [], last: '', prefill: null,
 })
 
 /* a session store: back to the training data as each frame mounts
@@ -182,12 +185,11 @@ export function dayRows(s: SchedulerState, provider: string, offset: number): Da
 }
 
 /** Saved bookings appear in both their provider's and resource's day books. */
-export function resourceRows(resource: string, offset: number): DayRow[] {
-  const s = state()
+export function resourceRows(resource: string, offset: number, s = state()): DayRow[] {
   const base = resourceDayFor(resource, offset).map((row, i) => ({ ...row, key: `res:${resource}|${offset}|b${i}` }))
-  const added = s.added.filter(x => x.offset === offset && x.row.resource === resource && !s.removed.includes(x.key) && !legacyResource286ProviderOnly(x.key))
+  const added = s.added.filter(x => x.offset === offset && x.row.resource === resource && !legacyResource286ProviderOnly(x.key))
     .map(x => ({ ...x.row, key: x.key, provider: x.provider }))
-  return [...base, ...added].sort(byTime)
+  return [...base, ...added].filter(row => !s.removed.includes(row.key)).map(row => ({ ...row, as: s.statuses[row.key] ?? row.as })).sort(byTime)
 }
 
 export function rowAt(provider: string, offset: number, index: number): DayRow | undefined {
@@ -207,7 +209,13 @@ export function currentRow(s: SchedulerState = state()): DayRow | undefined {
 export function schedulerSnapshot(s: SchedulerState, provider: string, offset: number, index: number) {
   const rows = dayRows(s, provider, offset)
   const row = rows[index]
+  const namedBooking = s.added.find(entry => entry.key === s.current?.key && entry.kind === 'booked'
+    && !s.removed.includes(entry.key) && !entry.row.chart && practiceBookingName(entry.row.first, entry.row.last)
+    && entry.offset === 0 && entry.provider === provider && entry.row.hr === '15' && entry.row.mn === '15'
+    && Number(entry.row.n) === 3)
   return {
+    namedPracticeBooking: !!namedBooking && !s.charted[namedBooking.key],
+    registeredPracticeBooking: !!namedBooking && !!s.charted[namedBooking.key],
     /** the current appointment's time, `1000` */
     row: row ? `${row.hr}${row.mn}` : '',
     /** how many appointments the day holds (before Hide Status) */
@@ -221,7 +229,7 @@ export function schedulerSnapshot(s: SchedulerState, provider: string, offset: n
     billingSaved: !!row?.issue && !!s.billed[row.key] && s.savedBills[row.key] === row.issue,
     /** A saved local booking has its own time, patient and reason. No typed
         text crosses the tutorial boundary, and Save alone is insufficient. */
-    bookedComplete: s.added.some((entry) => entry.kind === 'booked'
+    bookedComplete: s.added.some((entry) => entry.kind === 'booked' && !s.removed.includes(entry.key)
       && Boolean(entry.row.chart && entry.row.first && entry.row.last && entry.row.reason.trim())
       && /^\d{1,2}$/.test(entry.row.hr) && Number(entry.row.hr) < 24
       && /^\d{1,2}$/.test(entry.row.mn) && Number(entry.row.mn) < 60
@@ -243,7 +251,7 @@ export function schedulerSnapshot(s: SchedulerState, provider: string, offset: n
 export const apptStatusOf = (s: SchedulerState, provider: string, offset: number, index: number) =>
   dayRows(s, provider, offset)[index]?.as ?? ''
 
-export const bookedCount = (s: SchedulerState) => s.added.filter((x) => x.kind === 'booked').length
+export const bookedCount = (s: SchedulerState) => s.added.filter((x) => x.kind === 'booked' && !s.removed.includes(x.key)).length
 export const billedCount = (s: SchedulerState) => Object.keys(s.billed).length
 
 /* --- the frame's bridge -------------------------------------------------------
@@ -304,10 +312,10 @@ export const schedulerStore = {
   },
 
   /** New Appointment ▸ Save Appointment */
-  book(provider: string, offset: number, draft: Parameters<typeof bookedAppointment>[0]) {
+  book(provider: string, offset: number, draft: Parameters<typeof bookedAppointment>[0], waitingEntry?: string) {
     const row = bookedAppointment(draft)
     const key = newKey()
-    set({ added: [...state().added, { key, provider, offset, row, kind: 'booked' }], current: { provider, offset, key }, last: 'booked', prefill: null })
+    set({ added: [...state().added, { key, provider, offset, row, kind: 'booked', ...(waitingEntry && { waitingEntry }) }], current: { provider, offset, key }, last: 'booked', prefill: null })
   },
 
   /** Create Appointment Series ▸ Continue, Create Series (art. 3266635):
@@ -389,9 +397,13 @@ export const schedulerStore = {
   /** Copy / Move Appointment Utility ▸ Continue */
   copyMoveAppointment(key: string, to: { provider: string; offset: number; hr: string; mn: string }, move: boolean) {
     const from = findRow(key)
-    if (!from) return
+    if (!from || state().removed.includes(key)) return
     const row: Appointment = { ...from.row, hr: to.hr || from.row.hr, mn: to.mn || from.row.mn, as: move ? from.row.as : '' }
     const added: Added = { key: newKey(), provider: to.provider, offset: to.offset, row, kind: 'copy' }
+    if (move) {
+      added.kind = from.kind ?? 'copy'
+      if (from.waitingEntry) added.waitingEntry = from.waitingEntry
+    }
     const statuses = { ...state().statuses }
     if (move && state().statuses[key]) statuses[added.key] = state().statuses[key]!
     set({
@@ -411,6 +423,11 @@ export const schedulerStore = {
     const added = rows.map((r) => {
       const { key: _key, ...row } = r
       const next: Added = { key: newKey(), provider: to.provider, offset: to.offset, row: { ...row, as: move ? r.as : '' }, kind: 'copy' }
+      if (move) {
+        const from = state().added.find(item => item.key === r.key)
+        next.kind = from?.kind ?? 'copy'
+        if (from?.waitingEntry) next.waitingEntry = from.waitingEntry
+      }
       if (move && r.as) statuses[next.key] = r.as
       return next
     })
@@ -461,10 +478,28 @@ export const schedulerStore = {
     set({ recalls: [...state().recalls, recall], last: 'recall-created' })
   },
 
-  setEditor(on: boolean) { set({ editor: on, last: on ? 'editor-on' : 'editor-off' }) },
-  saveLayout() { set({ layout: 'saved', last: 'layout-saved' }) },
-  resetLayout() { set({ layout: 'default', columns: null, last: 'layout-reset' }) },
-  setColumns(columns: string[]) { set({ columns, last: 'column-moved' }) },
+  setEditor(on: boolean) {
+    const saved = state().savedLayout
+    // Turning editing off restores the last committed settings for this session.
+    set({ editor: on, last: on ? 'editor-on' : 'editor-off', ...(!on && {
+      columns: saved?.columns ?? null, widths: saved?.widths ?? {}, layout: saved ? 'saved' as const : 'default' as const,
+    }) })
+  },
+  saveLayout() {
+    const { editor, columns, widths } = state()
+    if (editor) set({ savedLayout: { columns, widths }, layout: 'saved', last: 'layout-saved' })
+  },
+  resetLayout() {
+    if (state().editor) set({ layout: 'default', columns: null, widths: {}, savedLayout: null, last: 'layout-reset' })
+  },
+  setColumns(columns: string[]) {
+    if (state().editor) set({ columns, layout: 'modified', last: 'column-moved' })
+  },
+  resizeColumn(column: string, width: number) {
+    if (state().editor && Number.isFinite(width) && width >= 20 && width <= 500) {
+      set({ widths: { ...state().widths, [column]: width }, layout: 'modified', last: 'column-resized' })
+    }
+  },
 
   addBlock(owner: string, resource: boolean, block: ReservationBlock) {
     const key = resource ? 'resourceBlocks' : 'blocks'
@@ -546,9 +581,9 @@ export const schedulerStore = {
   done(last: string) { set({ last }) },
 }
 
-function findRow(key: string): { row: Appointment; provider: string; offset: number } | null {
+function findRow(key: string): Omit<Added, 'key'> | null {
   const added = state().added.find((x) => x.key === key)
-  if (added) return { row: added.row, provider: added.provider, offset: added.offset }
+  if (added) return added
   const [provider, off, b] = key.split('|')
   if (!provider || off === undefined || !b) return null
   const offset = Number(off)

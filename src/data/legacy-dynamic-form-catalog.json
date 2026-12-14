@@ -46,6 +46,9 @@
     "group": "Public Health",
     "sections": {
       "106": "PARKYN SCORE"
+    },
+    "windowObjects": {
+      "10000084": "106"
     }
   },
   "107": {
@@ -60,6 +63,9 @@
     "group": "PAIN MANAGEMENT",
     "sections": {
       "108": "BPI - SEVERITY SCORE"
+    },
+    "windowObjects": {
+      "10000065": "108"
     }
   },
   "109": {
@@ -67,6 +73,9 @@
     "group": "PAIN MANAGEMENT",
     "sections": {
       "109": "BPI - INTERFERENCE SCORE"
+    },
+    "windowObjects": {
+      "10000066": "109"
     }
   },
   "110": {
@@ -74,6 +83,9 @@
     "group": "PAIN MANAGEMENT",
     "sections": {
       "110": "BPI - RELIEF SCORE"
+    },
+    "windowObjects": {
+      "10000067": "110"
     }
   },
   "111": {
@@ -123,6 +135,9 @@
     "group": "PAIN MANAGEMENT",
     "sections": {
       "118": "UPAT"
+    },
+    "windowObjects": {
+      "10000068": "118"
     }
   },
   "119": {
@@ -177,6 +192,18 @@
       "310": "OTHER",
       "311": "EXAMINATION",
       "301": "RESOURCES"
+    },
+    "sectionOrder": [
+      "306",
+      "307",
+      "308",
+      "309",
+      "310",
+      "311",
+      "301"
+    ],
+    "windowObjects": {
+      "312": "301"
     }
   },
   "406": {
@@ -190,6 +217,23 @@
       "310": "OTHER",
       "401": "MEASURES",
       "402": "RESOURCES"
+    },
+    "sectionOrder": [
+      "406",
+      "307",
+      "308",
+      "309",
+      "310",
+      "401",
+      "402"
+    ],
+    "windowObjects": {
+      "407": "307",
+      "408": "308",
+      "409": "309",
+      "410": "310",
+      "411": "401",
+      "412": "402"
     }
   },
   "1100": {
@@ -198,6 +242,10 @@
     "sections": {
       "1101": "SCREENING GENERAL HEALTH",
       "1102": "GENERAL COMMENTS"
+    },
+    "windowObjects": {
+      "1111": "1101",
+      "1112": "1102"
     }
   },
   "1400": {
@@ -220,6 +268,10 @@
     "sections": {
       "1601": "OBSTETRICAL HISTORY",
       "1602": "CURRENT BIRTH EVENT"
+    },
+    "windowObjects": {
+      "10000070": "1601",
+      "10000071": "1602"
     }
   },
   "1700": {
@@ -227,6 +279,9 @@
     "group": "Public Health",
     "sections": {
       "1701": "BIRTH EVENT"
+    },
+    "windowObjects": {
+      "10000069": "1701"
     }
   },
   "1800": {
@@ -275,6 +330,40 @@
       "3511": "MANAGEMENT - PHARMACOLOGIC AND SURGICAL TREATMENTS",
       "3509": "RESOURCES - PATIENT HANDOUTS",
       "3510": "RESOURCES - PROVIDER"
+    },
+    "sectionOrder": [
+      "3501",
+      "3502",
+      "3503",
+      "3505",
+      "3507",
+      "3508",
+      "3504",
+      "3511",
+      "3509",
+      "3510"
+    ],
+    "windowObjects": {
+      "10000054": "3501",
+      "10000055": "3501",
+      "10000059": "3502",
+      "10000047": "3502",
+      "10000046": "3503",
+      "10000058": "3503",
+      "10000051": "3505",
+      "10000062": "3505",
+      "10000049": "3507",
+      "10000060": "3507",
+      "10000061": "3508",
+      "10000050": "3508",
+      "10000052": "3504",
+      "10000063": "3504",
+      "10000057": "3511",
+      "10000045": "3511",
+      "10000064": "3509",
+      "10000053": "3509",
+      "10000044": "3510",
+      "10000056": "3510"
     }
   },
   "3600": {
@@ -300,7 +389,28 @@
       "3617": "OTHER SUBSTANCES",
       "3618": "OVER-THE-COUNTER DRUGS",
       "3603": "TOBACCO"
-    }
+    },
+    "sectionOrder": [
+      "3601",
+      "3602",
+      "3604",
+      "3605",
+      "3606",
+      "3607",
+      "3619",
+      "3608",
+      "3609",
+      "3610",
+      "3611",
+      "3612",
+      "3613",
+      "3614",
+      "3615",
+      "3616",
+      "3617",
+      "3618",
+      "3603"
+    ]
   },
   "3700": {
     "title": "Communicable Disease",
@@ -325,6 +435,21 @@
       "3807": "SAFETY/INJURY PREVENTION",
       "3808": "SUPPORT/RESOURCES",
       "3809": "DISPOSITION/GENERAL COMMENTS"
+    },
+    "sectionOrder": [
+      "3801",
+      "3802",
+      "3803",
+      "3804",
+      "3805",
+      "3806",
+      "6000",
+      "3807",
+      "3808",
+      "3809"
+    ],
+    "windowObjects": {
+      "3810": "6000"
     }
   },
   "3900": {
@@ -342,6 +467,22 @@
       "3908": "PRENATAL EDUCATION",
       "3909": "SUPPORT/RESOURCES",
       "3910": "GENERAL COMMENTS"
+    },
+    "sectionOrder": [
+      "3901",
+      "3902",
+      "3903",
+      "3904",
+      "3905",
+      "3906",
+      "6000",
+      "3907",
+      "3908",
+      "3909",
+      "3910"
+    ],
+    "windowObjects": {
+      "3911": "6000"
     }
   },
   "4000": {

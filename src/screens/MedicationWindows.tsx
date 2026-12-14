@@ -6,6 +6,8 @@ import {
   type DrugRow, type FavouriteRow,
 } from '../data/medications'
 import { usePatient } from '../data/patient-context'
+import { MEDICATION_TRAINING_SOURCE } from '../data/medication-code-training'
+import { TrainingMedicationReview } from './TrainingMedicationReview'
 import { stageStamp } from '../data/clock'
 import { MOIS_TODAY } from '../data/patients'
 import { registerScreenWindows } from '../host/screen-windows'
@@ -72,6 +74,15 @@ export function DrugLookupWindow({ initial = '', onPick, onClose,sourceRows }: {
   onClose: () => void
 }) {
   const [source, setSource] = useState('ALL')
+  const [comparing, setComparing] = useState(false)
+  const sources = ['ALL', 'CDIC', 'NATUROPATHIC DRUG LIST']
+  // Restricted lessons supply their own lookup and never see fixture IDs.
+  if (!sourceRows) sources.push(MEDICATION_TRAINING_SOURCE)
+  const training = !sourceRows && comparing
+  function chooseSource(next: string) {
+    setComparing(next === MEDICATION_TRAINING_SOURCE)
+    if (next !== MEDICATION_TRAINING_SOURCE) setSource(next)
+  }
   const box = (key: keyof DrugRow) => ({ key, anchor: `drug-${key}` })
   const { shown: rows, filterRow } = useColumnFilters(
     sourceRows??drugList,
@@ -92,6 +103,7 @@ export function DrugLookupWindow({ initial = '', onPick, onClose,sourceRows }: {
   return (
     <StageWindow id={MED_WINDOWS.drugLookup} title="Advanced Lookup Service" width={1000} height={690} onClose={onClose}
       bodyStyle={{ padding: 8, gap: 6 }}>
+      {training ? <TrainingMedicationReview back={() => setComparing(false)} close={onClose} /> : <>
       <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0, border: '1px solid var(--pb-border)' }}>
         <div className="pb-band--ruled">
           <PBBand right={<span style={{ background: 'var(--pb-yellow)', padding: '0 30px 0 6px', alignSelf: 'stretch', display: 'flex', alignItems: 'center' }}>Row Count = {rows.length}</span>}>
@@ -129,10 +141,12 @@ export function DrugLookupWindow({ initial = '', onPick, onClose,sourceRows }: {
         ok={{ command: 'drug-lookup-ok', tutorialId: 'host.mois.command.drug-lookup-ok', isDefault: true, disabled: !row, onClick: () => row && onPick(row) }}
         cancel={{ onClick: onClose }}
       />
+      </>}
       <div className="pb-row" style={{ flex: 'none', gap: 8 }} data-tutorial-id="host.mois.field.drug-source">
         <span>Source:</span>
-        <PBSelect w={190} value={source} onChange={(e) => setSource(e.target.value)} options={['ALL', 'CDIC', 'NATUROPATHIC DRUG LIST']} />
-        <PBCheckbox label="Save on Close" />
+        <PBSelect w={190} aria-label="Drug source" value={training ? MEDICATION_TRAINING_SOURCE : source} onChange={e => chooseSource(e.target.value)} options={sources} />
+        {!training && <PBCheckbox label="Save on Close" />}
+        {!sourceRows && !training && <PBButton command="training-product-open" onClick={() => setComparing(true)}>Compare training codes</PBButton>}
       </div>
     </StageWindow>
   )
@@ -160,7 +174,7 @@ export function DoseWizardWindow({ med, multi: startMulti = false, onSave, onClo
   const p = usePatient()
   const [multi, setMulti] = useState(med?.ordinaryDoseState?.multi??startMulti)
   const [editGroup,setEditGroup]=useState<number|null>(null),[groupAmount,setGroupAmount]=useState(''),[groupUnit,setGroupUnit]=useState('DAY'),[doseRequired,setDoseRequired]=useState(false)
-  useScreenReport({ doseWizardMulti: multi })
+
   const line = (): DoseLine => sourceProfile?({dose:'',units:'',route:'',freq:''}):({ dose: '1', units: 'TAB', route: 'ORAL', freq: 'DAILY' })
   const [single, setSingle] = useState<DoseLine[]>(()=>med?.ordinaryDoseState?.single??[line()])
   const [amount, setAmount] = useState(med?.ordinaryDoseState?.amount??(sourceProfile?'':'30'))
@@ -174,6 +188,11 @@ export function DoseWizardWindow({ med, multi: startMulti = false, onSave, onClo
     { duration: '1 WEEK', doses: [{ dose: '1.5', units: 'Tablet', route: 'ORAL', freq: 'AM' }] },
     { duration: '1 WEEK', doses: [{ dose: '1.5', units: 'Tablet', route: 'ORAL', freq: 'AM' }, { dose: '0.5', units: 'Tablet', route: 'ORAL', freq: 'PM' }] },
   ]))
+  useScreenReport({
+    doseWizardMulti: multi,
+    doseWizardFirstDuration: multi ? groups[0]?.duration ?? '' : '',
+    doseWizardSecondDuration: multi ? groups[1]?.duration ?? '' : '',
+  })
   const [initialDosing]=useState(()=>JSON.stringify({single,groups,amount,amountUnits,multi}))
   const text = (d: DoseLine) => `${d.dose} ${d.units} ${d.route} ${d.freq}`
   const save = (close: boolean) => {const noteOnly=sourceNoteOnly&&!!med&&JSON.stringify({single,groups,amount,amountUnits,multi})===initialDosing;if(sourceProfile&&!noteOnly&&(multi?groups.some(g=>!/^\d+(?:\.\d+)? (?:DAY|WEEK|MONTH)$/.test(g.duration)||g.doses.some(d=>!d.dose||!Number.isFinite(Number(d.dose))||Number(d.dose)<=0||!d.units||!d.route||!d.freq)):(!sourceLtmDoseOnly&&(!amount||!Number.isFinite(Number(amount))||Number(amount)<=0))||single.some(d=>!d.dose||!Number.isFinite(Number(d.dose))||Number(d.dose)<=0||!d.units||!d.route||!d.freq))){setDoseRequired(true);return}onSave({... (noteOnly&&med?{dose:med.dose,amount:med.amount,dispense:med.dispense,doses:[...med.doses]}:multi

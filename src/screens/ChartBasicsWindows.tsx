@@ -832,7 +832,12 @@ function PatientTextDialog({ onClose }: { onClose: () => void }) {
   const [editing, setEditing] = useState(false)
   const [description, setDescription] = useState('')
   const [text, setText] = useState('')
-  useScreenReport(editing ? { prompt: 'patient-text-entry' } : {})
+  useScreenReport({
+    ...(editing ? { prompt: 'patient-text-entry' } : {}),
+    cihPatientTextSaved: !editing && description.trim() === 'Low-sodium diet advice'
+      && texts[cur]?.author === SESSION_LOGIN && texts[cur]?.description === description.trim()
+      && texts[cur]?.text === text,
+  })
   const select = () => {
     const entry = texts[cur]
     if (!entry) return

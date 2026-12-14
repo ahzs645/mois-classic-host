@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react'
 import type { Patient } from '../../data/patients'
 import { usePatientRoster } from '../../data/patient-context'
 import { registerCihPatient, registrationMinimumData } from '../../data/cih-registration-session'
+import { practiceRegistration } from '../../data/scheduler-practice'
 import { useScreenReport } from '../../host/screen-state'
 import { DemographicLookupDialog, geographicTerms } from '../DemographicDialogs'
 import { PBButton, PBCheckbox, PBInput, PBLookup, PBSelect } from '../../pb'
@@ -53,7 +54,11 @@ function QuickRegistration({ close, args }: AreaWindowProps) {
   const [cityOpen, setCityOpen] = useState(false)
   const edit = (key: keyof Patient, value: string) => setDraft(d => ({ ...d, [key]: value }))
   const input = (key: keyof Patient, w: number) => <PBInput w={w} data-tutorial-id={`host.mois.field.quick-registration-${key}`} aria-label={`Quick registration ${key}`} value={String(draft[key] ?? '')} onChange={e => edit(key, e.target.value)} />
-  useScreenReport({ cihQuickRegistrationMinimumData: registrationMinimumData(draft), cihQuickRegistrationMissingData: error })
+  useScreenReport({
+    cihQuickRegistrationMinimumData: registrationMinimumData(draft),
+    cihQuickRegistrationMissingData: error,
+    practiceRegistrationReady: practiceRegistration(draft),
+  })
   const register = () => {
     const sourceLab=args.sourceArchivedLab===true&&cihArchivedLabs.get().enabled&&cihArchivedLabs.get().kind==='registration'
     const sourceCdx=args.sourceCdxRegistration===true&&cdxQualitySource.get().enabled&&cdxQualitySource.get().kind==='registration'

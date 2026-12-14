@@ -10,7 +10,7 @@ import { toDots } from '../data/clock'
 import { ChartHeaderIdentity, usePatient } from '../data/patient-context'
 import { SUMMARY_DEFAULT_ACCENT, SUMMARY_SELECTED_ROW } from '../data/summary'
 import { useScreenReport } from '../host/screen-state'
-import { PBButton, PBCommandRow, PBDataWindow, PBPatientBand, PBViewHeader, type PBColumn, type PBCommand } from '../pb'
+import { PBButton, PBCommandRow, PBDataWindow, PBPatientBand, PBViewHeader, usePBInstrumentation, type PBColumn, type PBCommand } from '../pb'
 import { LAYER, ModalWindow } from './dialogKit'
 import { registerFolderView, type FolderViewProps } from './folderViewRegistry'
 import { ChartIdentityStrip } from './patientKit'
@@ -157,6 +157,7 @@ export function FolderSummaryView({ node, openNode, open,sourceEdition }: Folder
   const rows = useSummaryRows(node, spec)
   useScreenReport(node==='issues'?source755RiskOutcomes(patient.chart,rows.flatMap(r=>r.recordId?[r.recordId]:[])):{})
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
+  const instrumentation = usePBInstrumentation()
   const [torn, setTorn] = useState(false)
   const [tornCollapsed, setTornCollapsed] = useState<Set<string>>(() => new Set())
   useScreenReport({ rows: rows.length,cihLocalConditionFolderSummaryVisible:rows.some(r=>r.sourceCondition),cihImmunizationRiskHealthSummaryVisible:rows.some(r=>r.target==='risks'),cihImmunizationRiskTearOff:torn })
@@ -179,7 +180,10 @@ export function FolderSummaryView({ node, openNode, open,sourceEdition }: Folder
       <ChartIdentityStrip />
       <SummaryGrid spec={spec} rows={rows} collapsed={collapsed} setCollapsed={setCollapsed} onLink={(target,id)=>{if(id)selectCihHealthCondition(patient.chart,id);openNode(target??spec.target)}} />
       {torn && (
-        <ModalWindow id="summary-tear-off" title="Summary" onClose={() => setTorn(false)} controls child={false}
+        <ModalWindow id="summary-tear-off" title="Summary" onClose={() => {
+          setTorn(false)
+          instrumentation?.report('closeDialog', {})
+        }} controls child={false}
           portal="inline" report zIndex={LAYER.stage}
           windowStyle={{ width: 'min(827.5px, calc(100% - 8px))', height: 'min(695px, calc(100% - 8px))' }}>
           <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', background: '#fff' }}>

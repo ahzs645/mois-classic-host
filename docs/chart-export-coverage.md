@@ -38,7 +38,20 @@ commit the PDF files or decoded letter text.
 
 The older `Dynamic Form dump.csv` supplied separately has 148 section rows for
 42 distinct MOIS window IDs. `scripts/extract-dynamic-form-catalog.py` retains
-their names, groups and section captions in `legacy-dynamic-form-catalog.json`.
+their names, groups, section captions and display order in `legacy-dynamic-form-catalog.json`.
+The enriched layout catalog supplies 39 object-to-subform mappings across 13 windows
+where the two IDs differ. The saved-form viewer looks up captions and display order
+within each window. For example, Rheumatoid Arthritis Followup (406) uses object
+407 for subform 307. Distinct objects keep their original IDs and saved answers,
+even when they share a subform. An unknown section retains its numeric label.
+
+To regenerate the catalog, run
+`python3 scripts/extract-dynamic-form-catalog.py '/path/to/Dynamic Form dump.csv' --layouts /path/to/mois-raw-dynamic-layouts/all.json`
+from this host. The script also accepts the gzip archive of the CSV. The layout
+catalog must match the CSV's SHA-256. When embedded in Webforms, the script
+defaults to the layout catalog under the Webforms `data` directory.
+Running on the CSV alone in a standalone checkout omits window-object mappings.
+
 The folder's parsed output has 19 complete forms and 25 subforms; the 19
 complete forms are already present in the Webforms preset library, with newer
 field mapping enrichment, so this import does not replace those payloads.

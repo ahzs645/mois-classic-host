@@ -53,7 +53,7 @@ export function ChartNavigatorWindow({ rows = chartNavigatorRows, onOpenChart, o
   const excluded = useTickSet<string>()
   /* how many charts are loaded and excluded, and which is current — a Mail
      Merge lesson grades the Exclude it asked for */
-  useScreenReport({ navigatorRows: rows.length, excluded: excluded.size, navigatorChart: rows[current]?.chart ?? '', navigatorMinimized: minimized })
+  useScreenReport({ navigatorRows: rows.length, excluded: excluded.size, navigatorSecondExcluded: !!rows[1] && excluded.has(rows[1].chart), navigatorChart: rows[current]?.chart ?? '', navigatorMinimized: minimized })
 
   if (minimized) return <div style={{ position: 'absolute', bottom: 0, left: 220, zIndex: 80 }}><PBButton command="navigator-restore" onClick={onRestore}>Chart Navigator</PBButton></div>
 

@@ -849,6 +849,7 @@ export function BasketFolderView({
                       data-tutorial-id={`host.mois.cell.clip-${rowSlug(r)}`}
                       onDoubleClick={(e) => {
                         e.stopPropagation()
+                        host?.report('activateCell', { cell: 'clip-' + rowSlug(r) })
                         if(isPostCovidSource(String(r.chart))&&r.sourceOrderId===POSTCOVID_ORDER&&count)openWindow('cih-postcovid-referral',{order:r.sourceOrderId});else openWindow('basket-attachments', { ...basketRowArgs(folder, r), attachments: count })
                       }}
                     >

@@ -181,6 +181,10 @@ export function useMeasuresFolder(node: string, rows: Record<string, string>[], 
     ...movedMeasureSnapshot(),
     draft:draft||Object.keys(chartDrafts).length>0,
     cihMeasureSaved: session.measureRows.length > 0,
+    cihNonNhMeasureFiled: session.measureRows.some(row =>
+      row.chart === chart && row.code === 'TRAIN-CT-NON-NH' && !!row.test && row.status === 'F'),
+    cihFirstFaxMeasureFiled: session.measureRows.some(row =>
+      row.chart === chart && row.code === 'TRAIN-RCD-A' && !!row.test && !!row.value && row.status === 'F'),
     cihVatProvidedSaved: session.measureRows.some(r=>r.code==='NH0023'&&r.collected==='2026.07.14'&&r.by==='TRAINING CLINICIAN'&&r.value==='10'),
     cihTitreSaved: session.measureRows.some(r => r.code === '238' && r.collected === '2026.07.14' && r.by === 'TRAINING CLINICIAN' && r.encounter === '531588' && r.value === 'TRAINING RESULT' && r.flag === 'A'),
     cihSuicideProvidedRiskSaved:session.measureRows.some(row=>row.code==='42762'&&row.collected==='2026.07.14'&&row.by==='TRAINING CLINICIAN'&&row.encounter==='531588'&&row.value==='HIGH'),

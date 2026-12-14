@@ -204,10 +204,20 @@ const baseName = (m: Med) => ((m.generic || m.med).split(/[\s(]/)[0] ?? '').toLo
 /** An LTM row and the prescription it reads are one record on this stage. */
 const recordId = (m: Med) => m.id.replace(/^ltm-/, '')
 
-export function findInteractions(onScript: Med[], longTerm: Med[], allergies: MoisRecord[]): Interaction[] {
+const sampleNames = new Set(DRUG_PAIRS.flatMap(pair => [pair.a, pair.b]))
+
+/** A name in the seven example pairs does not establish product identity,
+ * ingredient coverage, or that all combinations of those names were tested.
+ * Count each Rx / LTM mirror once. Keep the reaction results separate. */
+export function reviewInteractions(onScript: Med[], longTerm: Med[], allergies: MoisRecord[]) {
   const out: Interaction[] = []
   const seen = new Set<string>()
-  const others = [...onScript, ...longTerm.filter((m) => !m.end)]
+  const others = [...onScript, ...longTerm.filter((m) => !m.end && !m.voided)]
+  const names = new Map<string, string>()
+  for (const row of others) {
+    const id = recordId(row)
+    if (!names.has(id)) names.set(id, baseName(row))
+  }
   for (const m of onScript) {
     const a = baseName(m)
     if (!a) continue
@@ -237,7 +247,27 @@ export function findInteractions(onScript: Med[], longTerm: Med[], allergies: Mo
       })
     }
   }
-  return out
+  const outside = [...names.values()].filter(name => !sampleNames.has(name)).length
+  return { found: out, coverage: { outside, total: names.size } }
+}
+
+type InteractionReview = ReturnType<typeof reviewInteractions>
+
+export function findInteractions(onScript: Med[], longTerm: Med[], allergies: MoisRecord[]): Interaction[] {
+  return reviewInteractions(onScript, longTerm, allergies).found
+}
+
+function SampleNotice({ review }: { review?: InteractionReview }) {
+  return (
+    <div role="status" style={{ background: '#fff6d8', color: '#382b0b', padding: '4px 8px', lineHeight: 1.35, flex: 'none' }}>
+      <b>Training only.</b> {DRUG_PAIRS.length} example drug pairs by name and limited reaction matching.
+      {' '}Product codes and combinations are unverified. No clinical safety check.
+      {review && <div>
+        Names outside the sample: {review.coverage.outside} of {review.coverage.total} medication records.
+        {' '}{review.found.length ? 'Sample results available.' : 'No sample match.'}
+      </div>}
+    </div>
+  )
 }
 
 /* --- Drug Interaction Results ----------------------------------------------
@@ -250,7 +280,7 @@ export function findInteractions(onScript: Med[], longTerm: Med[], allergies: Mo
    Anyway · Cancel Print. The band colours are sampled off the capture. */
 const BAND_FILL: Record<InteractionSeverity, string> = { Major: '#ea8d9c', Moderate: '#e3894d', Minor: '#f2d27c' }
 
-export function DrugInteractionWindow({ found, onPrint, onClose, unavailableReason }: { found: Interaction[]; onPrint: (trustedClick: boolean) => void; onClose: () => void; unavailableReason?:string }) {
+export function DrugInteractionWindow({ found, onPrint, onClose, unavailableReason, coverage }: { found: Interaction[]; coverage?: InteractionReview['coverage']; onPrint: (trustedClick: boolean) => void; onClose: () => void; unavailableReason?:string }) {
   const [show, setShow] = useState<'all' | 'drug-drug' | 'drug-adverse'>('all')
   const shut = useTickSet<string>()
   const openRows = useTickSet<number>()
@@ -291,8 +321,9 @@ export function DrugInteractionWindow({ found, onPrint, onClose, unavailableReas
             Showing interactions, including Adverse Reactions, for drugs on this Prescription between themselves and with the Long Term Medication list.
           </div>
         </div>
+        {!unavailableReason && <SampleNotice review={coverage && { found, coverage }} />}
         <div data-tutorial-id="host.mois.group.interactions" style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }}>
-          {bands.length === 0 ? <div className="pb-dw__empty">{unavailableReason??'No interactions found.'}</div> : bands.map((band) => {
+          {bands.length === 0 ? <div className="pb-dw__empty">{unavailableReason ?? (found.length ? 'No sample results for this filter.' : 'No sample match.')}</div> : bands.map((band) => {
             const open = !shut.has(band.key)
             return (
               <div key={band.key}>
@@ -436,7 +467,8 @@ export function DoseTree({ med, rx = true, style }: { med?: Med; rx?: boolean; s
      file) and the note under them; Printer: Default / Fax: DEFAULT, each
      with "Change..."
    - Print (F2) · Sign and Print · Sign and Fax · Sign and Task · Cancel. */
-export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose }: {
+export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose, reviewSelection }: {
+  reviewSelection?: (job: PrintJob) => InteractionReview
   include?: string[]
   onPrint: (job: PrintJob, trustedClick: boolean) => void
   onClose: () => void
@@ -473,8 +505,6 @@ export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose
   const flag = (m: Med | undefined, key: string) => m?.record?.[key] === 'Y'
   const box: CSSProperties = { border: '1px solid var(--pb-border)', background: '#fff' }
   return (
-    <>
-    {connectionChoice&&<StageMessageBox id="rx263-add-pharmacy" title="Add New Connection?" prefix="rx263-pharmacy-" buttons={[{label:'Yes',value:'yes'},{label:'No',value:'no'}]} onClose={value=>{addRxLtm263Pharmacy(p.chart,connectionChoice,value==='yes');setConnectionChoice('')}}>Add this pharmacy as a new chart connection?</StageMessageBox>}
     <StageWindow id={MED_WINDOWS.selectToPrint} title="Select Medications to Print" width={1100} height={800} onClose={onClose}
       onKeyDown={event => {
         if (event.key !== 'F2' || event.repeat || picking || connectionChoice) return
@@ -512,6 +542,7 @@ export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0, margin: '0 6px', border: '1px solid var(--pb-border)', borderTop: 0, ['--pb-dw-select' as string]: '#fdffc9' }}>
         <PBBand>Prescription List</PBBand>
+        {reviewSelection && <SampleNotice review={include.size ? reviewSelection(job('print')) : undefined} />}
         <PBDataWindow
           flush zebra={false} style={{ flex: '1 1 auto', minHeight: 0 }}
           rows={rows}
@@ -593,8 +624,9 @@ export function SelectMedsToPrintWindow({ include: preset = [], onPrint, onClose
           onPick={(name) => { if (picking === 'printer') setPrinter(name); else setFax(name); setPicking(null) }}
         />
       )}
+      {/* Inherit the print window's layer so both choices are reachable. */}
+      {connectionChoice&&<StageMessageBox id="rx263-add-pharmacy" title="Add New Connection?" prefix="rx263-pharmacy-" buttons={[{label:'Yes',value:'yes'},{label:'No',value:'no'}]} onClose={value=>{addRxLtm263Pharmacy(p.chart,connectionChoice,value==='yes');setConnectionChoice('')}}>Add this pharmacy as a new chart connection?</StageMessageBox>}
     </StageWindow>
-    </>
   )
 }
 
@@ -624,7 +656,7 @@ function signedOn(): string {
 }
 
 function SignaturePad({ strokes, setStrokes, colour, width }: { strokes: string[]; setStrokes: (fn: (s: string[]) => string[]) => void; colour:string; width:number }) {
-  const drawing = useRef(false)
+  const drawing = useRef<{ start: string; moved: boolean } | null>(null)
   const svg = useRef<SVGSVGElement>(null)
   const point = (e: ReactPointerEvent) => {
     const r = svg.current!.getBoundingClientRect()
@@ -635,10 +667,23 @@ function SignaturePad({ strokes, setStrokes, colour, width }: { strokes: string[
       ref={svg}
       data-tutorial-id="host.mois.field.signature-pad"
       style={{ display: 'block', width: '100%', height: 84, background: '#fff', border: '1px solid #a0a0a0', touchAction: 'none' }}
-      onPointerDown={(e) => { drawing.current = true; const pt = point(e); setStrokes((s) => [...s, pt]) }}
-      onPointerMove={(e) => { if (!drawing.current) return; const pt = point(e); setStrokes((s) => [...s.slice(0, -1), `${s[s.length - 1]} ${pt}`]) }}
-      onPointerUp={() => { drawing.current = false }}
-      onPointerLeave={() => { drawing.current = false }}
+      onPointerDown={(e) => { drawing.current = { start: point(e), moved: false } }}
+      onPointerMove={(e) => {
+        const stroke = drawing.current
+        if (!stroke) return
+        const pt = point(e)
+        // A click alone produces no visible line and must not count as ink.
+        if (!stroke.moved) {
+          if (stroke.start === pt) return
+          stroke.moved = true
+          setStrokes((s) => [...s, `${stroke.start} ${pt}`])
+        } else {
+          setStrokes((s) => [...s.slice(0, -1), `${s[s.length - 1]} ${pt}`])
+        }
+      }}
+      onPointerUp={() => { drawing.current = null }}
+      onPointerCancel={() => { drawing.current = null }}
+      onPointerLeave={() => { drawing.current = null }}
     >
       {strokes.map((pts, i) => <polyline key={i} points={pts} fill="none" stroke={colour} strokeWidth={width} strokeLinejoin="round" strokeLinecap="round" />)}
     </svg>

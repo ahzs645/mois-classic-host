@@ -47,6 +47,7 @@ import {cihProgrammeProfiles,CIH_PROGRAMME_CONFIG} from '../data/cih-programme-s
 import {validProgrammeAppointment} from '../data/cih-programme-scheduling'
 import {isCihFallsSource} from '../data/cih-source-measure-panels'
 import { useProviderRoster, useResourceRoster } from '../data/user-account-session'
+import { practiceBookingName } from '../data/scheduler-practice'
 import { useScreenReport } from '../host/screen-state'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -59,6 +60,7 @@ import { usePatient,usePatientRoster } from '../data/patient-context'
 import {
   currentRow, dayRows, offsetOfStamp, schedulerStore, stampOf, useSchedulerStore,
 } from '../data/schedulerStore'
+import { waitingRecord, bookWaitingEntry } from '../data/waiting-list'
 import { DESKTOP_PROVIDER } from '../data/schedulerPrintReports'
 import { argStr } from '../data/text'
 import { registerAreaWindow, type AreaWindowProps } from './areaWindowRegistry'
@@ -110,10 +112,13 @@ export function NewAppointmentDialog({ args, close }: AreaWindowProps) {
   const harbour=isHarbourScheduling(patient.chart),harbourValid=()=>validHarbourAppointment(patient.chart,{provider,date,hr,mn,slots,chart,first,last,code,mode,location,resource,reason})
   const encounterArea = useEncounterSession()
   const encounters = useChartRecords('encounter', 'dtm_appoint')
+  const waitingKey = argStr(args.waitingEntry)
+  const [bookingIssue, setBookingIssue] = useState('')
   const fromLink = args.from === 'link'
   /* the link fills the highlighted record's patient: the day book's current
      row when the Scheduler has one, the open chart otherwise */
   const [prefill] = useState(() => {
+    if (waitingKey) return waitingRecord(waitingKey) ?? null
     if (!fromLink) return null
     if (sched.prefill) return sched.prefill
     const row = currentRow(sched)
@@ -135,7 +140,7 @@ export function NewAppointmentDialog({ args, close }: AreaWindowProps) {
   const [chart, setChart] = useState(prefill?.chart ?? '')
   const [first, setFirst] = useState(prefill?.first ?? '')
   const [last, setLast] = useState(prefill?.last ?? '')
-  const [reason, setReason] = useState('')
+  const [reason, setReason] = useState(() => waitingRecord(waitingKey)?.reason ?? '')
   const timeReady = /^\d{1,2}$/.test(hr) && Number(hr) < 24
     && /^\d{1,2}$/.test(mn) && Number(mn) < 60
     && /^\d+$/.test(slots) && Number(slots) > 0
@@ -144,6 +149,7 @@ export function NewAppointmentDialog({ args, close }: AreaWindowProps) {
     clericalMonthAppointmentProvider:isClericalMonth(patient.chart)?provider:'',
     clericalMonthAppointmentDate:isClericalMonth(patient.chart)?date:'',
     appointmentTimeReady: timeReady,
+    appointmentPracticeName: !chart && practiceBookingName(first, last),
     appointmentHour: timeReady ? Number(hr) : null,
     appointmentMinute: timeReady ? Number(mn) : null,
     appointmentSlots: timeReady ? Number(slots) : null,
@@ -157,6 +163,7 @@ export function NewAppointmentDialog({ args, close }: AreaWindowProps) {
   /* a lesson "types" by passing the values; apply every time they change */
   const typed = JSON.stringify(args)
   useEffect(() => {
+    if (waitingKey) return
     const a = JSON.parse(typed) as Record<string, unknown>
     if (argStr(a.hr)) setHr(argStr(a.hr))
     if (argStr(a.mn)) setMn(argStr(a.mn))
@@ -196,6 +203,12 @@ export function NewAppointmentDialog({ args, close }: AreaWindowProps) {
   const phaseIIReservationValid=phaseII&&provider==='IPT 1 MHAC 3 PRG'&&date===PHASEII_GROUP_DATE&&hr==='11'&&mn==='00'&&slots==='12'&&code==='X'&&!chart&&!first&&!last&&!mode&&!location&&!resource&&reason==='GROUP VISIT'
   const sourceCallValid=()=>validCall290Appointment(patient.chart,{provider,date,hr,mn,slots,chart,first,last,code,mode,location,resource,reason})
   const save = () => {
+    if (waitingKey) {
+      const issue = bookWaitingEntry(waitingKey, { provider, date, hr, mn, slots, code, mode, location, resource, reason })
+      if (issue) setBookingIssue(issue)
+      else close()
+      return
+    }
     if(!canCreateIce2026Appointment(patient.chart,{provider,date,hr,mn,slots,chart,first,last,code,mode,location,resource,reason}))return
     if(!sourceCallValid())return
     if(isCall290(patient.chart)&&chart&&!call290DoubleConfirmed()&&booked.some(row=>row.hr===hr&&row.mn===mn&&!!row.chart)){setSourceDoubleWarning(true);return}
@@ -246,7 +259,7 @@ export function NewAppointmentDialog({ args, close }: AreaWindowProps) {
                   <PBLookup
                     w={120}
                     name="chart" fieldId="host.mois.field.chart"
-                    value={chart}
+                    value={chart} disabled={!!waitingKey}
                     onChange={pickChart}
                     onEnter={pickChart}
                     /* the lookup picks the chart that is open */
@@ -255,9 +268,9 @@ export function NewAppointmentDialog({ args, close }: AreaWindowProps) {
                 </div>
                 <div className="pb-row" style={{ gap: 6, paddingTop: 3 }}>
                   <span className="pb-form__label" style={{ width: 72 }}>First Name</span>
-                  <PBInput w={120} value={first} onChange={(e) => setFirst(e.target.value.toUpperCase())} data-tutorial-id="host.mois.field.appt-first" />
+                  <PBInput w={120} value={first} readOnly={!!waitingKey} onChange={(e) => setFirst(e.target.value.toUpperCase())} data-tutorial-id="host.mois.field.appt-first" />
                   <span className="pb-form__label" style={{ width: 66 }}>Last Name</span>
-                  <PBInput w={120} value={last} onChange={(e) => setLast(e.target.value.toUpperCase())} data-tutorial-id="host.mois.field.appt-last" />
+                  <PBInput w={120} value={last} readOnly={!!waitingKey} onChange={(e) => setLast(e.target.value.toUpperCase())} data-tutorial-id="host.mois.field.appt-last" />
                 </div>
               </PBGroup>
 
@@ -393,8 +406,11 @@ export function NewAppointmentDialog({ args, close }: AreaWindowProps) {
           </div>
         </div>
 
+        {waitingKey && <div role={bookingIssue ? 'alert' : 'status'} style={{ padding: '4px 10px', background: '#fff4cc' }}>
+          {bookingIssue || 'Waiting list training entry. Confirm the provider, date, time and reason before saving.'}
+        </div>}
         <div className="pb-row" style={{ justifyContent: 'center', gap: 10, padding: '4px 0 8px', flex: 'none' }}>
-          <PBButton command="save-appointment" onClick={save} disabled={!canCreateIce2026Appointment(patient.chart,{provider,date,hr,mn,slots,chart,first,last,code,mode,location,resource,reason})||!sourceCallValid()||!harbourValid()||!validPostpartumBooking(patient.chart,{provider,date,hr,mn,slots,chart,first,last,code,mode,location,resource,reason})||!validSus251Appointment(patient.chart,{provider,date,hr,mn,slots,chart,code,mode,location,resource,reason})||!validBpmhAppointment(patient.chart,{provider,date,hr,mn,slots,chart,first,last,code,mode,location,resource,reason})|| (isMaternity257(patient.chart)?(!timeReady||!validMaternity257Appointment(patient.chart,{provider,date,hr,mn,slots,chart,first,last,code,mode,location,resource,reason})||!programmeBlock&&!patientChosen):phaseII?!phaseIIReservationValid:programme?(!programmeValid||!timeReady||(!programmeBlock&&!(patientChosen&&chart===patient.chart&&location))):harbour?!harbourValid():sourceProfile&&!(timeReady&&patientChosen&&chart===patient.chart&&reason.trim()&&location))}>
+          <PBButton command="save-appointment" onClick={save} disabled={!waitingKey && (!canCreateIce2026Appointment(patient.chart,{provider,date,hr,mn,slots,chart,first,last,code,mode,location,resource,reason})||!sourceCallValid()||!harbourValid()||!validPostpartumBooking(patient.chart,{provider,date,hr,mn,slots,chart,first,last,code,mode,location,resource,reason})||!validSus251Appointment(patient.chart,{provider,date,hr,mn,slots,chart,code,mode,location,resource,reason})||!validBpmhAppointment(patient.chart,{provider,date,hr,mn,slots,chart,first,last,code,mode,location,resource,reason})|| (isMaternity257(patient.chart)?(!timeReady||!validMaternity257Appointment(patient.chart,{provider,date,hr,mn,slots,chart,first,last,code,mode,location,resource,reason})||!programmeBlock&&!patientChosen):phaseII?!phaseIIReservationValid:programme?(!programmeValid||!timeReady||(!programmeBlock&&!(patientChosen&&chart===patient.chart&&location))):harbour?!harbourValid():sourceProfile&&!(timeReady&&patientChosen&&chart===patient.chart&&reason.trim()&&location)))}>
             Save Appointment
           </PBButton>
           <PBButton command="cancel-appointment" onClick={close}>

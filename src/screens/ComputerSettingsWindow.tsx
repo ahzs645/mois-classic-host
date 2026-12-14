@@ -96,7 +96,7 @@ export function PrinterRows({ printers, onChange, configurations, current, prefi
   const [cppDevice,setCppDevice]=useState(savedCpp.printer)
   const [cppOffset,setCppOffset]=useState(savedCpp.offset)
   const [pickingCpp,setPickingCpp]=useState(false)
-  useScreenReport({cihCppPrinterSaved: savedCpp.printer===CIH_CPP_PRINTER,cihCppOffset:savedCpp.offset})
+  useScreenReport({cihCppPrinterSaved: savedCpp.printer===CIH_CPP_PRINTER,cihCppOffset:savedCpp.offset,cihCppDraftOffset:cppOffset,cihCppDraftPrinterSelected:cppDevice===CIH_CPP_PRINTER})
   const [picking, setPicking] = useState<PrinterKind | null>(null)
   return (
     <div data-tutorial-id={`host.mois.group.${prefix}-printer-settings`}>
@@ -141,6 +141,19 @@ export function PrinterRows({ printers, onChange, configurations, current, prefi
       )}
     </div>
   )
+}
+
+// Read the saved session after Apply closes the editor. Draft selections
+// and the operating system's printer settings are separate.
+export function AppliedPrinterSettings() {
+  const [settings] = useSessionState<ComputerSettings>(COMPUTER_SETTINGS_KEY, DEFAULT_COMPUTER_SETTINGS)
+  const cpp = cihCppPrinter.use()
+  useScreenReport({
+    reportPrinterApplied: settings.printers.Report === 'Microsoft Print to PDF' &&
+      !settings.printers.labelChar && settings.windowsDefault === DEFAULT_COMPUTER_SETTINGS.windowsDefault,
+    cppPrinterApplied: cpp.printer === CIH_CPP_PRINTER && cpp.offset === 'No Offset',
+  })
+  return null
 }
 
 export function ComputerSettingsWindow({ close }: AreaWindowProps) {

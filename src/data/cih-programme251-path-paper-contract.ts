@@ -93,4 +93,4 @@ export const PATH251_PREFERENCE_TERMS=[
   }
 ] as const
 export const PATH251_PAPER_DETAILS={risk:'Fictional authorised clinician supplies an already documented MEDIUM Home Risk Assessment classification. This is transcription of supplied metadata only; no questionnaire, assessment answers, risk calculation or safety recommendation is supplied.',agreement:'The fictional authorised team supplies already documented client permission metadata for the Home Support Client Service Agreement. No capacity assessment, signed original agreement or legal consent certification is provided in this attachment exercise.'} as const
-export const PATH251_PAPER_PATHS=['programme251PathPreferenceMetadataSaved','programme251PathPreferenceSupportingPaperSaved'] as const
+export const PATH251_PAPER_PATHS=['programme251PathPreferenceMetadataSaved','programme251PathPreferencePaperLinked','programme251PathPreferenceSupportingPaperSaved'] as const

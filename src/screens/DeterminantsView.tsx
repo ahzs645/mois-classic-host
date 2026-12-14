@@ -181,6 +181,7 @@ export function DeterminantsView() {
   useScreenReport(minimumHccUnknownOutcomes(patient))
   useScreenReport({
     determinantsTab: pbSlug(tab),
+    employmentUpdatePrompt,
     employmentRows: rowsOf('employment').length,
     educationRows: rowsOf('education').length,
     occupantRows: rowsOf('occupants').length,

@@ -128,7 +128,12 @@ function DesignerList({ screen, onClose }: { screen: DesignerListScreen; onClose
     const v = String(r[anchorKey] ?? '')
     return v ? pbSlug(v.slice(0, 32)) : ''
   }
-  useScreenReport({ rows: all.length, row: rows[cur] ? rowId(rows[cur]!) || null : null })
+  useScreenReport({
+    rows: all.length, row: rows[cur] ? rowId(rows[cur]!) || null : null,
+    cihDesignerHeaderCreated: screen.node === 'ad-encounter-form'
+      && added.some(r => r.__cihKey === rows[cur]?.__cihKey
+        && r.name === 'ASTHMA REVIEW' && r.desc === 'Annual asthma control review'),
+  })
 
   /* `Create Record` closes the dialog, puts the row in the list with the
      chevron on it, and opens the detail window on the new record — the

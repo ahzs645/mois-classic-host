@@ -607,7 +607,9 @@ import { DesignerSectionView } from '../screens/DesignerSectionView'
 import { DeterminantsView } from '../screens/DeterminantsView'
 import { EncounterWindow, type EncounterRecord } from '../screens/EncounterWindow'
 import { EXCHANGE_NODES, ExchangeView } from '../screens/ExchangeView'
-import { encounterRowById, performEncounterAction } from './encounterArea'
+import { seedDaySheetPractice } from '../data/daySheet'
+import { seedEncounterDeletion } from '../data/encounterDeletion'
+import { EMPTY_SESSION, encounterRowById, performEncounterAction } from './encounterArea'
 import { FindPatientDialog } from '../screens/FindPatientDialog'
 import { GoalDialog } from '../screens/GoalDialog'
 import { GoalsView } from '../screens/GoalsView'
@@ -653,6 +655,8 @@ import { MOIS_CLASSIC_NO_CHART_FIXTURE, MOIS_CLASSIC_TUTORIAL_CHART, launchModeO
 import { LaunchModeHost } from '../screens/LaunchModeWindows'
 import { ScreenWindowProvider, isScreenWindow, type ScreenWindow } from './screen-windows'
 import '../screens/screen-windows-register'
+import { AppliedWorkspaceSharing } from '../screens/CihReportsWorkspaceWindows'
+import { AppliedPrinterSettings } from '../screens/ComputerSettingsWindow'
 import { ScreenStateProvider, mergeScreenReports, type ScreenReport, type ScreenReporter } from './screen-state'
 import { promptCurrentField, useMoisHotkeys } from './hotkeys'
 import { setFieldValue } from './field-input'
@@ -1323,6 +1327,8 @@ function Frame({
      app's dynamic-form writes deliberately do not (see their modules). */
   useState(() => {
     resetSessionStores()
+    if (start.id === 'scheduler-day-sheets') seedDaySheetPractice()
+    if (start.id === 'scheduler-encounter-deletion') seedEncounterDeletion(chart, EMPTY_SESSION)
     seedTbCurrentConsentPaper(start.id)
     enableTbCurrentDemographics(start.id)
     if(start.id===TB_CURRENT_DEMOGRAPHIC_FIXTURE){enableCihIndigenousIdentity(chart);seedCensusEncounter(chart,'source','TB — PROVIDED CURRENT DEMOGRAPHIC UPDATE');const given=censusInitialEncounterSession(chart);if(given)recordCensusEncounterSession(chart,{...given,saved:given.saved.map(r=>({...r,code:'R',provider:'TECHNICAL SUPPORT'}))});cihEncounterProcedureProfile.set(true)}
@@ -1633,7 +1639,7 @@ function Frame({
     })
   }, [])
   const wdnyCurrent=wdnySource.use()
-  const screen = useMemo(() => ({...mergeScreenReports(screenReports),...wdnySnapshot()}), [screenReports,wdnyCurrent])
+  const screen = useMemo<ScreenReport>(() => ({cihTbAttachmentStage:'closed',...mergeScreenReports(screenReports),...wdnySnapshot()}), [screenReports,wdnyCurrent])
   const rootRef = useRef<HTMLDivElement>(null)
   const desktopRef = useRef<HTMLDivElement>(null)
   /* the desktop element for MoisDesktopProvider: dialogs portal onto it on
@@ -2185,6 +2191,25 @@ function Frame({
         return value
       }
       switch (actionId) {
+        case 'host.mois.daybookColumn': {
+          const root = rootRef.current
+          const column = slug('column')
+          const find = (kind: string, name: string) => root && anchoredControl(root, 'host.mois.field.daybook-' + kind + '-' + name)
+          const heading = find('heading', column)
+          if (!heading || !schedulerStore.get().editor) throw new Error('Open the day book column editor first.')
+          if (args.change === 'resize') {
+            const handle = find('resize', column)
+            if (!handle) throw new Error('The day book resize handle is unavailable.')
+            if (typeof args.width === 'number') schedulerStore.resizeColumn(column, args.width)
+            else handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+          } else if (args.change === 'move') {
+            const target = find('heading', slug('before'))
+            if (!target) throw new Error('The destination column is unavailable.')
+            heading.dispatchEvent(new Event('dragstart', { bubbles: true }))
+            target.dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }))
+          } else throw new Error('Choose resize or move.')
+          return undefined
+        }
         case 'host.mois.dragField': {
           const root=rootRef.current;if(!root||!sourceTemplateProfile.get().enabled)throw new Error('Template image drag requires the supplied source template fixture.');
           const field=slug('field');await dragTemplateMedia(root,field,args.deltaX,args.deltaY,args.resize===true);report_('host.mois.dragField',{field,deltaX:args.deltaX as number,deltaY:args.deltaY as number,resize:args.resize===true});return undefined
@@ -2469,7 +2494,15 @@ function Frame({
           }
           return undefined
         }
-        case 'host.mois.closeDialog': closeDialogs(); return undefined
+        case 'host.mois.closeDialog': {
+          // The detached summary owns its open state. Use its own Close
+          // button so Watch and Practice return to the same folder.
+          const summary = rootRef.current?.querySelector('[data-tutorial-id="host.mois.dialog.summary-tear-off"]')
+          const close = summary?.querySelector<HTMLButtonElement>(':scope > .pb-titlebar .pb-titlebar__btn--close')
+          if (close) close.click()
+          else closeDialogs()
+          return undefined
+        }
         /* a reading step: the control has to be there, and nothing changes */
         case 'host.mois.look': {
           const id = `host.mois.${slug('kind')}.${slug('name')}`
@@ -2658,6 +2691,8 @@ function Frame({
     <ScreenWindowProvider window={screenWindow} onOpen={openScreenWindow} onClose={closeScreenWindow}>
     <PatientProvider key={openChart} chart={openChart} roster={roster}>
     <ScreenStateProvider value={reportScreen}>
+      <AppliedPrinterSettings />
+      <AppliedWorkspaceSharing />
     {start.id==='cih-cpp-configuration'&&<CihCppConfigurationReport/>}
     {start.id==='cih-ipt-notification-source'&&<CihIptNotificationReporter/>}
     {start.id==='cih-powerchart-careplan-source'&&<CihPowerChartCarePlanReporter/>}

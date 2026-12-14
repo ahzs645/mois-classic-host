@@ -17,6 +17,7 @@ import { useScreenWindow, useSessionState } from '../host/screen-windows'
 import { ClinicEditorLayer, EDIT_RECORD_WINDOW, FIND_REPLACE_WINDOW, NEW_RECORD_WINDOW, useClinicRows } from './ClinicEditorWindows'
 import { AdminExtraLayer, EXTRA_EDIT_RECORD, EXTRA_NEW_RECORD, adminOwnList } from './AdminExtraWindows'
 import { useRecordList } from './listKit'
+import { ImmunizationInventory, type InventoryPanel } from './ImmunizationInventory'
 import { registerConfirmCurrent } from '../host/confirmCurrent'
 
 /* ============================================================================
@@ -374,7 +375,7 @@ function ClinicListGrid({ node, onClose }: { node: string; onClose?: () => void 
     if (row && editWindow) win.open(editWindow, { key: String(row[view.anchorKey] ?? '') })
   }
 
-  return (
+  const renderList = (inventory?: InventoryPanel) => (
     <>
       <style>{scopedRules(gridClass, view.focusColumn, gutter)}</style>
 
@@ -386,22 +387,22 @@ function ClinicListGrid({ node, onClose }: { node: string; onClose?: () => void 
             label === null ? null : {
               label,
               width: CLINIC_COMMAND_WIDTH[label],
-              onClick: label === 'Close Window' ? () => onClose?.()
+              disabled: inventory?.dirty && label === 'New Record',
+              onClick: inventory?.commands[label] ?? (label === 'Close Window' ? () => onClose?.()
                 : label === 'New Record' && view.editable ? newRow
                   : label === 'New Record' && newWindow ? () => win.open(newWindow)
                     : label === 'Edit Record' && editWindow ? () => editRow(rows[current])
                       : label === 'Find / Replace' && findWindow ? () => win.open(findWindow)
-                        : undefined,
+                        : undefined),
             }
           ))}
         />
       </div>
 
-      {/* Clinic Favourite Meds and Immunization Inventory keep the band but
-          put nothing in it: a plain full-width white expanse. */}
-      {view.filter?.kind === 'blank' && (
+      {/* The inventory uses its otherwise blank filter band for lot feedback. */}
+      {inventory?.notice ?? (view.filter?.kind === 'blank' && (
         <div style={{ height: 21, background: '#ffffff', flex: 'none' }} />
-      )}
+      ))}
 
       {/* the Contact List filters with one labelled box, not the per-column strip */}
       {view.filter?.kind === 'labelled' && (
@@ -419,7 +420,7 @@ function ClinicListGrid({ node, onClose }: { node: string; onClose?: () => void 
           columns={columns}
           rows={rows}
           current={current}
-          onCurrentChange={pickRow}
+          onCurrentChange={inventory?.dirty ? undefined : pickRow}
           onActivate={editWindow ? (r) => editRow(r) : undefined}
           rowClassName={(r) => (r.active === false || r.active === 'N' ? 'is-inactive' : undefined)}
           gutter={gutter}
@@ -463,7 +464,7 @@ function ClinicListGrid({ node, onClose }: { node: string; onClose?: () => void 
                 /* no capture measures these tabs' widths, so they keep PB's
                    fixed 96px rather than being sized to their captions */
                 <PBTabs tabs={detail.tabs} active={activeTab!} onChange={setTab}>
-                  <DetailPage key={activeTab} page={page} />
+                  {inventory && activeTab === 'Lot Numbers' ? inventory.lots : <DetailPage key={activeTab} page={page} />}
                 </PBTabs>
               )
               : <DetailPage page={page} />}
@@ -481,4 +482,9 @@ function ClinicListGrid({ node, onClose }: { node: string; onClose?: () => void 
       <AdminExtraLayer window={win.window} open={win.open} close={win.close} onAdded={() => setCur(rows.length)} />
     </>
   )
+  if (view.node !== 'ad-immunization') return renderList()
+  const product = String(currentRow?.code ?? '')
+  return <ImmunizationInventory key={product} product={product} brand={String(currentRow?.brand ?? '')}>
+    {renderList}
+  </ImmunizationInventory>
 }

@@ -9,7 +9,7 @@ import type { Patient } from '../../data/patients'
 import { DESKTOP_PROVIDER_DEFAULT } from '../../data/session'
 import { argStr as str } from '../../data/text'
 import {
-  currentRow, dayRows, offsetOfStamp, schedulerStore, stampOf, useSchedulerStore, type DayRow, type SchedulerState,
+  currentRow, offsetOfStamp, schedulerStore, stampOf, useSchedulerStore,
 } from '../../data/schedulerStore'
 import { groupKeyOf, schedulerExtras, useSchedulerExtras } from '../../data/schedulerExtras'
 import { useScreenReport } from '../../host/screen-state'
@@ -20,6 +20,8 @@ import { RaisedMessageBox } from '../RaisedMessageBox'
 import { CaptionGroup, FormLine, NAVY } from '../formKit'
 import { useTickSet, SelectAllPair } from '../listKit'
 import { ExistingSeriesMenu, selectedGroupSeries } from './ExistingSeriesWindows'
+import { seriesConflicts, validAppointmentDate, validAppointmentTime } from '../../data/appointment-conflicts'
+import { seriesRecords, removeSeriesAppointments, seriesAnchor } from '../../data/appointment-series'
 import { DAYS, MONTHS } from './SchedulerDialog'
 
 /* ============================================================================
@@ -92,7 +94,7 @@ const LOCATIONS = ['', ...new Set(['PRINCE GEORGE CLINIC', 'FAMILY PRACTICE', 'U
 /* --- dates ------------------------------------------------------------------ */
 const toDate = (stamp: string): Date | null => {
   const m = /^(\d{4})\.(\d{2})\.(\d{2})$/.exec(stamp.trim())
-  return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null
+  return m && validAppointmentDate(stamp.trim()) ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null
 }
 const toStamp = (d: Date) => `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}`
 /** `Tuesday August 22, 2023`, as the confirmation prints it */
@@ -155,24 +157,7 @@ export function seriesDates(r: Recurrence): string[] {
   return out
 }
 
-/** CIH 84884916 / 90739664: provider and patient overlap checks before confirmation. */
-export type SeriesConflict = { kind: string; provider: string; patient: string; date: string; time: string; code: string; slots: string; status: string; reason: string; loc: string }
-export function seriesConflicts(state: SchedulerState, providers: string[], charts: string[], dates: string[], hour: string, minute: string, slots: string): SeriesConflict[] {
-  const start = Number(hour) * 60 + Number(minute || 0)
-  const end = start + Number(slots) * 5
-  const owners = [...new Set([...providers, ...daybookProviders.map(p => p.provider), ...state.added.map(p => p.provider)])]
-  return dates.flatMap(date => owners.flatMap(provider => dayRows(state, provider, offsetOfStamp(date)).flatMap(row => {
-    if (['C', 'R'].includes(row.as)) return []
-    const bookedStart = Number(row.hr) * 60 + Number(row.mn)
-    if (start >= bookedStart + Number(row.n) * 5 || end <= bookedStart) return []
-    const providerConflict = providers.includes(provider)
-    const patientConflict = !!row.chart && charts.includes(row.chart)
-    if (!providerConflict && !patientConflict) return []
-    return [{ kind: providerConflict && patientConflict ? 'Both' : providerConflict ? 'Provider' : 'Patient', provider,
-      patient: [row.last, row.first].filter(Boolean).join(','), date, time: `${row.hr}:${row.mn}`, code: row.code,
-      slots: row.n, status: row.as, reason: row.reason, loc: row.loc }]
-  })))
-}
+export { seriesConflicts, type SeriesConflict } from '../../data/appointment-conflicts'
 
 /* --- the kit's framed group box with a navy caption ------------------------- */
 function Group({ title, children, style, id }: { title: ReactNode; children: ReactNode; style?: CSSProperties; id?: string }) {
@@ -258,18 +243,22 @@ function CreateAppointmentSeries({ args, close }: AreaWindowProps) {
   const dates = useMemo(() => seriesDates(rec), [rec])
   const who = kind === 'patient' ? (patient ? [patient] : []) : patients
   // CIH 84884916: Group Bookings without Clients explicitly allows an empty Patient(s) list.
-  const missing = !hr.trim() || !slots.trim() || !code.trim() || !providers.length || (kind === 'patient' && !who.length)
+  const owners = kind === 'patient' ? providers : providers.slice(0, 1)
+  const totalAppointments = dates.length * owners.length
+  const validTime = validAppointmentTime(hr, mn || '00', slots)
+  const missing = !validTime || !code.trim() || !providers.length || (kind === 'patient' && !who.length)
     || (rec.endMode === 'by' ? !rec.endBy.trim() : !rec.endAfter)
     || (rec.pattern === 'Weekly' && !rec.weekdays.length)
 
-  const conflicts = useMemo(() => seriesConflicts(sched, providers, who.map(p => p.chart), dates, hr, mn, slots), [sched, providers, who, dates, hr, mn, slots])
+  const conflicts = validTime ? seriesConflicts(sched, owners, who.map(p => p.chart), dates, hr, mn, slots, resource) : []
   useScreenReport({
     window: stage === 'conflicts' ? 'appointment-conflicts' : stage === 'lookup' ? 'advanced-lookup-service'
       : stage === 'confirm' ? 'new-appointment-series-confirmation'
         : stage === 'required' ? 'required-fields' : '',
+    seriesProviderPickerOpen: stage === 'provider',
     seriesType: kind,
     pattern: pbSlug(rec.pattern),
-    patients: who.length, providers: providers.length, occurrences: dates.length,
+    patients: who.length, providers: owners.length, occurrences: dates.length,
     durationMinutes: (Number(slots) || 0) * 5, conflicts: conflicts.length,
     savedSeries: useSchedulerExtras().series.length,
   })
@@ -283,7 +272,6 @@ function CreateAppointmentSeries({ args, close }: AreaWindowProps) {
     // A patient series reserves every chosen Provider(s). An unassigned group
     // reserves a chartless placeholder; it must never create a fictitious patient.
     const attendees = who.length ? who : [{ chart: '', first: 'GROUP_VISIT', last: 'SERIES' }]
-    const owners = kind === 'patient' ? providers : [provider]
     const items = dates.flatMap((stamp) => owners.flatMap((owner) => attendees.map((p) => ({
       provider: owner,
       offset: offsetOfStamp(stamp),
@@ -536,7 +524,7 @@ function CreateAppointmentSeries({ args, close }: AreaWindowProps) {
       {stage === 'required' && (
         <RaisedMessageBox title="Create Appointment Series" icon="warn" buttons={[{ label: 'OK', value: 'ok', default: true, command: 'msgbox-ok' }]} onClose={() => setStage('')}>
           <span data-tutorial-id="host.mois.dialog.series-required">
-            {dates.length || missing ? 'Please fill in the highlighted fields before continuing.' : 'The recurrence pattern does not produce any appointments.'}
+            {!validTime ? 'Enter a valid time and positive slot count within the day.' : dates.length || missing ? 'Please fill in the highlighted fields before continuing.' : 'The recurrence pattern does not produce any appointments.'}
           </span>
         </RaisedMessageBox>
       )}
@@ -586,8 +574,8 @@ function CreateAppointmentSeries({ args, close }: AreaWindowProps) {
               </span>
               <span style={{ gridColumn: 'span 2' }}>Total Number of Appointments</span>
               <span className="pb-row" style={{ gap: 10, gridColumn: 'span 2' }}>
-                <ConfirmBox w={50}>{String(dates.length * (kind === 'group' ? 1 : providers.length))}</ConfirmBox>
-                {dates.length > 30 && <b data-tutorial-id="host.mois.field.series-warning">Warning: You are creating more than 30 appointments</b>}
+                <ConfirmBox w={50}>{String(totalAppointments)}</ConfirmBox>
+                {totalAppointments > 30 && <b data-tutorial-id="host.mois.field.series-warning">Warning: You are creating more than 30 appointments</b>}
               </span>
               <span style={{ gridColumn: 'span 2' }}>Appointments with:</span>
               <b style={{ gridColumn: 'span 2', paddingLeft: 2 }}>{(kind === 'patient' ? providers : providers.slice(0, 1)).join(', ')}</b>
@@ -652,8 +640,8 @@ export function DeleteRecurringAppointment({ close, open }: AreaWindowProps) {
   const ok = () => {
     if (choice === 'series') { if (!open('appointment-series-delete')) close(); return }
     if (row) {
-      schedulerStore.deleteAppointment(row.key)
-      schedulerExtras.removeFromSeries([row.key])
+      const series = schedulerExtras.get().series.find(item => item.keys.includes(row.key))
+      if (series) removeSeriesAppointments(series, [row.key])
     }
     close()
   }
@@ -683,8 +671,6 @@ export function DeleteRecurringAppointment({ close, open }: AreaWindowProps) {
 /* ---------------------------------------------------------------------------
    Appointment Series ▸ Select Remaining Appointment(s) to Delete
    ------------------------------------------------------------------------ */
-type SeriesRow = DayRow & { date: string; provider: string; offset: number }
-
 function AppointmentSeriesDelete({ close }: AreaWindowProps) {
   const sched = useSchedulerStore()
   const extras = useSchedulerExtras()
@@ -692,19 +678,9 @@ function AppointmentSeriesDelete({ close }: AreaWindowProps) {
   const row = currentRow(sched)
   const series = extras.series.find((s) => s.id === (row ? extras.seriesOf[row.key] : ''))
   const fromOffset = sched.current?.offset ?? 0
-  const rows: SeriesRow[] = useMemo(() => {
-    if (!series) return []
-    return series.keys
-      .map((k) => {
-        const offset = series.offsets[k] ?? 0
-        const r = dayRows(sched, series.provider, offset).find((x) => x.key === k)
-        return r ? { ...r, date: stampOf(offset), provider: series.provider, offset } : null
-      })
-      /* "Remaining": from the selected appointment's date on; a group
-         series lists the selected patient's own appointments */
-      .filter((r): r is SeriesRow => !!r && r.offset >= fromOffset && (series.kind !== 'group' || !row || r.chart === row.chart))
-      .sort((a, b) => a.offset - b.offset)
-  }, [series, sched, fromOffset, row])
+  const rows = series ? seriesRecords(series).filter(record =>
+    record.offset >= fromOffset && (series.kind !== 'group' || record.chart === row?.chart)
+  ) : []
   const picked = useTickSet<string>(() => rows.map((r) => r.key))
   const [cur, setCur] = useState(0)
   const [asking, setAsking] = useState(false)
@@ -714,8 +690,7 @@ function AppointmentSeriesDelete({ close }: AreaWindowProps) {
 
   const remove = () => {
     const keys = [...picked.ticked]
-    schedulerStore.deleteAppointments(keys)
-    schedulerExtras.removeFromSeries(keys)
+    if (series) removeSeriesAppointments(series, keys)
     close()
   }
   return (
@@ -751,12 +726,12 @@ function AppointmentSeriesDelete({ close }: AreaWindowProps) {
             current={cur}
             onCurrentChange={setCur}
             rowFill={(r) => (picked.has(r.key) ? '#00ff00' : undefined)}
-            rowTutorialId={(r) => `host.mois.row.series-${r.date.replace(/\./g, '')}`}
+            rowTutorialId={(r) => `host.mois.row.series-${seriesAnchor(rows, r)}`}
             columns={[
               {
                 key: 'select', header: 'Select', width: 56, align: 'center',
                 render: (r) => (
-                  <PBCheckbox checked={picked.has(r.key)} onChange={(on) => picked.set(r.key, on)} tutorialId={`host.mois.cell.series-${r.date.replace(/\./g, '')}`} />
+                  <PBCheckbox checked={picked.has(r.key)} onChange={(on) => picked.set(r.key, on)} tutorialId={`host.mois.cell.series-${seriesAnchor(rows, r)}`} />
                 ),
               },
               { key: 'date', header: 'Date', width: 80 },

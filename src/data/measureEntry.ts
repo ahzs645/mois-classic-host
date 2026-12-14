@@ -124,6 +124,8 @@ export type Phq9Answers = {
 }
 
 export type MeasureDraft = {
+  /** An unlisted literal can have its own manually supplied test name. */
+  resolvedLiteral?: string
   reservedId?: string
   facility?: string
   facilityReference?: string
@@ -195,6 +197,9 @@ export function clearDraft(chart: string) {
 export function patchDraft(chart: string, patch: Partial<MeasureDraft>) {
   const s = of(chart)
   if (!s.draft) return
+  if (patch.code !== undefined && patch.code !== s.draft.code) {
+    s.draft = { ...s.draft, resolvedLiteral: undefined }
+  }
   s.draft = { ...s.draft, ...patch }
   emit()
 }
@@ -202,9 +207,15 @@ export function patchDraft(chart: string, patch: Partial<MeasureDraft>) {
 /** put a lab code on the New Record row — the test name, units and ranges
     follow it, and the marker shows whether a form is behind the value */
 export function setDraftCode(chart: string, code: LabCode | undefined, typed = '') {
-  if (!code) { patchDraft(chart, { code: typed, test: '', units: '', lower: '', upper: '', category: '', marker: '-' }); return }
+  if (!code) {
+    // Enter resolves the code. A later blur on Save must not erase the test
+    // name subsequently entered for that same unlisted code.
+    if (typed && of(chart).draft?.resolvedLiteral === typed) return
+    patchDraft(chart, { code: typed, resolvedLiteral: typed, test: '', units: '', lower: '', upper: '', category: '', marker: '-' })
+    return
+  }
   patchDraft(chart, {
-    code: code.code, test: code.test, units: code.units ?? '', lower: code.lower ?? '', upper: code.upper ?? '',
+    resolvedLiteral: undefined, code: code.code, test: code.test, units: code.units ?? '', lower: code.lower ?? '', upper: code.upper ?? '',
     category: code.klass, marker: MEASURE_FORMS[code.code] ? '…' : '-',
   })
 }

@@ -15,7 +15,8 @@ import { EncounterLinkServiceDialog } from './EncounterLinkServiceDialog'
 import { FlowSheetParametersDialog, FlowSheetWindow, type FlowSheetParams } from './FlowSheetWindows'
 import { HealthMaintenanceReviewWindow } from './HealthMaintenanceReviewWindow'
 import { MeasureTemplateGridDialog, MeasureTemplateSelectionDialog, defaultMeasureTemplate } from './MeasureDialogs'
-import { MeasurementGraphWindow, graphForCode } from './MeasurementGraphWindow'
+import { RelatedMeasurementGraph } from './RelatedMeasurementGraph'
+import { graphForCode } from './MeasurementGraphWindow'
 import './MeasureHistoryWindow'
 
 /* ============================================================================
@@ -118,7 +119,7 @@ function MeasurementGraph({ args, close }: AreaWindowProps) {
       </PBMessageBox>
     )
   }
-  return <MeasurementGraphWindow {...graph} onClose={close} />
+  return <RelatedMeasurementGraph key={graphChart + '-' + code} records={actual} code={code} graph={graph} onClose={close} />
 }
 
 /* Action ▸ Filter Measures (Ctrl+F) is a toggle, not a window: it cuts the

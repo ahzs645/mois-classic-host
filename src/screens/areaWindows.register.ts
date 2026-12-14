@@ -79,6 +79,7 @@ import './ViewerWindows'
 
 /* Source-edition appendix and Dental forms retain their own labels. */
 import './CihAppendixFormWindows'
+import './HistoricalDynamicFormWindow'
 import './CihDentalFormWindows'
 import './Cih2014PerinatalFormWindows'
 import './CihAdoptionWorksheet'

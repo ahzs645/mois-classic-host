@@ -17,7 +17,8 @@ import {beginCheat265Referral,isCheat265Referral} from '../data/cih-cheatsites26
 import {isMhsu266,beginMhsu266Referral,mhsu266DiagnosisCommit,validMhsu266Encounter} from '../data/cih-mhsu266-source'
 import {CihPhaseIIConditionLookup} from './CihPhaseIIConditionLookup'
 import {LEADERSHIP_GROUP_SECOND_AUTHOR} from '../data/cih-leadership-group-contract'
-import {isCurrentMarCreation} from '../data/cih-current-mar-creation'
+import {isCurrentMarCreation, validCurrentMarCreationEntry} from '../data/cih-current-mar-creation'
+import { useCihMarSavedRecords } from '../data/cihMarSaved'
 import {isPath251} from '../data/cih-programme251-path-source'
 import {programme251VisitReason} from '../data/cih-programme251-source-snippets'
 import {isMaternity257,maternity257Directory} from '../data/cih-maternity257-source'
@@ -51,6 +52,7 @@ import {isCihMhsu2017} from '../data/cih-mhsu-2017-source'
 import {mhkScheduling,isMhkScheduling,mhkSchedulingSnapshot,commitMhkVisitReason} from '../data/cih-mhk-scheduling'
 import {oatProvidedMeasureOutcomes} from '../data/cih-oat-provided-measures'
 import {oatCompositionOutcomes} from '../data/cih-oat-compositions'
+import { SNIPPET182_CHART, snippet182 } from '../data/cih-snippet182-source'
 import {CihCcmInterviewFormSource} from './CihCcmInterviewFormSource'
 import {cihCcmInterviewForms,cihCcmInterviewSnapshot,CIH_CCM_INTERVIEW_TITLE,createCihCcmInterviewForm} from '../data/cih-ccm-interview-form-source'
 import {providedCowsTotal} from '../data/cih-oat-cows'
@@ -95,6 +97,7 @@ import {measureReportRecord} from '../data/cih-moved-measures'
 import {CihSourceMeasurePanel247} from './CihSourceMeasurePanel247'
 import {cihSourceMeasureSlots,cihSourceMeasureOutcomes} from '../data/cih-source-measure-panels'
 import {useCihSdfSession} from '../data/cih-sdf-session'
+import { inDeletionPractice, removePracticeForm } from '../data/encounterDeletion'
 import { cihMergedForms } from '../data/cihMergedForms'
 import {isPhaseI175Measures} from '../data/cih-phasei175-measures'
 import {isPhaseI175Note,phaseI175MayEditNote,phaseI175Placeholder} from '../data/cih-phasei175-notes'
@@ -279,7 +282,18 @@ export function EncounterWindow({ encounter, onClose, loadEncounterForms, encoun
   const [tab, setTab] = useState('Progress Note(s)')
   const enc: EncounterRecord = encounter ?? { id: patient.encounter ?? 'NO ENCOUNTER' }
   const exportedRecord = useChartRecords('encounter').find(r => r.id_encounter === enc.id)
+  const administrations = useCihMarSavedRecords()[patient.chart] ?? []
+  useScreenReport({
+    cihAdministrationOnEncounter: administrations.some(event =>
+      event.record?.id_chart === patient.chart && event.record.id_encounter === enc.id
+      && (isCurrentMarCreation(patient.chart)
+        ? validCurrentMarCreationEntry(patient.chart, event)
+        : event.record.cih_source === '160269568' && event.status === 'ADMINISTERED')),
+  })
   const metadata = useCihEncounterMetadata()[patient.chart]?.[enc.id]
+  // A service, measurement or earlier edit may already have saved a header.
+  // Count only successful header commits from this open encounter window.
+  const [headerCommits, setHeaderCommits] = useState(0)
   const [encounterFields, setEncounterFields] = useState<MoisRecord>(() => ({ ...exportedRecord, ...metadata }))
   const [rawTimes, setRawTimes] = useState<Record<string, string>>(() => Object.fromEntries(ENCOUNTER_TIMES.map(([, stem]) => [stem, encounterStamp({ ...exportedRecord, ...metadata }, stem).time || ':'])))
   const record = { ...exportedRecord, ...encounterFields }
@@ -341,6 +355,9 @@ export function EncounterWindow({ encounter, onClose, loadEncounterForms, encoun
 
   const [dialog, setDialog] = useState<EncounterDialog>(null)
 
+  const deletionTarget = area.session.deletionPractice?.encounter === enc.id
+  const [deniedNote, setDeniedNote] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState('')
   const showing = pending ? null : notes[Math.min(noteIndex, notes.length - 1)]
   /* private notes print and summarise as their private line (3799734,
      screens/PrivateNoteWindows.tsx) */
@@ -352,18 +369,23 @@ export function EncounterWindow({ encounter, onClose, loadEncounterForms, encoun
      Progress Note, simply deselect the Complete checkbox" (301931); the
      export records that lock as str_lock_by_author = Y with the day in
      dtm_lock_by_author, on exactly its completed, authored notes. */
-  const editable = (n: SessionNote) => isPhaseI175Note(patient.chart)?phaseI175MayEditNote(patient.chart,n):isTb2017SideEffects(patient.chart)?tb2017SideEffectEditable(patient.chart,n)===true:censusStudent(patient.chart)?census.actor==='student'&&n.createdBy===CENSUS_STUDENT:historical2014?canEditNarrative2014(n):!n.lockedByAuthor && (!n.exported || n.createdBy === DESKTOP_USER || n.author === DESKTOP_USER)
+  const editable = (n: SessionNote) => inDeletionPractice() ? deletionTarget && !n.exported && !n.lockedByAuthor : isPhaseI175Note(patient.chart)?phaseI175MayEditNote(patient.chart,n):isTb2017SideEffects(patient.chart)?tb2017SideEffectEditable(patient.chart,n)===true:censusStudent(patient.chart)?census.actor==='student'&&n.createdBy===CENSUS_STUDENT:historical2014?canEditNarrative2014(n):!n.lockedByAuthor && (!n.exported || n.createdBy === DESKTOP_USER || n.author === DESKTOP_USER)
   useScreenReport(pending?recovery563DraftReviews(patient.chart,enc.id,pending.text,pending.complete):{})
   const noteStatus = pending ? (pending.text.trim() ? 'draft' : 'empty')
     : showing ? (showing.complete ? 'complete' : 'incomplete') : 'none'
 
   /* what the tutorial snapshot reads back as host.screen.* */
   useScreenReport({
+    ...(historical2014 ? {
+      cihNarrative2014DeleteDenied: !!showing && showing.key === deniedNote
+        && showing.key === narrativeProfile?.original?.key && !editable(showing),
+    } : {}),
     tbRecommendationEncounterOpen:tbRecommendationEnabled(patient.chart)&&enc.id==='500001',...mhkSchedulingSnapshot(),mhkReasonWindowOpen:isMhkScheduling()&&patient.chart==='900203'&&enc.id==='500001'&&mhkScheduling.get().kind==='reason',...cihAdditionalSourceSnapshot(patient.chart,area.session.measureRows,notes),...mhsu2017EncounterSnapshot(patient.chart,area.session.measureRows,notes),...mhsu2017FeeSnapshot(patient.chart,enc.id),...phaseIIGroupOutcomes(),...censusStudentOutcomes(),...cihInjectionNoteSnapshot(patient.chart,notes,savedReasons[enc.id]),...cihBpmhNoteSnapshot(patient.chart,notes),...cihNarrative2014Outcomes(patient.chart,enc.id,showing??undefined),...cihWrongNoteOutcomes(),...tb2017SideEffectOutcomes(patient.chart,showing??undefined),
     ...cihFallsEncounterOutcomes(patient.chart,area.session.saved),encounter: enc.id, notes: notes.length, noteStatus, snippetExpanded, snippetTextAppended:snippetExpanded&&visitReason.startsWith('Prince George')&&visitReason.length>'Prince George'.length,
     /* The visible note counter, without its text or author. It distinguishes
        walking back to an existing note from merely opening the note tab. */
     noteIndex: pending ? 0 : notes.length ? Math.min(noteIndex, notes.length - 1) + 1 : 0,
+    ...(deletionTarget ? { deletionNoteClear: !!showing && showing.text.length === 0 && editable(showing) } : {}),
     completeNotes: notes.filter((note) => note.complete).length,
     cihFocusAreasSaved:notes.some(note=>note.complete&&cihHasFocusAreas(note.text)),
     visitReasonSecondNoteSaved:!!savedReasons[enc.id]?.startsWith('SEE 2ND NOTE:'),
@@ -371,7 +393,21 @@ export function EncounterWindow({ encounter, onClose, loadEncounterForms, encoun
     secondNoteSaved:notes.length>exportedNotes.length&&notes.some(note=>!note.exported),
     reviews: area.session.reviews[enc.id]?.length ?? 0,
     cihEncounterMetadataSaved: !!metadata,
+    encounterHeaderCommits: metadata?.id_encounter === enc.id ? headerCommits : 0,
+    // Preserve the difference between the initial automatic choice and an
+    // explicit decision to leave the draft incomplete.
+    pendingNoteComplete: pending?.complete ?? null,
+    ...(patient.chart === SNIPPET182_CHART ? {
+      snippet182SelectedCode: snippet182.get().selectedCode,
+      snippet182CodeReady: snippet182.get().selectedCode !== ''
+        && visitReason.toLowerCase() === '`' + snippet182.get().selectedCode.toLowerCase(),
+    } : {}),
+    // Read the committed header of this encounter, not the pending dropdown.
+    ...(cihProgrammeProfile(patient.chart)?.kind === 'ngc' ? {
+      cihNgcSavedAppointmentStatus: metadata?.str_appt_status ?? '',
+    } : {}),
     cihEncounterTimesSaved: !!metadata && elapsedEncounterMinutes(metadata) !== '' && metadata.num_duration_of_care === elapsedEncounterMinutes(metadata),
+    cihEncounterDraftDurationMinutes: duration === '' ? null : Number(duration),
     cihEncounterDurationMinutes: metadata?.num_duration_of_care ? Number(metadata.num_duration_of_care) : null,
     cihEncounterModeSaved: !!metadata?.str_visit_mode,
     cihEncounterLocationSaved: !!metadata?.str_service_location,
@@ -404,6 +440,7 @@ export function EncounterWindow({ encounter, onClose, loadEncounterForms, encoun
     if(isMhkScheduling()&&patient.chart==='900203'&&enc.id==='500001'&&mhkScheduling.get().kind==='reason')commitMhkVisitReason(mhkScheduling.get().providedKey,visitReason)
     setSavedReasons(reasons=>({...reasons,[enc.id]:visitReason}))
     saveCihEncounterMetadata(patient.chart, enc.id, { ...record, ...harbourCodingSavedFields(patient.chart,issues,services), ...(billingSource?billing252SavedFields(issues,services,record):{}), ...mhsu2017FeeCommit(patient.chart,services), ...mhsu266DiagnosisCommit(patient.chart,issues), ...(cihProgrammeProfile(patient.chart)?.kind==='ngc'?Object.fromEntries(issues.flatMap((value,i)=>[[`str_diag_code_${i+1}`,value],...(value==='30285'?[[`str_diag_code_${i+1}_source`,'ICD-9']]:[])])):{}), str_appt_note: visitReason, ...(isMaternity257(patient.chart)||isTeladoc256(patient.chart)?{num_duration_of_care:record.num_duration_of_care??''}:duration !== '' ? { num_duration_of_care: duration } : {}) })
+    setHeaderCommits(n => n + 1)
     if (pending) {
       if (!pending.text.trim()) return
       const stampNow = historical2014?stamp():`${MOIS_TODAY}  ${DESKTOP_USER}`
@@ -693,23 +730,37 @@ export function EncounterWindow({ encounter, onClose, loadEncounterForms, encoun
         {/* ---- tabbed detail ---- */}
         <div className="pb-encounter-detail__tabs" style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', padding: '0 3px 3px' }}>
           <PBTabs tabs={historical2014?TABS.filter(value=>value!=='Service(s)'):TABS} active={tab} onChange={setTab} tabWidth={TAB_WIDTH}>
+            {tab === 'Progress Note(s)' && deleteError && (
+              <div role="alert" style={{ color: '#8b0000', padding: '3px 6px' }}>{deleteError}</div>
+            )}
             {tab === 'Progress Note(s)' && (
               <ProgressNotePage
                 onPrompt={()=>setDialog({id:'cih-focus-areas'})}
                 notes={notes}
                 index={Math.min(noteIndex, Math.max(0, notes.length - 1))}
-                onIndex={(i) => { setPending(null); setNoteIndex(i) }}
+                onIndex={(i) => { setDeleteError(''); setPending(null); setNoteIndex(i) }}
                 pending={pending}
                 pendingCreated={pendingCreated}
                 onPending={setPending}
-                onNote={(n) => {if(isPhaseI175Note(patient.chart)){if(editable(n))setPhaseI175DraftEdits(values=>({...values,[n.key]:n}));return}if(censusStudent(patient.chart)){const original=cihDocumentationCensus.get().notes.find(x=>x.key===n.key)?.original;if(!editable(n)||original&&!n.text.startsWith(original))return}if((isPhaseI175Note(patient.chart)||isCihWrongNoteChart(patient.chart)||historical2014||isTb2017SideEffects(patient.chart))&&!editable(n))return;setNotes(notes.map((x) => (x.key === n.key ? n : x)))}}
+                onNote={(n) => {if (deleteError) setDeleteError('');if(isPhaseI175Note(patient.chart)){if(editable(n))setPhaseI175DraftEdits(values=>({...values,[n.key]:n}));return}if(censusStudent(patient.chart)){const original=cihDocumentationCensus.get().notes.find(x=>x.key===n.key)?.original;if(!editable(n)||original&&!n.text.startsWith(original))return}if((isPhaseI175Note(patient.chart)||isCihWrongNoteChart(patient.chart)||historical2014||isTb2017SideEffects(patient.chart))&&!editable(n))return;setNotes(notes.map((x) => (x.key === n.key ? n : x)))}}
                 editable={editable}
                 onNewNote={newNote}
                 onPrintNote={() => setDialog({ id: 'print-encounter-note' })}
                 encounter={enc}
                 onDelete={() => {
                   if(isCihWrongNoteChart(patient.chart)||censusStudent(patient.chart))return
+                  if (inDeletionPractice()) {
+                    if (!deletionTarget) return setDeleteError('Only the 15:15 duplicate is part of this exercise.')
+                    if (showing && showing !== notes[notes.length - 1]) return setDeleteError('Start with the last note. Use the right arrow beside the note counter.')
+                    if (showing?.text.length) return setDeleteError('Clear the whole note, including spaces and line breaks, before choosing Delete Note.')
+                    setDeleteError('')
+                  }
                   if (pending) { if (notes.length) setPending(null); else setPending({ text: '', author: '', complete: null }); return }
+                  if (historical2014 && showing && !editable(showing)) {
+                    setDeniedNote(showing.key)
+                    setDeleteError('This completed note is locked. The original was retained.')
+                    return
+                  }
                   if (!showing || !editable(showing)) return
                   const rest = notes.filter((n) => n.key !== showing.key)
                   setNotes(rest)
@@ -911,7 +962,9 @@ function EncounterFormsPage({ encounterId, encounterDate, notes, attendingFallba
   useEffect(()=>{publishNhvcViolenceBuilder(patient.chart,encounterId,sourceBuilder)},[patient.chart,encounterId,sourceBuilder])
   useScreenReport(nhvcViolenceDraftOutcomes(patient.chart))
   useScreenReport({...cihSourceBuilderOutcomes(patient.chart,sourceBuilder,encounterId),...nhvcSopFormOutcomes(patient.chart,encounterId,sourceBuilder,coreSubstanceForms)})
-  const [rows, setRows] = useState<FiledForm[]>(() => [...covid2020FiledForms(patient.chart,encounterId),...harbourWcbFormRows(patient.chart,encounterId),...(merged.enabled&&merged.chart===patient.chart&&merged.encounter===encounterId?[{type:'ENCOUNTER FORMS',name:'HTN',attending:'TRAINING CLINICIAN',presetKey:'cih-merged-htn',formId:'cih-merged-htn-1'}]:[]),...ciiRecords.filter(r=>r.chart===patient.chart&&r.encounter===encounterId).map(r=>({type:'ENCOUNTER FORMS',name:CIH_CCM_INTERVIEW_TITLE,attending:attendingFallback,formId:r.id})),...mseRecords.filter(r=>r.chart===patient.chart&&r.encounter===encounterId).map(r=>({type:'ENCOUNTER FORMS',name:CIH_MSE_ER_TITLE,attending:attendingFallback,formId:r.id})),...sdfSession.rows,...sourceBuilder.rows,...coreSubstanceForms.filter(form=>form.encounter===encounterId).map(form=>({type:'ENCOUNTER FORMS',name:CIH_CORE_SUBSTANCE_TITLE,attending:attendingFallback,formId:form.id})),...forms.map(r => ({
+  const practice = area.session.deletionPractice
+  const duplicate = practice?.encounter === encounterId
+  const [localRows, setRows] = useState<FiledForm[]>(() => [...covid2020FiledForms(patient.chart,encounterId),...harbourWcbFormRows(patient.chart,encounterId),...(merged.enabled&&merged.chart===patient.chart&&merged.encounter===encounterId?[{type:'ENCOUNTER FORMS',name:'HTN',attending:'TRAINING CLINICIAN',presetKey:'cih-merged-htn',formId:'cih-merged-htn-1'}]:[]),...ciiRecords.filter(r=>r.chart===patient.chart&&r.encounter===encounterId).map(r=>({type:'ENCOUNTER FORMS',name:CIH_CCM_INTERVIEW_TITLE,attending:attendingFallback,formId:r.id})),...mseRecords.filter(r=>r.chart===patient.chart&&r.encounter===encounterId).map(r=>({type:'ENCOUNTER FORMS',name:CIH_MSE_ER_TITLE,attending:attendingFallback,formId:r.id})),...sdfSession.rows,...sourceBuilder.rows,...coreSubstanceForms.filter(form=>form.encounter===encounterId).map(form=>({type:'ENCOUNTER FORMS',name:CIH_CORE_SUBSTANCE_TITLE,attending:attendingFallback,formId:form.id})),...forms.map(r => ({
     type: FORM_TYPES[r.id_form_type ?? ''] ?? r.id_form_type ?? '',
     name: FORM_WINDOWS[r.str_form_window ?? ''] ?? r.str_form_window ?? '',
     attending: r.id_author && r.id_author !== '-1' ? r.id_author : attendingFallback,
@@ -920,7 +973,14 @@ function EncounterFormsPage({ encounterId, encounterDate, notes, attendingFallba
     created: date(r.dtm_created),
   }))])
   useEffect(()=>{if(patient.chart!=='900160')return;setRows(current=>[...current.filter(r=>r.presetKey!=='source-archived-prenatal'),...archivedPrenatal.filter(f=>f.encounterId===encounterId).map(f=>({type:'ENCOUNTER FORMS',name:'PRENATAL ASSESSMENT',attending:f.createdBy??'',presetKey:'source-archived-prenatal',formId:f.id}))])},[patient.chart,encounterId,archivedPrenatalKey])
+  const rows: FiledForm[] = duplicate ? practice.forms : localRows
   const [opened, setOpened] = useState<FiledForm | null>(null)
+  const savedForm = opened?.formId && opened.presetKey === 'mhsu-new-client'
+    && sourceBuilder.states[opened.formId] === 'DRAFT' ? sourceBuilder.values[opened.formId] : undefined
+  useScreenReport(patient.chart === '900162' ? {
+    cihWebformHeaderSaved: savedForm?.createdBy === 'TRAINING CLINICIAN'
+      && typeof savedForm.dateCreated === 'string' && savedForm.dateCreated.replaceAll('.', '-') === '2026-09-18',
+  } : {})
   useEffect(()=>{if(!hccLocalSubmit.get().enabled)return;ownHccLocalSubmit(patient.chart,opened?.presetKey==='homecare-admission'?opened.formId??'':'',encounterId);return()=>{if(hccLocalSubmit.get().formId===opened?.formId)ownHccLocalSubmit(patient.chart,'','')}},[patient.chart,encounterId,opened?.formId,opened?.presetKey])
   /* the WCB Form open over the window */
   const [wcb, setWcb] = useState<FiledForm | null>(null)
@@ -934,6 +994,9 @@ function EncounterFormsPage({ encounterId, encounterDate, notes, attendingFallba
 
   /* what the WCB Form opens on: this session's save, else the chart's saved
      form, else a new form with the chart's Default claim pulled in */
+  useScreenReport(wcb ? {
+    cihWcbReportStored: !!wcb.formId && !!area.session.wcbForms[wcb.formId],
+  } : {})
   const wcbInitial = (row: FiledForm): WcbFormState => {
     const id = row.formId ?? ''
     const savedForm = area.session.wcbForms[id]
@@ -958,6 +1021,7 @@ function EncounterFormsPage({ encounterId, encounterDate, notes, attendingFallba
           bare
           className="pb-cmdrow__btn"
           command="new-form"
+          disabled={inDeletionPractice()}
           onClick={() => setPicking(true)}
         >
           New Form
@@ -966,7 +1030,14 @@ function EncounterFormsPage({ encounterId, encounterDate, notes, attendingFallba
           bare
           className="pb-cmdrow__btn"
           command="delete-form"
-          onClick={() => {const target=rows[cur];if(target?.presetKey===HCC_HISTORICAL_PRESET&&target.formId){const id=target.formId;setSourceBuilder(all=>({...all,rows:all.rows.filter(row=>row.formId!==id),values:Object.fromEntries(Object.entries(all.values).filter(([key])=>key!==id)),states:Object.fromEntries(Object.entries(all.states).filter(([key])=>key!==id))}))}if(isFamily2020(patient.chart)&&target?.name===COVID2020_TITLE&&target.formId)covid2020TitleRecords.set(all=>all.filter(r=>!(r.id===target.formId&&r.chart===patient.chart&&r.encounter===encounterId)));if(patient.chart==='900207'&&target?.name===CIH_CCM_INTERVIEW_TITLE&&target.formId)cihCcmInterviewForms.set(all=>all.filter(record=>!(record.id===target.formId&&record.chart===patient.chart&&record.encounter===encounterId)));setRows((r)=>r.filter((_,i)=>i!==cur))}}
+          disabled={inDeletionPractice() && (!duplicate || !rows[cur] || notes.length > 0)}
+          onClick={() => {
+            if (duplicate) {
+              area.update(s => removePracticeForm(s, cur))
+              setCur(0)
+              return
+            }
+            const target=rows[cur];if(target?.presetKey===HCC_HISTORICAL_PRESET&&target.formId){const id=target.formId;setSourceBuilder(all=>({...all,rows:all.rows.filter(row=>row.formId!==id),values:Object.fromEntries(Object.entries(all.values).filter(([key])=>key!==id)),states:Object.fromEntries(Object.entries(all.states).filter(([key])=>key!==id))}))}if(isFamily2020(patient.chart)&&target?.name===COVID2020_TITLE&&target.formId)covid2020TitleRecords.set(all=>all.filter(r=>!(r.id===target.formId&&r.chart===patient.chart&&r.encounter===encounterId)));if(patient.chart==='900207'&&target?.name===CIH_CCM_INTERVIEW_TITLE&&target.formId)cihCcmInterviewForms.set(all=>all.filter(record=>!(record.id===target.formId&&record.chart===patient.chart&&record.encounter===encounterId)));setRows((r)=>r.filter((_,i)=>i!==cur))}}
         >
           Delete Form
         </PBButton>
@@ -1138,7 +1209,9 @@ export function SelectFormDialog({ onCreate, onClose, loadEncounterForms, builtI
   const sourceRows:FormListRow[]=[...(isFamily2020(sourceChart)?[{type:'ENCOUNTER FORMS',name:COVID2020_TITLE,version:'Known title only; Oct7/2020 incomplete draft'}]:[]),...cihSourceBuilderForms(sourceChart),...(sourceChart==='900163'?selectFormRows.filter(row=>row.name===CIH_MSE_ER_TITLE):[]),...(sourceChart==='900207'?[{type:'ENCOUNTER FORMS',name:CIH_CCM_INTERVIEW_TITLE,version:''}]:[]),...(sourceChart==='900160'?[{type:'ENCOUNTER FORMS',name:'PRENATAL ASSESSMENT',version:'',presetKey:'source-archived-prenatal'}]:[])]
   const sourcePresets=new Set(sourceRows.map(row=>row.presetKey)),sourceNames=new Set(sourceRows.map(row=>row.name))
   const formRows=sourceChart===HCC_HISTORICAL_CHART?HCC_HISTORICAL_SELECTOR_ROWS:sourceRows.length?[...forms.filter(row=>!sourcePresets.has(row.presetKey??'')&&!sourceNames.has(row.name)),...(loading?[]:builtIn.filter(row=>!sourceNames.has(row.name))),...sourceRows]:[...forms,...(loading?[]:builtIn)]
-  const { shown, filterRow } = useColumnFilters(formRows, [
+  // Source rows are available synchronously, but the library is prepended
+  // later. Exposing a partial list let a selection silently move to row zero.
+  const { shown, filterRow } = useColumnFilters(loading ? [] : formRows, [
     { key: 'type', anchor: 'form-type' },
     { key: 'name', anchor: 'form-name' },
     { key: 'version' },
@@ -1583,6 +1656,14 @@ function MeasurementsPage({ encounter, encounterDate, calculator, onCalculator }
   useScreenReport(measurePatient.chart==='900174'?{cihOatCowsMeasureSaved:area.session.measureRows.some(row=>{if(row.chart!==measurePatient.chart||row.encounter!==encounter||row.code!=='84710')return false;try{const total=providedCowsTotal(JSON.parse(row.providedCowsRatings??'{}'));return total!==null&&row.value===String(total)}catch{return false}})}:{})
   const instrumentation = usePBInstrumentation()
   const rows = useEncounterMeasures(encounter, encounterDate)
+  // The grid emits the row's identifier on double-click. Reopening a specific
+  // saved measurement must identify the record even when its code is repeated.
+  // The ABI pair, HoNOS Youth and COWS exercises all use the saved ID.
+  const byRecord = (row: MeasurementRow) => !!row.id
+    && (row.code === '39984' || row.code === '83612' || row.code === '84710')
+  const measureCodeAnchor = (row: MeasurementRow) =>
+    `host.mois.row.measure-${pbSlug(String(row.code || row.name || 'new'))}`
+  const measureRecordAnchor = (row: MeasurementRow) => row.id ? `host.mois.row.measure-id-${row.id}` : undefined
   const [cur, setCur] = useState(0)
   const [open, setOpen] = useState<MeasurementCommand | null>(null)
   /* Other Template picks a template first, then opens its grid */
@@ -1597,6 +1678,16 @@ function MeasurementsPage({ encounter, encounterDate, calculator, onCalculator }
     : open === 'bp-form' ? 'blood-pressure-form'
     : open === 'phq9-form' ? 'phq9-form' : undefined
   useScreenReport(dialog ? { dialog, measurements: rows.length } : { measurements: rows.length })
+  useScreenReport({
+    ...(harbourMeasure ? {
+      harbourMeasureCode: rows[cur]?.code ?? '',
+      harbourMeasureFlag: rows[cur]?.flag ?? '',
+      harbourMeasureUnits: rows[cur]?.units ?? '',
+    } : {}),
+    cihEncounterTrainingPressureSaved: area.session.measureRows.some(row =>
+      row.chart === measurePatient.chart && row.encounter === encounter
+      && row.code === '1950' && row.value === '128/84'),
+  })
 
   /* filing writes the Measures folder's row; this grid reads it back */
   const file = (added: MeasurementRow[]) => {
@@ -1661,7 +1752,7 @@ function MeasurementsPage({ encounter, encounterDate, calculator, onCalculator }
           current={cur}
           onCurrentChange={setCur}
           onActivate={(r) => { setEditing(r); setOpen('detail') }}
-          rowTutorialId={(r) => `host.mois.row.measure-${pbSlug(String(r.code || r.name || 'new'))}`}
+          rowTutorialId={row => byRecord(row) ? measureRecordAnchor(row)! : measureCodeAnchor(row)}
           /* an encounter with no measurements is the grid's white body, no
              "No rows retrieved." (encounter-detail-measurements.png) */
           empty={false}
@@ -1671,7 +1762,7 @@ function MeasurementsPage({ encounter, encounterDate, calculator, onCalculator }
              (encounter-detail-measurements.png; evidence/MATRIX-R0425-code
              … MATRIX-R0429-units) */
           columns={[
-            { key: 'code', header: 'Code', width: 56, align: 'center',render:(row,i)=>inlineSource&&i===cur?<PBInput w="100%" value={row.code} data-tutorial-id="host.mois.field.tb-measure-code" onChange={event=>{const code=(postCovidMeasure||harbourMeasure?cihMeasureCodesFor(measurePatient.chart):CIH_TB_MEASURE_CODES).find(c=>c.code===event.target.value||c.quick===event.target.value.toUpperCase());patchTb(row,code?{code:code.code,name:code.name,units:code.units}:{code:event.target.value,name:'',units:''})}}/>:<span data-tutorial-id={row.id?`host.mois.row.measure-id-${row.id}`:undefined}>{row.code}</span> },
+            { key: 'code', header: 'Code', width: 56, align: 'center',render:(row,i)=>inlineSource&&i===cur?<PBInput w="100%" value={row.code} data-tutorial-id="host.mois.field.tb-measure-code" onChange={event=>{const code=(postCovidMeasure||harbourMeasure?cihMeasureCodesFor(measurePatient.chart):CIH_TB_MEASURE_CODES).find(c=>c.code===event.target.value||c.quick===event.target.value.toUpperCase());patchTb(row,code?{code:code.code,name:code.name,units:code.units}:{code:event.target.value,name:'',units:''})}}/>:<span data-tutorial-id={byRecord(row) ? measureCodeAnchor(row) : measureRecordAnchor(row)}>{row.code}</span> },
             { key: 'd', header: '', dots: true, width: 16,...(inlineSource?{render:(row:MeasurementRow,i:number)=> <PBButton bare command={i===cur?'tb-measure-code-lookup':'tb-measure-code-lookup-'+(row.id??i)} onClick={()=>{setCur(i);setTbLookup(true)}}>...</PBButton>}: {}) },
             { key: 'name', header: 'Test Name', width: 354 },
             { key: 'value', header: 'Value', width: 130, align: 'center',...(inlineSource?{render:(row:MeasurementRow,i:number)=>i===cur?<PBInput w="100%" value={row.value} data-tutorial-id="host.mois.field.tb-measure-value" onChange={event=>patchTb(row,{value:event.target.value})}/>:row.value}:{}) },

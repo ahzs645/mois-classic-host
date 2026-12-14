@@ -989,6 +989,7 @@ export function LetterWriterWindow({
   const [controlChars, setControlChars] = useState(false)
   const [repopulated, setRepopulated] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [printedLetterSaved, setPrintedLetterSaved] = useState(false)
   const [printed, setPrinted] = useState(false)
   const [signatureOpen,setSignatureOpen]=useState(false)
   const [signatureSaved,setSignatureSaved]=useState(false)
@@ -1004,9 +1005,11 @@ export function LetterWriterWindow({
     }
     : raw ? {} : {
       ...(rnc?cihRncLetterOutcomes(patient.chart):{}),cihSdfPostLetterSaved:sdfPost&&!!sdfDraft.id&&!sdfDraft.dirty,cihSdfPostLetterEncounterLinked:sdfPost&&!!sdfDraft.id&&!!sdfDraft.target?.startsWith('encounter:'),cihSdfPostLetterMetadataSaved:sdfPost&&!!sdfDraft.id&&!sdfDraft.dirty&&['dentist','visit','signer','contact'].every(field=>!!sdfDraft.fields[field]?.trim()),cihSdfPostLetterTaskLinked:sdfPost&&!!sdfDraft.id&&taskState.tasks.some(task=>task.linkedTo===`Document - record id: ${sdfDraft.id}`&&['PH 1 ADMIN 1 NHA','PH 1 ADMIN 2 NHA','PH 1 ADMIN 3 NHA'].includes(typeof task.user==='string'?task.user:'')&&task.task==='SDF POST TX LETTER- EMAIL TO DENTIST'),ltssLetter:ltss,ltssSaved:ltss&&!!ltssDraft.savedId&&!ltssDraft.dirty,ltssHealthCount:ltssDraft.health.length,ltssGoalsCount:ltssDraft.goals.length,ltssSummaryPresent:!!ltssDraft.summary.trim(),ltssPlannedActionsPresent:!!ltssDraft.plannedActions.trim(),ltssSavedRecords:ltssSaved.length,letterDoc: doc, ...(flow.template ? { letterTemplate: pbSlug(flow.template) } : {}), letterInserts: inserts.length,
-      ...cihFallsReferralOutcomes(patient.chart,letters,flow.orderId),letterSaved: saved, letterPrinted: printed, letterSignatureCaptured: inserts.some(i=>i.kind==='signature'&&i.strokes.length>0), letterSignatureSaved: signatureSaved, letterHeader: !!regions.header, letterFooter: !!regions.footer,
+      ...cihFallsReferralOutcomes(patient.chart,letters,flow.orderId),letterSaved: saved, letterPrinted: printed, printedLetterSaved: printed && printedLetterSaved, letterSignatureCaptured: inserts.some(i=>i.kind==='signature'&&i.strokes.length>0), letterSignatureSaved: signatureSaved, letterHeader: !!regions.header, letterFooter: !!regions.footer,
       letterGraph: inserts.some((i) => i.kind === 'graph'), letterRepopulated: repopulated,
       letterTablesEdited: Object.keys(tableEdits).length, letterCorrection: !!flow.correctionOf,
+      letterProgressNoteUnavailable: message?.title === 'Paste Progress Note' && !progressNotes.length,
+      letterSpellingOpen: dialog === 'spelling',
       letterProgressNotes:inserts.filter(insert=>insert.kind==='text'&&insert.source.startsWith('progress-note:')).length,
       letterProgressNotesSaved:restoredLetter?.noteBlocks?.length??0,letterEncounterLinked:!!restoredLetter?.encounterId,
       cihHistoricalLetterOrderLinked:patient.chart==='900149'&&!!restoredLetter?.orderId&&cihOrders(data,patient.chart,orderSession).some(order=>order.id_order===restoredLetter.orderId),
@@ -1120,6 +1123,7 @@ export function LetterWriterWindow({
         encounterId:noteEncounter??undefined,noteBlocks:inserts.flatMap(insert=>insert.kind==='text'&&insert.source.startsWith('progress-note:')?[{key:insert.source.slice('progress-note:'.length),lines:insert.lines}]:[]),
       }
     setLetters(all=>[savedRecord,...all.filter(letter=>letter.id!==id)])
+    setPrintedLetterSaved(printed && !!existing)
     e2e267RetainSaved(patient,savedRecord)
     if(pcCare&&doc==='care-plan')retainCihPowerChartDocument(patient.chart,savedRecord)
     onSaved?.(savedRecord)

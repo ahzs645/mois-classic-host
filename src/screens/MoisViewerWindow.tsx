@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import { hasMovedCopy } from '../data/pdf-ink'
 import { CihPdfInk, useCihPdfPenStyle, type CihPdfMark } from './cih-pdf-ink'
 import { useSessionState } from '../host/screen-windows'
 import { useOpenWindow } from './areaWindowRegistry'
@@ -553,7 +554,7 @@ function NumberedPage({ form, fields }: { form: string; fields: DesignerRow[] })
 export const paperFormPageSize = (form: string) => (/CONTROLLED PRESCRIPTION/i.test(form) ? '8.44 x 6.00 in' : '8.50 x 11.00 in')
 
 export function MoisViewerWindow({
-  form, fields, onClose, onPrint, embedded = false, illustrative = false, fileName, pageSize, neutralPage, onSourceSave, readOnly = false,
+  form, fields, onClose, onPrint, embedded = false, illustrative = false, fileName, pageSize, neutralPage, pdfFallback, onSourceSave, readOnly = false,
 }: {
   /** the form's name, printed as the page's title */
   form: string
@@ -569,6 +570,8 @@ export function MoisViewerWindow({
   fileName?: string
   /** the status strip's page size */
   pageSize?: string
+  /** Text from the same document for browsers without an embedded PDF viewer. */
+  pdfFallback?: ReactNode
   neutralPage?:(values:Record<string,string>,onField:(key:string,value:string)=>void)=>ReactNode
   /** Source-only immutable reference profile; no field, ink, or Save mutations. */
   readOnly?:boolean
@@ -616,7 +619,7 @@ export function MoisViewerWindow({
     dialog: efax ? 'send-efax' : customize ? 'customize-toolbars' : 'mois-viewer', viewerTool: tool, viewerEmbedded: embedded,
     viewerDirty: dirty, viewerSaved: saved, viewerSigned: signed, viewerToolbars: Object.values(toolbars).filter(Boolean).length,
     viewerFieldsPane: fieldsPane, viewerDocument: pageKind,
-    viewerProviderPresent:!!values.provider?.trim(),viewerCopyToPresent:!!values['copy-to']?.trim(),viewerConditionsPresent:!!values.diagnosis?.trim(),viewerSavedProviderPresent:!!storedFields.provider?.trim(),viewerSavedCopyToPresent:!!storedFields['copy-to']?.trim(),viewerSavedConditionsPresent:!!storedFields.diagnosis?.trim(), viewerInkMarks:marks.length,viewerSavedInkMarks:storedInk.length,viewerInkMoved:marks.some(m=>m.dx!==0||m.dy!==0),viewerPenBlack:penStyle.colour==='#000000',viewerPenThickness:penStyle.width,
+    viewerProviderPresent:!!values.provider?.trim(),viewerCopyToPresent:!!values['copy-to']?.trim(),viewerConditionsPresent:!!values.diagnosis?.trim(),viewerSavedProviderPresent:!!storedFields.provider?.trim(),viewerSavedCopyToPresent:!!storedFields['copy-to']?.trim(),viewerSavedConditionsPresent:!!storedFields.diagnosis?.trim(), viewerInkMarks:marks.length,viewerSavedInkMarks:storedInk.length,viewerInkMoved:marks.some(m=>m.copiedFrom)?hasMovedCopy(marks):marks.some(m=>m.dx!==0||m.dy!==0),viewerPenBlack:penStyle.colour==='#000000',viewerPenThickness:penStyle.width,
   })
 
   const file = fileName ?? `${pbSlug(form) || 'form'}.pdf`
@@ -890,7 +893,7 @@ export function MoisViewerWindow({
               data-tutorial-id="host.mois.field.viewer-document"
               style={{ flex: '1 1 auto', width: '100%', height: '100%', border: 0, background: '#fcfcfc' }}
             >
-              <div style={{ padding: 12 }}>{file}</div>
+              {pdfFallback ?? <div style={{ padding: 12 }}>{file}</div>}
             </object>
           ) : pageKind === 'neutral' && (
           <div

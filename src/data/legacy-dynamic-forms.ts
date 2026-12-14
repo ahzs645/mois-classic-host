@@ -1,12 +1,18 @@
 import catalog from './legacy-dynamic-form-catalog.json'
 import type { MoisRecord } from './charts/types'
 
-type CatalogEntry = { title: string; group: string; sections: Record<string, string> }
+type CatalogEntry = {
+  title: string
+  group: string
+  sections: Record<string, string>
+  sectionOrder?: string[]
+  windowObjects?: Record<string, string>
+}
 const forms = catalog as Record<string, CatalogEntry>
 
 /** Names and section captions extracted from the older tdt_dform_window dump. */
 export function legacyDynamicFormDefinition(windowId?: string): CatalogEntry | undefined {
-  return windowId ? forms[windowId] : undefined
+  return windowId && Object.hasOwn(forms, windowId) ? forms[windowId] : undefined
 }
 
 export function legacyDynamicFormTitle(windowId?: string): string {
@@ -57,6 +63,11 @@ export function savedDynamicFormFlags(header: MoisRecord) {
  */
 export function savedDynamicFormSections(header: MoisRecord, records: MoisRecord[]): SavedDynamicFormSection[] {
   const definition = legacyDynamicFormDefinition(header.id_dform_window)
+  // Exported answers identify a window object. Several objects can point at
+  // one subform, so use the subform only for its caption and display order.
+  const aliases = definition?.windowObjects
+  const subformId = (id: string) => aliases && Object.hasOwn(aliases, id) ? aliases[id] : id
+  const sectionOrder = definition?.sectionOrder ?? Object.keys(definition?.sections ?? {})
   const sectionMap = new Map<string, SavedDynamicFormSection>()
   for (const row of records) {
     if (row.id_dform_header !== header.id_dform_header) continue
@@ -65,9 +76,11 @@ export function savedDynamicFormSections(header: MoisRecord, records: MoisRecord
     const sectionId = row.id_dform_window_obj ?? header.id_dform_window ?? ''
     let section = sectionMap.get(sectionId)
     if (!section) {
+      const subform = subformId(sectionId)
       section = {
         id: sectionId,
-        title: definition?.sections[sectionId] ?? `Section ${sectionId || 'unknown'}`,
+        title: definition && Object.hasOwn(definition.sections, subform)
+          ? definition.sections[subform] : `Section ${sectionId || 'unknown'}`,
         fields: [],
       }
       sectionMap.set(sectionId, section)
@@ -85,12 +98,11 @@ export function savedDynamicFormSections(header: MoisRecord, records: MoisRecord
       coded: row.str_value_coded === 'Y',
     })
   }
-  const sectionOrder = Object.keys(definition?.sections ?? {})
   return [...sectionMap.values()]
     .map((section) => ({ ...section, fields: section.fields.sort((a, b) => a.order - b.order || a.fieldName.localeCompare(b.fieldName)) }))
     .sort((a, b) => {
-      const ai = sectionOrder.indexOf(a.id)
-      const bi = sectionOrder.indexOf(b.id)
+      const ai = sectionOrder.indexOf(subformId(a.id))
+      const bi = sectionOrder.indexOf(subformId(b.id))
       if (ai >= 0 && bi >= 0) return ai - bi
       if (ai >= 0) return -1
       if (bi >= 0) return 1

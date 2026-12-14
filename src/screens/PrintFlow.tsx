@@ -1,3 +1,4 @@
+import { daySheetJobs, daySheetPreview, isDaySheet, validSheetDate, ALL_SHEETS } from '../data/daySheet'
 import {onSessionReset} from '../data/sessionStore'
 import {useOpenWindow} from './areaWindowRegistry'
 import {withDowntime563Print,downtime563PrintPage,recordDowntime563Print,downtime563ParameterChecks,prepareDowntime563Daily} from '../data/cih-downtime563-reports'
@@ -47,7 +48,7 @@ import { useScreenReport } from '../host/screen-state'
 /** what each report's window held when its default button was pressed */
 const lastParams = new Map<string, PrintParams>()
 const printParamsKey=(menu:string,chart:string)=>isDowntime563(chart)?'dt563:'+chart+':'+menu:menu
-onSessionReset(()=>{for(const key of lastParams.keys())if(key.startsWith('dt563:'))lastParams.delete(key)})
+onSessionReset(()=>{for(const key of lastParams.keys())if(key.startsWith('dt563:') || isDaySheet(key))lastParams.delete(key)})
 
 /** the values a window opens with — also what the preview uses when a lesson
     opens the report directly, with no window in between */
@@ -86,7 +87,13 @@ export function SelectionParameterDialog({
   const [pickRecords, setPickRecords] = useState(false)
   const set = (key: string, value: string | boolean) => setValues((v) => ({ ...v, [key]: value }))
   const band = report.band !== false
-  const ok = () => { lastParams.set(printParamsKey(report.menu,chart), values);const daily=report.menu==='Print Daily Appointment'?prepareDowntime563Daily(chart,values):undefined;if(daily){onClose?.();openSourceWindow('print-preview',daily);return}onOk?.() }
+  const sheet = isDaySheet(report.menu)
+  const date = String(values.date ?? '')
+  const [invalidDate, setInvalidDate] = useState(false)
+  useScreenReport(sheet ? { daySheetAll: report.menu === ALL_SHEETS, daySheetDate: validSheetDate(date) ? date : '' } : {})
+  const ok = () => {
+    if (sheet && !validSheetDate(date)) { setInvalidDate(true); return }
+    lastParams.set(printParamsKey(report.menu,chart), values);const daily=report.menu==='Print Daily Appointment'?prepareDowntime563Daily(chart,values):undefined;if(daily){onClose?.();openSourceWindow('print-preview',daily);return}onOk?.() }
 
   const field = (f: PrintField, i: number): ReactNode => {
     if (f.kind === 'section') return heading(f.label, i)
@@ -166,6 +173,7 @@ export function SelectionParameterDialog({
       )}
     >
       {report.fields.map(field)}
+      {invalidDate && !validSheetDate(date) && <div role="alert" style={{ color: '#8b0000', paddingLeft: 12 }}>Use a valid date in YYYY.MM.DD format.</div>}
       {report.note && (
         <div style={{ marginTop: 'auto', padding: '8px 10px', color: '#8a8a8a' }}>{report.note}</div>
       )}
@@ -391,6 +399,11 @@ export function RichtextReportWindow({
   const sourceMarPageRef=useRef<HTMLDivElement|null>(null)
   useEffect(()=>{if(sourceMar&&sourceMarPageRef.current)sourceMarPageRef.current.textContent=sourcePage},[sourceMar,sourcePage])
   const page=sourceMarEdited??sourcePage
+  const sheet = isDaySheet(report.menu)
+  const date = String(params.date ?? '')
+  daySheetJobs.use()
+  const sheetPreview = daySheetPreview(report.menu, date, page)
+  useScreenReport(sheetPreview)
   useEffect(()=>{if(isDowntime563(patient.chart)&&['Print Daily Appointment','Clinical History Segment'].includes(report.menu)){recordDowntime563Print({patient,data,params,prescriptions},report.menu,longTerm,page);observeDowntime563Preview(patient.chart,report.menu==='Print Daily Appointment'?'daily':'history',[page])}},[patient.chart,report.menu,page,longTerm])
   useScreenReport(sourceMar?phaseI175MarPrintOutcomes({patient,data,params,prescriptions},report.menu,page,sourceMarEdited!==null):{})
   useScreenReport(report.snapshot?.({patient,data,prescriptions,params:{...defaultPrintParams(report),...lastParams.get(printParamsKey(report.menu,patient.chart))}})??{})
@@ -409,15 +422,18 @@ export function RichtextReportWindow({
       windowStyle={{ width: 'min(870px, calc(100vw - 60px))', height: 'min(720px, calc(100vh - 60px))' }}
     >
       <div className="pb-row" style={{ gap: 4, padding: '3px 4px', borderBottom: '1px solid #9a9a9a', flex: 'none' }}>
-        <PBButton command="print" onClick={()=>{if(phaseII||phaseIISummary)setPhaseIIPrintAttempted(true);if(sourceMar)filePhaseI175MarPrint({patient,data,params,prescriptions},report.menu,page,sourceMarEdited!==null);if(sourceReport)filePatientPrescriptionReport(patient.chart,prescriptions,params,printer,page);if(isDowntime563(patient.chart)&&['Print Daily Appointment','Clinical History Segment'].includes(report.menu))observeDowntime563Preview(patient.chart,report.menu==='Print Daily Appointment'?'daily':'history',[page],true)}}>Print</PBButton>
+        <PBButton command="print" onClick={()=>{
+          if (sheet) daySheetJobs.set(jobs => [...jobs, { menu: report.menu, date, page }])
+          if(phaseII||phaseIISummary)setPhaseIIPrintAttempted(true);if(sourceMar)filePhaseI175MarPrint({patient,data,params,prescriptions},report.menu,page,sourceMarEdited!==null);if(sourceReport)filePatientPrescriptionReport(patient.chart,prescriptions,params,printer,page);if(isDowntime563(patient.chart)&&['Print Daily Appointment','Clinical History Segment'].includes(report.menu))observeDowntime563Preview(patient.chart,report.menu==='Print Daily Appointment'?'daily':'history',[page],true)}}>Print</PBButton>
         <PBButton command="print-and-attach">Print and Attach</PBButton>
         <PBButton>Fax</PBButton>
-        <PBButton onClick={closeReport} command={report.menu==='Reminder List for Patient'&&leadershipNotificationPrintSnapshot({patient,data,params,prescriptions},page).leadershipReminderReportPreview?'leadership-reminder-report-close':phaseIISummary?'phaseii-summary-close':phaseII?'phaseii-history-close':report.menu==='Print Daily Appointment'?'cih-daily-report-close':undefined}>Cancel</PBButton>
+        <PBButton onClick={closeReport} command={sheet ? 'day-sheet-close' : report.menu==='Reminder List for Patient'&&leadershipNotificationPrintSnapshot({patient,data,params,prescriptions},page).leadershipReminderReportPreview?'leadership-reminder-report-close':phaseIISummary?'phaseii-summary-close':phaseII?'phaseii-history-close':report.menu==='Print Daily Appointment'?'cih-daily-report-close':undefined}>Cancel</PBButton>
         <span className="pb-form__label" style={{ marginLeft: 12 }}>Print Pages:</span>
         <PBInput w={80} />
         <span className="pb-form__label" style={{ marginLeft: 8 }}>Printer:</span>
         <PBSelect w={190} value={printer} onChange={e=>setPrinter(e.target.value)} data-tutorial-id="host.mois.field.patient-report-printer" options={['\\\\print01\\Office', 'CutePDFWriter']} />
       </div>
+      {sheet && sheetPreview.daySheetPrinted && <div role="status" style={{ padding: '3px 8px', background: '#ffffc0' }}>Training copy printed locally. No output sent to a printer.</div>}
       <Ribbon />
       <div
         ref={sourceMar?sourceMarPageRef:undefined}

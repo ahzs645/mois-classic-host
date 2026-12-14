@@ -422,13 +422,14 @@ function PrintSizeDialog({ defaultMm, onClose }: { defaultMm: { w: number; h: nu
 /* --- the window ----------------------------------------------------------- */
 
 export function MeasurementGraphWindow({
-  test, series, lower, upper, units, onClose,
+  test, series, lower, upper, units, onClose, navigation,
 }: {
   test: string
   series: GraphSeries[]
   lower?: number
   upper?: number
   units?: string
+  navigation?: ReactNode
   onClose: () => void
 }): ReactElement {
   const patient = usePatient()
@@ -672,6 +673,7 @@ export function MeasurementGraphWindow({
             onClose={onClose}
             style={{ ...frameStyle, position: 'relative' }}
           >
+            {navigation}
             <span ref={cursorRef} aria-hidden="true" style={{ position: 'absolute', left: cursorAt.x, top: cursorAt.y, width: 0, height: 0 }} />
             <div
               ref={clientRef}

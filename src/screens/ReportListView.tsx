@@ -1,4 +1,6 @@
 import {isOffice23035Source} from '../data/cih-office23035-source'
+import {isCihFallsSource} from '../data/cih-source-measure-panels'
+import {coreDatasetKind} from '../data/cih-core-datasets'
 import {isMhaLeaveSource} from '../data/cih-mha-leave-source'
 import {isClericalSource} from '../data/cih-clerical-phase-two'
 import {usePatient} from '../data/patient-context'
@@ -104,7 +106,14 @@ export function ReportListView({ onRun, cih = false }: { onRun?: (row: ReportRow
     /* the hand-built windows first, then the report's spec
        (data/reportSpecs, drawn by screens/ReportSpecWindow.tsx) */
     const spec = reportSpecFor(row.folder, row.name)
-    const window = isClericalSource(patient.chart)&&row.name==='Recall List'?'cih-clerical-recall-params':isNhvcResultsSource(patient.chart)&&row.name==='Unresulted Orders'?'cih-nhvc-unresulted-params':(cih||isMhaLeaveSource(patient.chart)) && row.name === 'Recall List' ? 'cih-recall-params' : REPORT_WINDOWS[pbSlug(row.name)] ?? (spec ? reportSpecWindow(spec) : undefined)
+    // Match the report adapters in CihRecallParams on a real double-click.
+    const recall = row.name === 'Recall List'
+    const sourceRecall = recall && (cih || isMhaLeaveSource(patient.chart)
+      || isCihFallsSource(patient.chart) || coreDatasetKind(patient.chart) === 'mhsu')
+    const window = recall && isClericalSource(patient.chart) ? 'cih-clerical-recall-params'
+      : row.name === 'Unresulted Orders' && isNhvcResultsSource(patient.chart) ? 'cih-nhvc-unresulted-params'
+      : sourceRecall ? 'cih-recall-params'
+      : REPORT_WINDOWS[pbSlug(row.name)] ?? (spec ? reportSpecWindow(spec) : undefined)
     if (!window) return
     host?.report('openUtility', { window })
     openWindow(window)

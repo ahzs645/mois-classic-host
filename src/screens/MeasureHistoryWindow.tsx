@@ -43,7 +43,12 @@ function MeasureHistory({ close, open }: AreaWindowProps) {
   const sourceArgs=(kind:'task'|'message')=>sourceMeasureHistoryArgs(patient.chart,record?.id_measure??'',kind,patient.last+', '+patient.first)
   const related = measures.filter((r) => r.str_code && r.str_code === (record?.str_code ?? selected?.code))
   const [comment, setComment] = useState(record?.str_comment ?? '')
-  useScreenReport({cihMeasureRelatedCount:related.length,cihMeasureHistoryCommentSaved:record?.str_comment===CIH_MEASURE_ANNOTATION})
+  const sourceWeight = related.find(row => row.id_measure === 'source247-weight-2')
+  useScreenReport({
+    cihMeasureHistoryCommentReady: !!sourceWeight && comment === [record?.str_comment, `${date(sourceWeight.dtm_collect_date)} ${sourceWeight.str_value ?? ''}`].filter(Boolean).join('\n'),
+    cihMeasureRelatedCount: related.length,
+    cihMeasureHistoryCommentSaved: record?.str_comment === CIH_MEASURE_ANNOTATION,
+  })
   const saveComment=()=>{if(record?.id_measure){saveLocalMeasureRecord(patient.chart,{...record,str_comment:comment});update(state=>({...state,measureRows:state.measureRows.map(row=>row.id===record.id_measure&&(!row.chart||row.chart===patient.chart)?{...row,comments:comment}:row)}))}close()}
   const field = (w: number | string, value?: string, yellow?: boolean) => (
     <PBInput w={w} value={value ?? ''} readOnly style={yellow ? { background: 'var(--pb-yellow)' } : undefined} />

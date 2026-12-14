@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { PBMessageBox, usePBInstrumentation } from '../pb'
+import { RaisedMessageBox } from './RaisedMessageBox'
+import { usePBInstrumentation } from '../pb'
 import { MOIS_TODAY } from '../data/patients'
 import {
   LOCKOUT_ENDS_ROW, LOCKOUT_MESSAGE_ROW, LOCKOUT_RELEASED_KEY, SYSTEM_SETTINGS_KEY, lockoutOf,
@@ -112,20 +113,18 @@ export function ClinicLockoutWindow({ close }: AreaWindowProps) {
         </div>
       </WorkspaceDialogFrame>
       {confirming && (
-        <div style={{ position: 'absolute', inset: 0, zIndex: 90 }}>
-          <PBMessageBox
-            title="Confirm Lock Release"
-            icon="error"
-            buttons={[
-              { label: 'Yes', value: 'yes', command: 'lock-release-yes' },
-              { label: 'No', value: 'no', default: true, command: 'lock-release-no' },
-            ]}
-            onClose={answer}
-          >
-            MOIS has been locked by an administrator.  It is not recommended that you remove the lock unless you are
-            certain it is safe to do so. Are you sure you want to remove the lock?
-          </PBMessageBox>
-        </div>
+        <RaisedMessageBox
+          title="Confirm Lock Release"
+          icon="error"
+          buttons={[
+            { label: 'Yes', value: 'yes', command: 'lock-release-yes' },
+            { label: 'No', value: 'no', default: true, command: 'lock-release-no' },
+          ]}
+          onClose={answer}
+        >
+          MOIS has been locked by an administrator.  It is not recommended that you remove the lock unless you are
+          certain it is safe to do so. Are you sure you want to remove the lock?
+        </RaisedMessageBox>
       )}
     </>
   )

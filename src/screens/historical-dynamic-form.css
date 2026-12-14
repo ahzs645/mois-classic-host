@@ -1,0 +1,35 @@
+.pb-history-intro {
+  padding: 6px 10px;
+  background: #fff;
+  border-bottom: 1px solid #aab0bd;
+}
+.pb-history-intro [role="status"] { float: right; font-weight: 700; color: #004080; }
+.pb-history-intro [role="alert"] { color: #990000; margin-top: 3px; }
+.pb-history-page { display: flex; flex: 1 1 auto; min-height: 0; }
+.pb-history-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 24%;
+  flex-shrink: 0;
+  padding: 6px;
+  overflow: auto;
+}
+.pb-history-nav .pb-btn {
+  white-space: normal;
+  height: auto;
+  min-height: 26px;
+  padding: 5px;
+  text-align: left;
+  justify-content: flex-start;
+  flex-shrink: 0;
+}
+.pb-history-nav .pb-btn[aria-pressed="true"] { color: #fff; background: #004080; }
+.pb-history-page .pb-check { grid-column: 1 / -1; }
+.pb-history-guide { margin: 0; padding: 8px; background: #ffffcc; }
+.pb-history-footer { align-items: center; flex-wrap: wrap; }
+.pb-history-footer > span { margin-right: auto; color: #fff; }
+@media (max-width: 640px) {
+  .pb-history-page { flex-direction: column; }
+  .pb-history-nav { flex-direction: row; height: auto; width: auto; }
+}

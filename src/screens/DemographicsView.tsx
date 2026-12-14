@@ -204,6 +204,7 @@ export function DemographicsView({ onLookup, onStepChart, onRegistered,onDeleted
     cihConnectionStartReset: cihConnections.some(r => cihValidConnection(r) && r.cih_start_reset === 'Y'),
     cihEventCorrectionSaved: cihGroupSaved(target, 'service_event') && cihEvents.some(r => r.cih_corrected === 'Y' && r.cih_source === 'NH.Service List' && r.str_service_code_term === 'CLIENT EDUCATION'),
     cihDuplicateEpisodesResolved: cihServices.length === 1 && cihEvents.length >= 2 && cihEvents.every(r => r.id_chart_service === cihServices[0]?.id_chart_service),
+    cihAddressExpiryFiled: current.addressHistory?.[0]?.expiry === '2026.09.18',
     cihAddressArchived: !!current.addressHistory?.some(r => r.expiry === '2026.08.11'),
     cihFacilityAddressUpdated: current.address === '100 Training Way' && current.address2 === 'Training Lodge' && current.home === '250.555.0100',
     cihStatusDeathDocumented: current.status === 'DE' && !!current.statusHistory?.some(r => r.code === 'DE' && r.effective === '2026.08.11' && !!r.note),

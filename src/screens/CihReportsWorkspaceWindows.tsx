@@ -8,6 +8,12 @@ import { ReportSpecParams } from './ReportSpecWindow'
 import { useState } from 'react'
 import { PBDataWindow, PBInput, PBSelect, PBTabs } from '../pb'
 import { cihReportsWorkspace } from '../data/cihReportsWorkspace'
+
+export function AppliedWorkspaceSharing() {
+  const saved = cihReportsWorkspace.use()
+  useScreenReport({ cihShareSaved: saved.sharing.some(row => row.owner === 'TRAINING, DEPARTED' && row.user === 'TRAINING, COVERING' && row.start === '2026.08.11') })
+  return null
+}
 import { useScreenReport } from '../host/screen-state'
 import { DialogButton, FormBand, WorkspaceDialogFrame } from './WorkspaceDialogFrame'
 import { DialogFooter } from './formKit'
@@ -35,7 +41,7 @@ function ShareAccount({ close }: AreaWindowProps) {
   const [rows, setRows] = useState(() => saved.sharing.map(row => ({ ...row })))
   const [current, setCurrent] = useState(0)
   const [tab, setTab] = useState('Workspace Management')
-  useScreenReport({ cihShareSaved: saved.sharing.some(row => row.owner === 'TRAINING, DEPARTED' && row.user === 'TRAINING, COVERING' && row.start === '2026.08.11'), cihShareRows: rows.length })
+  useScreenReport({ cihShareRows: rows.length })
   const edit = (field: 'start' | 'stop' | 'user', value: string) => setRows(old => old.map((row, i) => i === current ? { ...row, [field]: value } : row))
   return <WorkspaceDialogFrame id="cih-share-account" title="User Account" width={960} height={660} onClose={close}>
     <div style={{ padding: '8px 10px', borderBottom: '1px solid #888' }}>User Name:　<b>TRAINING.DEPARTED</b>　　　　 Display Name:　<b>TRAINING, DEPARTED</b></div>

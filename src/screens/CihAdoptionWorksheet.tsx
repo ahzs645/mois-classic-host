@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PBButton,PBCheckbox,PBSelect } from '../pb'
+import { PBButton,PBCheckbox,PBSelect,usePBInstrumentation } from '../pb'
 import { cihAdoptionWorksheet,cihAdoptionRows,CIH_ADOPTION_COLUMNS,saveCihAdoptionCsv } from '../data/cihAdoptionWorksheet'
 import { useScreenReport } from '../host/screen-state'
 import { registerAreaWindow,type AreaWindowProps } from './areaWindowRegistry'
@@ -7,6 +7,7 @@ import { WorkspaceDialogFrame } from './WorkspaceDialogFrame'
 /** Worksheet geometry from66028769 b1/b2/b3/b4/b5. Versions remain dated:
  * the2019 correction captures and2024guide do not constitute a live feed. */
 function CihAdoptionWorksheet({close}:AreaWindowProps){
+ const instrumentation=usePBInstrumentation()
  const s=cihAdoptionWorksheet.use(),[menu,setMenu]=useState(''),[tableDialog,setTableDialog]=useState(false)
  const patch=(values:Partial<typeof s>)=>cihAdoptionWorksheet.set(previous=>({...previous,...values}))
  useScreenReport({cihAdoptionDatedSnapshot:s.enabled,cihAdoptionServicesSheet:s.stage==='services',cihAdoptionCrosstabExported:s.stage==='excel',cihAdoptionAllSelected:s.selected,cihAdoptionTableCreated:s.table,cihAdoptionChartFirst:s.chartFirst,cihAdoptionCsvSaved:!!s.csv})
@@ -22,7 +23,11 @@ function CihAdoptionWorksheet({close}:AreaWindowProps){
    </>}
   </>:<><div className="pb-row" style={{padding:6,gap:15,background:'#eee'}}><PBButton command="cih-adoption-file" onClick={()=>setMenu(menu?'':'file')}>File</PBButton><span>Home</span><span>Insert</span><span>Page Layout</span><span>Formulas</span><span>Data</span><span>Review</span><span>View</span>{s.table&&<span>Table Tools</span>}</div>{menu==='file'&&<div style={{padding:8}}><PBButton command="cih-adoption-save-csv" disabled={!s.chartFirst} onClick={()=>{saveCihAdoptionCsv();setMenu('')}}>Save As — CSV (Comma delimited)</PBButton></div>}</>}
   {s.stage!=='dashboard'&&<div tabIndex={0} data-tutorial-id="host.mois.field.cih-adoption-sheet" onKeyDown={event=>{if(!excel)return;if(event.ctrlKey&&event.key.toLowerCase()==='a'){event.preventDefault();patch({selected:true})}if(event.ctrlKey&&event.key.toLowerCase()==='t'&&s.selected){event.preventDefault();setTableDialog(true)}}} style={{padding:8,outline:s.selected?'2px solid #3775ad':'none',flex:'1 1 auto',overflow:'auto'}}>
-   {excel&&<div className="pb-row" style={{gap:20,background:'#ddd',padding:5}}>{headers.map((_,i)=><span key={i} data-tutorial-id={i===0&&!s.chartFirst?'host.mois.field.cih-adoption-column-a':undefined} onContextMenu={event=>{if(i===0&&s.table&&!s.chartFirst){event.preventDefault();setMenu('column')}}} style={{flex:1}}>{String.fromCharCode(65+i)}</span>)}</div>}
+   {excel&&<div className="pb-row" style={{gap:20,background:'#ddd',padding:5}}>{headers.map((_,i)=><span key={i} data-tutorial-id={i===0&&!s.chartFirst?'host.mois.field.cih-adoption-column-a':undefined} onContextMenu={event=>{if(i===0&&s.table&&!s.chartFirst){
+    event.preventDefault()
+    setMenu('column')
+    if(event.nativeEvent.isTrusted)instrumentation?.report('rightClickField',{field:'cih-adoption-column-a'})
+   }}} style={{flex:1}}>{String.fromCharCode(65+i)}</span>)}</div>}
    <table style={{borderCollapse:'collapse',width:'100%',fontSize:12,color:'#536c7c',textAlign:'left'}}><thead><tr>{headers.map(heading=><th key={heading} style={{fontWeight:400,padding:6,borderBottom:'1px solid #ccc',background:s.table?'#b4cbe7':'#fff'}}>{heading}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i} style={{background:s.table?'#dde8f4':'#fff'}}>{row.map((value,j)=><td key={j} style={{padding:6,borderBottom:'1px solid #ccc'}}>{value}</td>)}</tr>)}</tbody></table>
    {excel&&menu==='column'&&<div style={{background:'var(--pb-face)',border:'1px solid #777',padding:3,width:160}}><PBButton command="cih-adoption-delete-source-column" onClick={()=>{patch({chartFirst:true});setMenu('')}}>Delete</PBButton></div>}{excel&&<p style={{color:'#555'}}>Press Ctrl+A to select this local worksheet, then Ctrl+T to create its table. Preserve its header row. Delete the Source System first column so CHART is first; save the generated CSV.</p>}
   </div>}

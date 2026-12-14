@@ -152,6 +152,8 @@ export function CmdRadio({ id, name, label, checked, onChange }: {
         name={name}
         checked={checked}
         data-tutorial-id={host?.anchor('command', id)}
+        // A selected default can be confirmed without changing the selection.
+        onClick={() => { if (checked) host?.report('command', { command: id }) }}
         onChange={() => { host?.report('command', { command: id }); onChange() }}
       />
       <span className="pb-check__box"><span className="pb-check__dot" /></span>

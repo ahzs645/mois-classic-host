@@ -178,7 +178,7 @@ export function useAttachmentLog(target: string | null) {
   projectCareContactRoiAttachments(chart,target,rows)
   projectCiiOojAttachment(chart,target,rows)
   projectMhaLeaveAttachments(chart,target,rows)
-  return [rows,(change:AttachmentListRow[]|((current:AttachmentListRow[])=>AttachmentListRow[]))=>set(current=>{const next=typeof change==='function'?change(current):change;projectCurrentImmHistoryAttachmentLog(chart,target,next);projectRecovery563Attachments(chart,target,next);projectNhvsuc132Attachment(chart,target,next);projectConsistent269Attachments(chart,target,next);projectTb2017RxChangeAttachmentLog(chart,target,next);projectCihHimAttachmentLog(chart,target,next);projectCareContactRoiAttachments(chart,target,next);projectHarbourRoiAttachments(chart,target,next);projectCiiOojAttachment(chart,target,next);projectMhaLeaveAttachments(chart,target,next);projectRoot40PaperAttachments(chart,target,next);projectWellnessPaperAttachments(chart,target,next);projectSus251PaperAttachments(chart,target,next);projectCtaFinalAttachments(chart,target,next);return next})] as const
+  return [rows,(change:AttachmentListRow[]|((current:AttachmentListRow[])=>AttachmentListRow[]))=>set(current=>{const next=typeof change==='function'?change(current):change;projectCurrentImmHistoryAttachmentLog(chart,target,next);projectRecovery563Attachments(chart,target,next);projectNhvsuc132Attachment(chart,target,next);projectConsistent269Attachments(chart,target,next);projectTb2017RxChangeAttachmentLog(chart,target,next);projectCihHimAttachmentLog(chart,target,next);projectCareContactRoiAttachments(chart,target,next);projectHarbourRoiAttachments(chart,target,next);projectCiiOojAttachment(chart,target,next);projectMhaLeaveAttachments(chart,target,next);projectPath251PaperAttachments(chart,target,next);projectTbCurrentConsentPaper(chart,target,next);projectRoot40PaperAttachments(chart,target,next);projectWellnessPaperAttachments(chart,target,next);projectSus251PaperAttachments(chart,target,next);projectCtaFinalAttachments(chart,target,next);return next})] as const
 }
 
 export function AttachmentListWindow({ target, exported, onAddAttachment, onClose, boundFile, onDeleteBoundFile, additionalFiles, onSourceFileRemovals,onOpenFile }: {
@@ -200,7 +200,9 @@ export function AttachmentListWindow({ target, exported, onAddAttachment, onClos
   const [log,setLog] = useAttachmentLog(target)
   const source=useCihWrongNotes(),encounters=useEncounterSession();cihTbRecommendations.use()
   const [removedFiles,setRemovedFiles]=useState<string[]>([]),[denied,setDenied]=useState(false)
-  useScreenReport({...cihWrongNoteOutcomes(),cihWrongAttachmentRemovalDenied:denied})
+  const [protectedSave, setProtectedSave] = useState(false)
+  useScreenReport({...cihWrongNoteOutcomes(),cihWrongAttachmentRemovalDenied:denied,
+    protectedAttachmentSave: denied && protectedSave && !removedFiles.length})
   const { chart } = usePatient()
   useScreenReport(oatRiskPaperOutcomes(chart))
   const [letters]=useAttachedLetters()
@@ -214,6 +216,15 @@ export function AttachmentListWindow({ target, exported, onAddAttachment, onClos
   ]
   const [added, setAdded] = useState<AttachmentListRow[]>([])
   const rows = [...base, ...added].filter(row=>!removedFiles.includes(row.file))
+  // Pending removals are local to the list until Save. Expose identities as
+  // flags only, so unrelated chart filenames never enter a tutorial snapshot.
+  useScreenReport({
+    attachmentRemovalCount: removedFiles.length,
+    attachmentFirstSourceStaged: !!onSourceFileRemovals && removedFiles.includes('MULTI-ATTACHMENT-A-TRAINING.pdf'),
+    attachmentSecondSourceStaged: !!onSourceFileRemovals && removedFiles.includes('MULTI-ATTACHMENT-B-TRAINING.pdf'),
+    attachmentWrongLinkStaged: !!source?.canRemoveAttachment && source.wrongChart === chart &&
+      source.attachmentLinks.some(link => link.chart === chart && target === 'encounter:' + link.encounter && removedFiles.includes(link.file)),
+  })
   const [cur, setCur] = useState(0)
   const r = rows[Math.min(cur, rows.length - 1)]
   const openLetter=(row:AttachmentListRow|undefined)=>{if(row?.file&&openRecovery563Paper(chart,target,row.file)){onClose();openWindow('cih-downtime563-recovery-paper',{file:row.file});return}
@@ -253,7 +264,7 @@ export function AttachmentListWindow({ target, exported, onAddAttachment, onClos
         <AttachmentToolbar prefix="attach-list-" height={26} divided icons closeTint="#cfe3f7" on={{
           'new-record': () => { setAdded((a) => [...a, { date: MOIS_TODAY, author: '', docType: '', note: '', file: '' }]); setCur(rows.length) },
           'delete-record': () => { if(onSourceFileRemovals&&r?.file){setRemovedFiles(files=>[...files,r.file]);return}if(r?.cihWrongFile){if(source?.canRemoveAttachment)setRemovedFiles(files=>[...files,r.file]);else setDenied(true);return}; if (onDeleteBoundFile && boundFile?.file) { setConfirmDelete(true); return }; if (cur >= base.length) setAdded((a) => a.filter((_, i) => i !== cur - base.length)) },
-          save:()=>{if(onSourceFileRemovals&&removedFiles.length){onSourceFileRemovals(removedFiles);setRemovedFiles([])}if(sourcePaper){setLog(records=>records.map(row=>sourceTypeDraft[row.file]?{...row,docType:sourceTypeDraft[row.file]!}:row));setSourceTypeDraft({})}if(!target?.startsWith('encounter:'))return;for(const file of removedFiles){if(detachCihWrongNoteAttachment(chart,target.slice(10),file))encounters.update(session=>({...session,attachments:{...session.attachments,[target]:Math.max(0,(session.attachments[target]??0)-1)}}))}setRemovedFiles([])},
+          save:()=>{if(onSourceFileRemovals&&removedFiles.length){onSourceFileRemovals(removedFiles);setRemovedFiles([])}if(sourcePaper){setLog(records=>records.map(row=>sourceTypeDraft[row.file]?{...row,docType:sourceTypeDraft[row.file]!}:row));setSourceTypeDraft({})}if(!target?.startsWith('encounter:'))return;setProtectedSave(denied && !removedFiles.length);for(const file of removedFiles){if(detachCihWrongNoteAttachment(chart,target.slice(10),file))encounters.update(session=>({...session,attachments:{...session.attachments,[target]:Math.max(0,(session.attachments[target]??0)-1)}}))}setRemovedFiles([])},
           'add-attachment': onAddAttachment,
           'open-attachment':()=>openLetter(r),
           close: onClose,

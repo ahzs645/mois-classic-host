@@ -233,6 +233,8 @@ export function NotificationView() {
   const draft = own.some((r) => !r.saved)
   useScreenReport({cihDentalReminderSaved:tab==='Reminders'&&own.some(item=>item.saved==='saved'&&!!item.reminder?.toLowerCase().includes('dental')&&item.triggers==='Open Chart'),cihDentalRecallSaved:tab==='Recalls'&&own.some(item=>item.saved==='saved'&&item.code==='OTHER'&&item.due==='2026.10.18'&&item.grace==='0'&&!Number(item.repeat)&&!item.flag&&item.triggers==='Patient Arrival|Booking Appointment|Open Chart')})
   useScreenReport({ draft, rows: rows.length, record: own.some((r) => r.saved === 'saved') ? 'saved' : '', reminderSaved:tab==='Reminders'&&own.some(r=>r.saved==='saved'&&!!r.reminder), reminderStopped:tab==='Reminders'&&own.some(r=>r.saved==='saved'&&r.stop==='Y'), reminderStandardTriggers:tab==='Reminders'&&own.some(r=>r.saved==='saved'&&r.triggers==='Patient Arrival|Booking Appointment|Open Chart') })
+  const [repeatChecked, setRepeatChecked] = useState(false)
+  useScreenReport({recallRepeatChecked: tab === 'Recalls' && repeatChecked})
   useScreenReport({recallSavedRows:tab==='Recalls'?own.filter(item=>item.saved==='saved').length:0,recallStopped:tab==='Recalls'&&own.some(item=>item.saved==='saved'&&item.stop==='Y'),recallSuccessors:tab==='Recalls'?own.filter(item=>item.saved==='saved'&&item.successor==='Y').length:0,recallPublicHealthRows:tab==='Recalls'?own.filter(item=>item.saved==='saved'&&['ASQ','DEPSCREEN','TBSKINTEST','IMR5'].includes(item.code??'')&&item.grace==='0'&&!Number(item.repeat)&&!item.flag&&item.triggers==='Patient Arrival|Booking Appointment|Open Chart').length:0,recallRepeatSaved:tab==='Recalls'&&own.some(item=>item.saved==='saved'&&Number(item.repeat)>0),recallRepeatForDecremented:tab==='Recalls'&&own.some(item=>item.successor==='Y'&&item.repeatFor==='0'&&!Number(item.repeat)),recallDueFuture:tab==='Recalls'&&own.some(item=>item.successor==='Y'&&item.due==='2026.10.18')})
 
   useScreenReport(isCihMhsu2017(patient.chart)?cihMhsu2018Outcomes(patient.chart):{})
@@ -266,6 +268,9 @@ export function NotificationView() {
     if(tab==='Recalls'){
       const successors:NoteRow[]=[]
       for(const item of next){const future=cihRecallSuccessor(item,MOIS_TODAY);if(future){item.recurred='Y';successors.push({...future,key:`${item.key}-successor-${next.length+successors.length+1}`,successor:'Y',created:`${MOIS_TODAY} 10:05`,by:SESSION_USER})}}
+      // Distinguish saving an exhausted repeat again from creating its last successor.
+      setRepeatChecked(successors.length === 0 && next.length > 0 &&
+        next.every(item => savedRows.Recalls?.some(row => row.key === item.key && row.stop === item.stop)))
       next.push(...successors)
       publishCihSavedRecalls(patient.chart,stampPath251Recalls(patient.chart,stampMhaLeaveRecalls(patient.chart,next)))
     }

@@ -11,8 +11,10 @@ import {censusInitialEncounterSession,recordCensusEncounterSession} from '../dat
 import {historicalBirthInitialSession} from '../data/cihHistoricalClinicalContrasts'
 import {cihNarrative2014InitialSession,recordCihNarrative2014Session} from '../data/cihNarrative2014'
 import {cihWrongNoteInitialSession,recordCihWrongNoteSession} from '../data/cihWrongNotes'
+import { createStore } from '../data/sessionStore'
 import { useCallback,useMemo,useLayoutEffect } from 'react'
 import { chartRowsFor } from '../data/chart-records'
+import { deletionInitial, type DeletionPractice } from '../data/encounterDeletion'
 import type { WcbFormState } from '../data/wcbForm'
 import { usePatient } from '../data/patient-context'
 import { useOpenWindow } from '../screens/areaWindowRegistry'
@@ -63,6 +65,7 @@ export type SessionNote = {
 export type SessionReview = { folder: string; date: string; by: string; note: string }
 
 export type EncounterSession = {
+  deletionPractice?: DeletionPractice
   /** New Record + Save on the Encounters list, newest first */
   saved: SessionEncounter[]
   /** an encounter's notes once the window has touched them */
@@ -108,14 +111,33 @@ export const EMPTY_SESSION: EncounterSession = {
   alwaysNewNote: false,
 }
 
+// A closing window can run its cleanup after the next lesson has seeded the
+// same chart number. Only the frame that owns these encounters may publish them.
+const encounterFrame = createStore(() => Symbol('encounter frame'))
+
 export function useEncounterSession() {
+  const frame = encounterFrame.get()
   const phaseIIGroups=phaseIIGroupRecords.use()
   const chart = usePatient().chart
-  const [session, set] = useSessionState<EncounterSession>(`encounters:${chart}`, covid704Initial(chart)??downtime563InitialEncounter(chart)??cihProgrammeInitialEncounter(chart)??cihRcdRetainInitialEncounter(chart)??cihHimInitialEncounter(chart)??cihStiCovidInitialEncounter(chart)??censusInitialEncounterSession(chart)??cihWrongNoteInitialSession(chart)??cihNarrative2014InitialSession(chart)??historicalBirthInitialSession(chart)??EMPTY_SESSION)
+  const [session, set] = useSessionState<EncounterSession>(`encounters:${chart}`, deletionInitial(chart)??covid704Initial(chart)??downtime563InitialEncounter(chart)??cihProgrammeInitialEncounter(chart)??cihRcdRetainInitialEncounter(chart)??cihHimInitialEncounter(chart)??cihStiCovidInitialEncounter(chart)??censusInitialEncounterSession(chart)??cihWrongNoteInitialSession(chart)??cihNarrative2014InitialSession(chart)??historicalBirthInitialSession(chart)??EMPTY_SESSION)
   const openWindow = useOpenWindow()
   const update = useCallback(
-    (fn: (s: EncounterSession) => EncounterSession) => set((s) => {const next=fn(mergePhaseIIGroupSession(chart,{ ...EMPTY_SESSION, ...s }));recordPhaseIIGroupSession(chart,next);publishPhaseIINoteSession(chart,next);recordCensusEncounterSession(chart,next);recordCihWrongNoteSession(chart,next);recordCihNarrative2014Session(chart,next);projectCihStiCovidEncounter(chart,next);projectDowntime563Encounter(chart,next);projectCovid704(chart,next);return next}),
-    [set,chart],
+    (fn: (s: EncounterSession) => EncounterSession) => {
+      if (frame !== encounterFrame.get()) return
+      set((s) => {
+        const next = fn(mergePhaseIIGroupSession(chart, { ...EMPTY_SESSION, ...s }))
+        recordPhaseIIGroupSession(chart, next)
+        publishPhaseIINoteSession(chart, next)
+        recordCensusEncounterSession(chart, next)
+        recordCihWrongNoteSession(chart, next)
+        recordCihNarrative2014Session(chart, next)
+        projectCihStiCovidEncounter(chart, next)
+        projectDowntime563Encounter(chart, next)
+        projectCovid704(chart, next)
+        return next
+      })
+    },
+    [set, chart, frame],
   )
   projectCihStiCovidEncounter(chart,session)
   const full = useMemo(()=>mergePhaseIIGroupSession(chart,{ ...EMPTY_SESSION, ...session }),[chart,session,phaseIIGroups])

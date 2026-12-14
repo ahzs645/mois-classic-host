@@ -1,7 +1,8 @@
 import {usePBInstrumentation} from '../pb'
 import {SESSION_USER} from '../data/session'
 import { useRef, useState, type PointerEvent } from 'react'
-export type CihPdfMark={points:string;dx:number;dy:number;colour:string;width:number;author?:string;id?:string;copiedFrom?:string}
+import { PASTE_OFFSET, type CihPdfMark } from '../data/pdf-ink'
+export type { CihPdfMark } from '../data/pdf-ink'
 /** Ink lies on the white PDF surface. Yellow input fields are excluded; existing marks select/drag and Delete removes them. */
 export function CihPdfInk({marks,setMarks,enabled,colour,width,onDirty,viewWidth=760,viewHeight=600}:{marks:CihPdfMark[];setMarks:(fn:(marks:CihPdfMark[])=>CihPdfMark[])=>void;enabled:boolean;colour:string;width:number;onDirty:()=>void;viewWidth?:number;viewHeight?:number}){
  const host=usePBInstrumentation()
@@ -13,7 +14,15 @@ export function CihPdfInk({marks,setMarks,enabled,colour,width,onDirty,viewWidth
  const [menu,setMenu]=useState<{x:number;y:number}|null>(null)
  const remove=()=>{if(selected.current===null)return;const index=selected.current;setMarks(ms=>ms.filter((_,i)=>i!==index));selected.current=null;setMenu(null);onDirty()}
  const copy=()=>{const mark=marks[selected.current??-1];if(mark)clipboard.current={...mark};setMenu(null)}
- const paste=()=>{if(!clipboard.current)return;const mark=clipboard.current;setMarks(ms=>[...ms,{...mark,id:`ink-${ms.length+1}-${Date.now()}`,copiedFrom:mark.id??mark.points,dx:mark.dx+20,dy:mark.dy+20}]);selected.current=marks.length;setMenu(null);onDirty()}
+ const paste=()=>{
+  const mark=clipboard.current
+  if(!mark)return
+  const pastedAt={dx:mark.dx+PASTE_OFFSET,dy:mark.dy+PASTE_OFFSET}
+  setMarks(ms=>[...ms,{...mark,id:`ink-${ms.length+1}-${Date.now()}`,copiedFrom:mark.id??mark.points,...pastedAt,pastedAt}])
+  selected.current=marks.length
+  setMenu(null)
+  onDirty()
+ }
 
  const point=(e:PointerEvent)=>{const r=svg.current!.getBoundingClientRect();return {x:(e.clientX-r.left)*viewWidth/(r.width||viewWidth),y:(e.clientY-r.top)*viewHeight/(r.height||viewHeight)}}
  const blocked=(e:PointerEvent)=>[...svg.current!.parentElement!.querySelectorAll('input,textarea,[data-yellow-field]')].some(field=>{const r=field.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom})

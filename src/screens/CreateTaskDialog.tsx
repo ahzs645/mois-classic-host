@@ -138,6 +138,7 @@ export function CreateTaskDialog({ args, close, open }: AreaWindowProps) {
   const [detail, setDetail] = useState(argStr(args.detail))
   const [chart, setChart] = useState(argStr(args.chart))
 
+  useScreenReport({taskEditorOpen:true})
   useScreenReport(isCurrentImmDocumentaryTask(chart)?{currentImmTaskDueGiven:!!currentImmDocumentaryTaskMetadata(chart,args)&&due===CURRENT_IMM_JOIN_GIVEN.documentationDate,currentImmTaskDefaultsRetained:!!currentImmDocumentaryTaskMetadata(chart,args)&&priority==='M'&&group===''}:{})
   const create = () => {
     if(raiseTask(args, { user, team, priority, due, task, chart, detail, group })===false)return

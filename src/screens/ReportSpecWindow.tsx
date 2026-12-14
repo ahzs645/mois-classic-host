@@ -375,6 +375,7 @@ export function ReportSpecParams({ spec: capturedSpec, args, close, open }: Area
       for (let i = 1; i <= f.count; i++) if (str(`${f.id}${i}`)) filled.push(`${f.id}${i}`)
     }
   })
+  useScreenReport(sid === 'visit-mode-code-status' ? { visitReportType: str('reportType') } : {})
   if (sid === 'visit-mode-code-status' && str('reportType') === 'Advanced') excel = true
   const output = navigator ? 'chart-navigator' : excel ? 'excel' : 'print'
   phaseIIReportVariants.use()

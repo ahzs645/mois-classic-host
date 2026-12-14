@@ -15,6 +15,9 @@ import {isHarbourClinical,harbourClinical,harbourClinicalRoomValue,harbourClinic
 import {isHarbourScheduling,harbourScheduling} from '../data/cih-harbour-scheduling-source'
 import {recordLeadershipGroupScheduleSelection} from '../data/cih-leadership-group-source'
 import {isMaternity257,maternity257,maternity257Directory,maternity257Draft,commitMaternity257} from '../data/cih-maternity257-source'
+import { DaybookColumn } from './scheduler/DaybookColumn'
+import { daySheetJobs, ALL_SHEETS } from '../data/daySheet'
+import { deletionOutcomes } from '../data/encounterDeletion'
 import {useEncounterSession} from '../host/encounterArea'
 import {isTeladoc256,teladoc256,teladoc256Draft,commitTeladoc256} from '../data/cih-teladoc256-source'
 import {TELADOC256_PROVIDER,TELADOC256_ORG} from '../data/cih-teladoc256-contract'
@@ -345,13 +348,6 @@ const LONG = new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'long', 
 const SHORT = new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })
 const pbDate = (f: Intl.DateTimeFormat, d: Date) => f.format(d).replace(', ', ' ')
 
-/** the jump boxes sit over First Name and Last Name: gutter + HR…Chart's
-    "…" — 238 px in from the pane, 72 px and 92 px wide, in both DEV day
-    books (`scheduler-provider-daybook-left.png`, `-resource-daybook-left.png`) */
-const NAME_LEFT = 3 + 13 + identityColumns
-  .slice(0, identityColumns.findIndex((c) => c.key === 'first'))
-  .reduce((a, c) => a + Number(c.width), 0)
-
 export function SchedulerView({
   mode = 'provider', offset = 0, onMove,onDate, provider = DESKTOP_PROVIDER_DEFAULT, onProvider,
   apptRow = 0, onApptRow, onApptStatus, chart, onOpenEncounter, onOpenNode,
@@ -393,6 +389,8 @@ export function SchedulerView({
   useScreenReport(['900171','900191'].includes(chart??'')?cihCovidAppointmentOutcomes(sched,chart):{})
   const teladocEncounterArea=useEncounterSession();teladoc256.use();maternity257.use();wellnessRoomDrafts.use()
   useScreenReport(wellnessSchedulingOutcomes(chart??''))
+  // Keep the controlled Room cell in sync while the learner types, before Save.
+  harbourClinical.use()
   nhvsuc132.use();cihFallsRoomDrafts.use()
   bpmhComplementRoomDrafts.use()
   useScreenReport(bpmhComplementOutcomes(chart??''))
@@ -414,7 +412,8 @@ export function SchedulerView({
   /* the column the editor has picked up (art. 303837: "The column will
      highlight black") */
   const [picked, setPicked] = useState<string | null>(null)
-  const [dragging, setDragging] = useState<string | null>(null)
+  const dragging = useRef<string | null>(null)
+  const [sizing, setSizing] = useState<{ column: string; width: number } | null>(null)
   const order = sched.columns
   const gridRef = useRef<HTMLDivElement>(null)
   const isResource = mode === 'resource'
@@ -515,7 +514,13 @@ export function SchedulerView({
     const target = e.target as HTMLElement
     e.preventDefault()
     const at = { x: e.clientX, y: e.clientY }
-    if (target.closest('thead')) { openWindow('daybook-header-menu', at); return }
+    if (target.closest('thead')) {
+      const heading = target.closest('th')?.querySelector('[data-tutorial-id^="host.mois.field.daybook-heading-"]')
+      const field = heading?.getAttribute('data-tutorial-id')?.split('.').pop()
+      if (field && e.nativeEvent.isTrusted) host?.report('rightClickField', { field })
+      openWindow('daybook-header-menu', at)
+      return
+    }
     const tr = target.closest('tbody tr')
     if (!tr) return
     const n = [...(tr.parentElement?.children ?? [])].indexOf(tr)
@@ -530,31 +535,36 @@ export function SchedulerView({
     ? [...baseCols].sort((x, y) => (order.indexOf(x.key) + 1 || 999) - (order.indexOf(y.key) + 1 || 999))
     : baseCols
   const editable = sched.editor && !isResource
-  const headed = ordered.map((c) => (!editable || !c.header ? c : {
-    ...c,
-    header: (
-      <span
-        draggable
-        onClick={() => setPicked(c.key)}
-        onDragStart={() => { setPicked(c.key); setDragging(c.key) }}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={() => {
-          if (!dragging || dragging === c.key) return
-          const keys = ordered.map((x) => x.key).filter((k) => k !== dragging)
-          keys.splice(keys.indexOf(c.key), 0, dragging)
-          schedulerStore.setColumns(keys)
-          setDragging(null)
-        }}
-        style={{
-          display: 'block', margin: '0 -3px', padding: '0 3px', cursor: 'col-resize',
-          ...(picked === c.key ? { background: '#000', color: '#fff' } : {}),
-        }}
-      >
-        {c.header}
-      </span>
-    ),
-  }))
-  useEffect(() => { if (!sched.editor) setPicked(null) }, [sched.editor])
+  const move = (column: string, before: string) => {
+    const keys = ordered.map(c => c.key)
+    if (!editable || column === before || !keys.includes(column) || !keys.includes(before)) return
+    keys.splice(keys.indexOf(column), 1)
+    keys.splice(keys.indexOf(before), 0, column)
+    schedulerStore.setColumns(keys)
+    host?.report('daybookColumn', { column, change: 'move', before })
+  }
+  const headed = ordered.map((c, i) => {
+    if (!c.header) return c
+    const width = sizing?.column === c.key ? sizing.width : sched.widths[c.key] ?? Number(c.width)
+    return { ...c, width, header: (
+      <DaybookColumn column={c.key} label={c.header} width={width} editable={editable}
+        dragging={dragging} preview={width => setSizing(width === null ? null : { column: c.key, width })}
+        active={picked === c.key} select={() => setPicked(c.key)} move={move} previous={ordered[i - 1]?.key} />
+    ) }
+  })
+  const jobs = daySheetJobs.use()
+  const reasonWidth = sched.widths.reason
+  const lastFirst = headed.findIndex(c => c.key === 'last') + 1 === headed.findIndex(c => c.key === 'first')
+  const saved = sched.savedLayout
+  useScreenReport(isResource ? {} : {
+    daybookReasonWider: Number(reasonWidth) >= 162,
+    daybookLastFirst: lastFirst,
+    daybookLayoutRetained: !!saved && sched.layout === 'saved' && saved.widths.reason === reasonWidth &&
+      lastFirst && saved.columns?.indexOf('last') === headed.findIndex(c => c.key === 'last'),
+    daySheetJobs: jobs.length,
+    daySheetAllPrinted: jobs.some(job => job.menu === ALL_SHEETS && job.date === '2026.08.11'),
+  })
+  useEffect(() => { if (!sched.editor) { setPicked(null); setSizing(null); dragging.current = null } }, [sched.editor])
 
   /* TK / MG: what this session raised for the row's patient, over the
      training count; a double-click opens that patient's list (3268648) */
@@ -588,6 +598,14 @@ export function SchedulerView({
       openWindow('daybook-visit-reason')
     },row=>{const hit=shown.find(entry=>entry.row.key===row.key);if(hit)onApptRow?.(hit.i);schedulerStore.setCurrent(provider,offset,row.key);host?.report('lookup',{field:'mhk-slot-chart-'+row.hr+row.mn});openWindow('cih-mhk-published-chart')}))
   const form = schedulerExtras.daybookForm(provider, offset)
+  useScreenReport({
+    ...deletionOutcomes(teladocEncounterArea.session, sched),
+    hideCancelledAppointments: hide.cancelled,
+    hideNoShowAppointments: hide.noshow,
+    daybookSearchReady: jump.last.trim().toUpperCase() === 'RAO',
+    daybookPracticeAlias: form.alias === 'BEARDWOOD, WALTER',
+    daybookAliasEmpty: !form.alias,
+  })
   useScreenReport({clericalMonthDaybookDate:isClericalMonth(chart??'')?daybookStamp(offset):'',clericalMonthDaybookProvider:isClericalMonth(chart??'')?provider:'',cihOrderWorkflowSchedulerAppointmentVisible:!!current&&current.chart==='900129'&&current.reason==='INITIAL ASSESSMENT — FICTIONAL SUPPLIED BOOKING'&&provider==='BEARDWOOD, WALTER'&&sched.added.some(entry=>entry.key===current.key&&entry.kind==='booked'&&entry.offset===offset),...cihFallsAppointmentOutcomes('900126'), daybookAliasPresent: Boolean(form.alias), resource: isResource ? pbSlug(resource) : null, resourceAppointments: isResource ? all.length : 0, savedSeries: extras.series.length, groupSeries: extras.series.filter((series) => series.kind === 'group').length, seriesLast: extras.last, activeSeriesAppointments: extras.series.flatMap(series => series.keys).filter(key => !sched.removed.includes(key)).length, seriesProvider: extras.series[0] ? pbSlug(extras.series[0].provider) : '', seriesTime: extras.series[0] ? `${extras.series[0].hr}${extras.series[0].mn}` : '', cancelledSeriesAppointments: sched.added.filter(item => extras.seriesOf[item.key] && sched.statuses[item.key] === 'C').length })
   const setForm = (patch: Parameters<typeof schedulerExtras.setDaybookForm>[2]) => schedulerExtras.setDaybookForm(provider, offset, patch)
   const LOCATIONS = ['', ...new Set([...all.map((r) => r.loc), ...daybookProviders.map((p) => p.loc)].filter((location): location is string => typeof location === 'string' && location.length > 0))]
@@ -845,22 +863,20 @@ export function SchedulerView({
       <div className="pb-scrollrow sch-daybook-scroll" style={{ position: 'relative' }}>
         {!isResource && <PBButton size="sm" style={{ width: 55 }} onClick={() => scroll(-1)} command="scroll-left">&lt; Scroll &lt;</PBButton>}
         <span className="pb-scrollrow__spacer" />
-        <span style={{ position: 'absolute', left: NAME_LEFT, top: 2, display: 'flex', gap: 2 }}>
-          <PBInput
-            w={72}
-            value={jump.first}
-            onChange={(e) => setJump({ ...jump, first: e.target.value })}
-            onKeyDown={(e) => { if (e.key === 'Enter') jumpTo('first', e.currentTarget.value) }}
-            data-tutorial-id="host.mois.field.daybook-filter-first"
-          />
-          <PBInput
-            w={92}
-            value={jump.last}
-            onChange={(e) => setJump({ ...jump, last: e.target.value })}
-            onKeyDown={(e) => { if (e.key === 'Enter') jumpTo('last', e.currentTarget.value) }}
-            data-tutorial-id="host.mois.field.daybook-filter-last"
-          />
-        </span>
+        {/* Keep each jump field above its own column after the layout changes. */}
+        {(['first', 'last'] as const).map(key => {
+          const index = columns.findIndex(c => c.key === key)
+          const left = 3 + 13 + columns.slice(0, index).reduce((sum, c) => sum + Number(c.width), 0)
+          return <span key={key} style={{ position: 'absolute', left, top: 2 }}>
+            <PBInput
+              w={Number(columns[index]?.width) - (key === 'first' ? 2 : 0)}
+              value={jump[key]}
+              onChange={e => setJump({ ...jump, [key]: e.target.value })}
+              onKeyDown={e => { if (e.key === 'Enter') jumpTo(key, e.currentTarget.value) }}
+              data-tutorial-id={'host.mois.field.daybook-filter-' + key}
+            />
+          </span>
+        })}
         {!isResource && <PBButton size="sm" style={{ width: 55 }} onClick={() => scroll(1)} command="scroll-right">&gt; Scroll &gt;</PBButton>}
       </div>
 

@@ -74,7 +74,7 @@ import {
   RenewLtmWindow, UnvoidAskBox, VoidAskBox, VoidReasonWindow,
 } from './MedicationWindows'
 import {
-  DoseTree, DrugInteractionWindow, findInteractions, isPrintJob, PharmacokineticsAllergiesWindow, PleaseSignWindow,
+  DoseTree, DrugInteractionWindow, reviewInteractions, isPrintJob, PharmacokineticsAllergiesWindow, PleaseSignWindow,
   SelectMedsToPrintWindow, useFilePrint, type PrintJob,
 } from './PrescriptionPrintWindows'
 import { RECORD_OPTION_WINDOWS } from './RecordOptionWindows'
@@ -282,7 +282,7 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
       void requestPrescriptionPrint(items, signed, job.pharmacy ? job.pharmacyName : undefined)
     }
   })
-  const interactionsFor = (job: PrintJob) => findInteractions(rxRows.filter((m) => job.include.includes(m.id) && !m.voided), ltmRows, data?.allergy ?? [])
+  const interactionsFor = (job: PrintJob) => reviewInteractions(rxRows.filter((m) => job.include.includes(m.id) && !m.voided), ltmRows, data?.allergy ?? [])
   /* Print (F2) prints; the Sign and … buttons sign first */
   const printJob = (job: PrintJob, trustedClick: boolean) => {
     if (job.mode === 'print') { finishPrescription(job, false, trustedClick); win.close(); setRecord('printed') }
@@ -324,7 +324,15 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
   useScreenReport(cihInjectionSnapshot(patient.chart,medicationSession,sourceAttachmentLog.map(row=>row.file),current?.id))
   /* `row` is the current row's anchor slug, which host.mois.selectRow grades */
   const rowSlug = (m?: Med) => (!m ? '' : m === draft ? `${mode}-new` : isHarbourFax(patient.chart)&&m.id===HARBOUR_FAX_RX?'harbour-fax-rx':harbourRenewal?`harbour-refill-${m.id}`:rx263?`rx263-${m.id}`:changedTbRx?rx?`rx-tb2017-${m.id===TB2017_RX_CHANGE_OLD_RX?'expired':'updated'}`:`ltm-tb2017-prescription-${m.id===TB2017_RX_CHANGE_OLD_LTM?'original':'replacement'}`: isTb2017MedicationChange(patient.chart)&&mode==='ltm'?`ltm-tb2017-${m.id===TB2017_NON_TB_ID?'original':'replacement'}`:`${mode}-${pbSlug(m.med).slice(0, 32)}`)
-  useScreenReport({ draft: !!draft, record, rows: shown.length, row: rowSlug(current), cihRxFiltered: rx && !!filterTerm, cihRxFullRows: rows.length })
+  useScreenReport({ draft: !!draft, record, rows: shown.length, row: rowSlug(current), cihRxFiltered: rx && !!filterTerm, cihRxFullRows: rows.length,
+    cihDispensingNoteApplied: !!draft && draft.sourceLot === 'TRAINING-LOT-1'
+      && draft.sourceDispensedDate === '2026.09.18'
+      && !!draft.comment?.includes('Nurse Dispensing: TRAINING RN.')
+      && rows.some(row => row.id === draft.id && row.dose === draft.dose),
+    // Save / Close applies the wizard to the selected draft. Filing is a separate action.
+    cihDoseDraftApplied: !!draft?.ordinaryDoseState && draft.doses.length > 0
+      && draft.doses.every(dose => !!dose.trim()) && !!draft.dose.trim(),
+  })
   useEffect(() => {
     if (!rx) return;
     const keydown = (event: KeyboardEvent) => {
@@ -701,19 +709,20 @@ export function MedicationView({ mode }: { mode: 'rx' | 'ltm' }) {
       )}
       {win.is(MED_WINDOWS.selectToPrint) && (
         <SelectMedsToPrintWindow
+          reviewSelection={renewalSource || rx263 ? undefined : interactionsFor}
           include={Array.isArray(win.window?.args?.include) ? (win.window!.args!.include as string[]) : []}
           onClose={win.close}
           onPrint={(job, trustedClick) => {
             /* nothing ticked, nothing to print */
             if (!job.include.length) { win.close(); return }
-            if (renewalSource || rx263 || interactionsFor(job).length) win.open(MED_WINDOWS.interaction, { job })
+            if (renewalSource || rx263 || interactionsFor(job).found.length) win.open(MED_WINDOWS.interaction, { job })
             else printJob(job, trustedClick)
           }}
         />
       )}
       {win.is(MED_WINDOWS.interaction) && isPrintJob(win.window?.args?.job) && (
         renewalSource?<CihRenewal2016InteractionWindow onClose={()=>{cancelRenewal2016(patient.chart);win.close()}} onPrint={trustedClick=>printJob(win.window!.args!.job as PrintJob,trustedClick)}/>:<DrugInteractionWindow
-          unavailableReason={rx263?RX_LTM263_UNAVAILABLE:undefined} found={rx263?[]:interactionsFor(win.window!.args!.job as PrintJob)}
+          unavailableReason={rx263?RX_LTM263_UNAVAILABLE:undefined} {...(rx263 ? { found: [] } : interactionsFor(win.window!.args!.job as PrintJob))}
           onClose={win.close}
           onPrint={trustedClick => printJob(win.window!.args!.job as PrintJob, trustedClick)}
         />

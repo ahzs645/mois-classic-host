@@ -21,7 +21,10 @@ export function CppSourceEditor({med,initial,onSave,onPrint,onClose}:{med:Med;in
  const initialStep:CppSourceStep={date:c.start,amount:c.amount,frequency:c.frequency,days:c.forN}
  const steps=[...(c.steps?.length?c.steps:[initialStep])];while(steps.length<8)steps.push({date:'',amount:'',frequency:'Once Daily',days:''})
  const stepField=(index:number,key:keyof CppSourceStep,value:string)=>{const next=steps.map(r=>({...r}));next[index][key]=value;set('steps',next)}
- useScreenReport({cppPreview:preview,cihCppEditorEdition:'cih-2.31.23',cihCppLayout:c.indication,cihCppPrnLocked:safer,cihCppOatPrnDisabled:oat,cihCppPartialVisible:safer&&!!c.partialDispense,cihCppRouteRetained:c.route,cihCppMultistepRows:steps.filter(r=>r.amount&&r.days).length,cihCppValidationBlocked:!!error})
+ useScreenReport({
+  cihCppMultistepEnabled: !!c.multistep,
+  cihCppFixedFrequency: safer ? c.frequency : c.prn ? c.prnFreqUnit ?? '' : '',
+  cppPreview:preview,cihCppEditorEdition:'cih-2.31.23',cihCppLayout:c.indication,cihCppPrnLocked:safer,cihCppOatPrnDisabled:oat,cihCppPartialVisible:safer&&!!c.partialDispense,cihCppRouteRetained:c.route,cihCppMultistepRows:steps.filter(r=>r.amount&&r.days).length,cihCppValidationBlocked:!!error})
  return <MoisWebWindow id="cpp-prescribing" width={preview?1312:760} height={990} onClose={onClose}>
  <div style={{display:'flex',gap:16,padding:10,borderBottom:'1px solid #ccc'}}><PBButton bare command="cpp-save" style={{background:'#f7941d',color:'white',width:96,height:33}} onClick={()=>submit()}>▣ Save</PBButton><PBButton command="cpp-cancel" onClick={onClose}>× Cancel</PBButton><PBButton command="cpp-print" onClick={()=>submit(true)}>Print...</PBButton><PBButton command="cpp-show-preview" onClick={()=>setPreview(!preview)}>{preview?'Hide preview':'Show preview'}</PBButton></div>
  <div style={{display:'flex',flex:1,minHeight:0,fontFamily:'Segoe UI,Arial,sans-serif',fontSize:13}}><div style={{flex:1,minWidth:0,overflow:'auto',padding:'0 10px 15px'}}>

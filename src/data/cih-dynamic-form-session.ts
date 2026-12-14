@@ -11,8 +11,8 @@ export function useCihSourceDynamicForms(chart:string,formType:string):[CihHeari
 }
 export const useCihHearingForms=(chart:string)=>useCihSourceDynamicForms(chart,'hearing')
 export const cihDynamicFormChoices=new Map<string,string>([['1800','cih-hearing-form']])
-export const cihDynamicFormTypes=new Map<string,{title:string;window:string}>([['hearing',{title:'Hearing',window:'cih-hearing-form'}]])
-export function registerCihDynamicFormChoice(catalogWindowId:string,areaWindowId:string,formType:string,title:string){cihDynamicFormChoices.set(catalogWindowId,areaWindowId);cihDynamicFormTypes.set(formType,{title,window:areaWindowId})}
+export const cihDynamicFormTypes=new Map<string,{title:string;window:string;group?:string}>([['hearing',{title:'Hearing',window:'cih-hearing-form'}]])
+export function registerCihDynamicFormChoice(catalogWindowId:string,areaWindowId:string,formType:string,title:string,group?:string){cihDynamicFormChoices.set(catalogWindowId,areaWindowId);cihDynamicFormTypes.set(formType,{title,window:areaWindowId,...(group?{group}:{})})}
 
 /** Source editions absent from the newer captured catalog keep their own rows/IDs. */
 export const cihDynamicSourceChoices=new Map<string,{windowId:string;title:string;group:string;description:string}>()

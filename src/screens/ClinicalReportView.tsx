@@ -282,6 +282,16 @@ function ReportView({ screen: layout, node = '', initialRecordId, cihSession = f
   }, [cur, node, records.length])
   const sourceRecord = node==='prefs' ? records[cur] : own.active ? own.recordAt(cur) : measures.active ? measures.record : edits.records[cur]
   const recordId = sourceRecord?.id_chart_preference ?? ''
+  // Read the selected preference's actual attachment log. Only expose training
+  // paper matches, never names from other records or the file picker.
+  const [papers] = useSessionState<{ file?: string }[]>(
+    `attachment-log:${patient.chart}:preference:${recordId}`, [],
+  )
+  useScreenReport(node === 'prefs' && recordId ? {
+    preferenceRiskPaperLinked: papers.some(row => row.file === 'RISK-SUPPORT-TRAINING.pdf'),
+    preferenceRoiPaperLinked: papers.some(row => row.file === 'ROI-SUPPORT-TRAINING.pdf'),
+    preferenceForm6Linked: papers.some(row => row.file === 'MHA-FORM6-PROVIDED-TRAINING.pdf'),
+  } : {})
   const rawRecord = node === 'prefs' && sourceRecord ? { ...sourceRecord, ...drafts[recordId] } : sourceRecord
   const reactionEdits = useCihReactionRiskEdits(node, rawRecord)
   const record = projectCurrentAefiReturn(patient.chart,node,tab,projectSource770(patient.chart,node,tab,reactionEdits.record))

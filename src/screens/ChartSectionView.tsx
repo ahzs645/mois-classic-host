@@ -133,7 +133,7 @@ export function ChartSectionView({ screen, content, loadEncounterForms, encounte
   const rows: Record<string, string>[] = isDynamic ? [
     ...(screen.rows ?? []),
     ...createdDynamicForms.map((form) => ({ date: MOIS_TODAY, group: form.group ?? 'DYNAMIC FORM', title: form.name, attending: '', user: DESKTOP_USER, state: form.state ?? 'DRAFT' })),
-    ...hearingForms.map(form=>({date:MOIS_TODAY,group:'Public Health',title:cihDynamicFormTypes.get(form.formType)?.title??'Source Dynamic Form',attending:'',user:DESKTOP_USER,state:form.signed?'SIGNED':'DRAFT'})),
+    ...hearingForms.map(form=>({date:MOIS_TODAY,group:cihDynamicFormTypes.get(form.formType)?.group??'Public Health',title:cihDynamicFormTypes.get(form.formType)?.title??'Source Dynamic Form',attending:'',user:DESKTOP_USER,state:form.signed?'SIGNED':'DRAFT'})),
   ] : screen.rows ?? []
   /* Search For filters the grid (SearchForBand.tsx); the rows keep their
      own indexes, so the current record and the dynamic-form mapping below

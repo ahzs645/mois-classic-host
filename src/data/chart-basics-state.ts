@@ -20,6 +20,7 @@ import { createStore } from './sessionStore'
    the frame follows reads TECHNICAL SUPPORT. */
 const desktop = createStore({ provider: DESKTOP_PROVIDER_DEFAULT, saved: DESKTOP_PROVIDER_DEFAULT })
 export const useDesktopProvider = () => desktop.use()
+export const getDesktopProvider = () => desktop.get().provider
 export function setDesktopProvider(provider: string, asDefault = false) {
   desktop.set((prev) => ({ provider, saved: asDefault ? provider : prev.saved }))
 }

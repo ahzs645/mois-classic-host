@@ -113,6 +113,10 @@ export function MeasurementDetailDialog({ row, encounter, onOk, onClose }: {
   const cowsForm=openForm&&draft.code==='84710'
   const completeCows=patient.chart==='900174'&&draft.code==='84710'
   const validCows=(()=>{try{return providedCowsTotal(JSON.parse(draft.providedCowsRatings??'{}'))}catch{return null}})()
+  useScreenReport({
+    cihTrainingPressureInDetail: draft.code === '1950' && draft.value === '128/84',
+    cihTrainingRatingsInDetail: completeCows && validCows !== null && draft.value === String(validCows),
+  })
   const setBpForm = setOpenForm
   const [phq9, setPhq9] = useState<{ answers: Phq9Answers; modified: string } | null>(null)
   useScreenReport({cihMeasureDetailSigned:signed,cihMeasureCollectorPresent:!!draft.collectorNote?.trim()})

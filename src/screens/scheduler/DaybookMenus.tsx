@@ -8,6 +8,9 @@ import {
 } from '../../data/schedulerStore'
 import { UniversalSearchDialog } from '../CodeLookupDialogs'
 import { registerAreaWindow, type AreaWindowProps } from '../areaWindowRegistry'
+import { useEncounterSession } from '../../host/encounterArea'
+import { useScreenReport } from '../../host/screen-state'
+import { confirmPracticeDeletion, deletionBlocker, inDeletionPractice } from '../../data/encounterDeletion'
 import { currentSeriesId, DeleteRecurringAppointment } from './AppointmentSeriesWindows'
 
 /* ============================================================================
@@ -177,19 +180,33 @@ function HeaderMenu({ args, close }: AreaWindowProps) {
 
 function DeleteAppointment(props: AreaWindowProps) {
   /* an appointment in a series asks which to delete (art. 3266635 `e5a94a62…`) */
-  if (currentSeriesId()) return <DeleteRecurringAppointment {...props} />
+  if (!inDeletionPractice() && currentSeriesId()) return <DeleteRecurringAppointment {...props} />
   return <DeleteSingleAppointment {...props} />
 }
 
 function DeleteSingleAppointment({ close }: AreaWindowProps) {
+  const area = useEncounterSession()
   const row = currentRow()
+  const practice = inDeletionPractice()
+  const reason = practice ? deletionBlocker(area.session, row) : null
+  useScreenReport(practice ? { deletionBlocked: !!reason } : {})
+  if (reason) return (
+    <PBMessageBox title="Delete Appointment" icon="warn"
+      buttons={[{ label: 'OK', value: 'ok', command: 'delete-appointment-blocked-ok', default: true }]}
+      onClose={close}>
+      <DeleteText>{reason}</DeleteText>
+    </PBMessageBox>
+  )
   return (
     <PBMessageBox
       title="Delete Appointment"
       icon="question"
       buttons={[{ label: 'Yes', value: 'yes', command:'delete-appointment-yes', default: true }, { label: 'No', value: 'no', command:'delete-appointment-no' }]}
       onClose={(v) => {
-        if (v === 'yes' && row) schedulerStore.deleteAppointment(row.key)
+        if (v === 'yes' && row) {
+          if (practice) area.update(confirmPracticeDeletion)
+          else schedulerStore.deleteAppointment(row.key)
+        }
         close()
       }}
     >

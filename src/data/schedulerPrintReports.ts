@@ -1,3 +1,4 @@
+import { ALL_SHEETS, DESKTOP_SHEET, daySheetGroups } from './daySheet'
 import type {Patient} from './patients'
 import { daybookProviders } from './mois'
 import { printReports, type PrintReport } from './printReports'
@@ -41,14 +42,9 @@ const long = (stamp: string) => {
   return `${wd} ${mon} ${String(d).padStart(2, '0')}, ${y}`
 }
 
-function daySheet(providers: string[], stamp: string): string {
-  const offset = offsetOfStamp(stamp)
-  const s = schedulerStore.get()
+function daySheet(menu: string, stamp: string): string {
   const lines: string[] = []
-  for (const provider of providers) {
-    const rows = dayRows(s, provider, offset)
-    const bills = rows.filter((r) => s.billed[r.key])
-    if (providers.length > 1 && !bills.length) continue
+  for (const { provider, rows, bills } of daySheetGroups(menu, stamp)) {
     const seen = rows.filter((r) => ['A', 'I', 'S', 'D'].includes(r.as)).length
     lines.push(
       `%COLS:14,36,22,28%`,
@@ -117,7 +113,7 @@ function dailyAppointments(ctx:PrintContext){
    yet when it is evaluated (see the coordinator's note in FIX-BRIEF). */
 const reports = (): PrintReport[] => [
   {
-    menu: 'Day Sheet - Desktop Provider',
+    menu: DESKTOP_SHEET,
     title: 'Day Sheet',
     band: false,
     fields: [{ kind: 'text', label: 'Date:', key: 'date', value: OPENING_DAY, width: 100 }],
@@ -125,10 +121,10 @@ const reports = (): PrintReport[] => [
     captured: true,
     font: 'sans',
     size: { width: 360, height: 190 },
-    build: ({ params }) => daySheet([DESKTOP_PROVIDER], String(params.date || today())),
+    build: ({ params }) => daySheet(DESKTOP_SHEET, String(params.date || today())),
   },
   {
-    menu: 'Day Sheet - All Providers',
+    menu: ALL_SHEETS,
     title: 'Day Sheet',
     band: false,
     fields: [{ kind: 'text', label: 'Date:', key: 'date', value: OPENING_DAY, width: 100 }],
@@ -136,7 +132,7 @@ const reports = (): PrintReport[] => [
     captured: true,
     font: 'sans',
     size: { width: 360, height: 190 },
-    build: ({ params }) => daySheet(daybookProviders.map((p) => p.provider), String(params.date || today())),
+    build: ({ params }) => daySheet(ALL_SHEETS, String(params.date || today())),
   },
   {
     menu: 'Current Daybook as Slate',

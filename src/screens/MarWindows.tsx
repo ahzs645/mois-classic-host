@@ -334,6 +334,7 @@ export function MarRecordWindow({ event, order, action = '', kind, prefill, pick
   /* the record's encounter: the export's link, else (new) the active one */
   const [encounter, setEncounter] = useState<string>(r?.id_encounter ?? (isNew ? area.activeEncounter ?? '' : ''))
   const [encounterOpen, setEncounterOpen] = useState(false)
+  useScreenReport({ marEncounterPickerOpen: encounterOpen })
   const [opened] = useState(hhmm)
   /* a pick from the Drug Code Lookup lands in Medication */
   useEffect(() => { if (picked) {setMed(picked.name);if(isNew&&isPhaseI175B12(chart)&&picked.name===PHASEI175_B12){setUnit('SOLUTION');setRoute('SUBCUTANEOUS')}} }, [picked?.seq]) // eslint-disable-line react-hooks/exhaustive-deps
