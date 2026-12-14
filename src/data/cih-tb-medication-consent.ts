@@ -1,4 +1,4 @@
-import {carePlanRecords,type SessionPreference} from './carePlanRecords'
+import {carePlanRecords} from './carePlanRecords'
 import {cppSourceDate} from './cih-cpp-contract'
 export function capturedTbSubjectOnlyConsent(chart:string,type:string,subject:string,detail:string,start:string,end:string){return chart==='900173'&&type==='Consent'&&subject==='MEDICATION'&&!!detail.trim()&&!!cppSourceDate(start)&&(!end||!!cppSourceDate(end)&&end>=start)}
 export function tbMedicationConsentOutcome(chart:string):Record<string,boolean|number>{

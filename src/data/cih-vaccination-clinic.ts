@@ -1,7 +1,6 @@
 import {createStore} from './sessionStore'
 import {schedulerStore,offsetOfStamp,stampOf,type DayRow} from './schedulerStore'
 import {schedulerExtras} from './schedulerExtras'
-import type {Appointment} from './daybook'
 export const COVID_CLINIC_DATE='2026.09.24',COVID_CLINIC_OFFSET=offsetOfStamp(COVID_CLINIC_DATE)
 export const COVID_SNIPPETS:Record<string,string>={'`COVID1':'C19 - VACCINATION','`COVID36':'2ND DOSE - MOD C19 - VACCINATION','`COVID37':'2ND DOSE - PFI C19 - VACCINATION','`COVID2':'C19 - DECLINED VACCINATION','`COVID3':'C19 - NO INVENTORY','`COVID38':'CANCELLED CLINIC'}
 export const COVID_SINGLE_TEMPLATE='Clinic For:\nApt. slots: x mins each/ max # of patients to be scheduled per slot\nNo. of immunizers =\nClinic location/Service location:\nRoom location:\nCheck-in location:\nAdditional clinic information:'

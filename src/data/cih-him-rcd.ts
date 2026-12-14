@@ -1,5 +1,4 @@
 import {createStore} from './sessionStore'
-import type {Patient} from './patients'
 import type {EncounterSession} from '../host/encounterArea'
 import type {Med,MedSession} from '../screens/medication-model'
 import {saveLocalMeasureRecord,localMeasureRecord} from './cih-moved-measures'

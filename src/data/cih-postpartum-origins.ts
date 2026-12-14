@@ -1,6 +1,6 @@
 import {createStore} from './sessionStore'
 import {enablePostpartumDocumentation} from './cih-postpartum-documentation'
-import {seedNhvcGuide,nhvcGuideProfiles,nhvcGuideOutcomes,validNhvcGuideOrder,nhvcGuideSaveAudit,type NhvcGuideKind} from './cih-nhvc-guides'
+import {seedNhvcGuide,nhvcGuideProfiles,nhvcGuideOutcomes,validNhvcGuideOrder,nhvcGuideSaveAudit} from './cih-nhvc-guides'
 import {cihOrders} from './cih-order-records'
 import {workspaceStore} from './workspaceStore'
 import {CURRENT_USER} from './tasks'

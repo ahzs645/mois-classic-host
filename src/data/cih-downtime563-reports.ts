@@ -2,19 +2,11 @@ import type {PrintReport,PrintField} from './printReports'
 import type {PrintContext} from './printPages'
 import type {ReportSpec,RSContext,RSField} from './reportSpecs/types'
 import type {Med} from '../screens/medication-model'
-import {cihDailyAppointmentRows} from './cih-daily-appointments'
-import {schedulerStore,dayRows,offsetOfStamp} from './schedulerStore'
 import {cihRows} from '../screens/cih-demographics-session'
-import {cihOrders} from './cih-order-records'
 import {cihHealthIssueRecords} from './cih-health-issues'
 import {allergySession} from './allergySession'
-import {workspaceStore} from './workspaceStore'
-import {patientEdits} from './patient-edits'
 import {downtime563,isDowntime563,retainDowntime563Run,downtime563SpecRows,downtime563TaskRows,downtime563DailyRows,downtime563HistoryRows,downtime563ServiceIssues,type Dt563Report} from './cih-downtime563-source'
 import * as C from './cih-downtime563-contract'
-const date=(v:string)=>v.slice(0,10).replace(/[/-]/g,'.')
-const within=(v:string,from:string,to:string)=>!!v&&(!from||date(v)>=date(from))&&(!to||date(v)<=date(to))
-const people=()=>[C.DT563_PATIENT,C.DT563_PEER_PATIENT].map(p=>({...p,...patientEdits(p.chart)}))
 const title=(id:Dt563Report)=>({daily:'DAILY APPOINTMENTS',history:'PATIENT CLINICAL HISTORY','patient-connections':'PATIENT CONNECTIONS AS OF '+C.DT563_DATE,'unresulted-orders':'UNRESULTED ORDERS FOR THE DATE RANGE',tasks:'TASKS AS OF '+C.DT563_ASOF})[id]
 const dt563Columns={daily:[3,5,5,18,4,20,12,13,8,12],'patient-connections':[6,22,13,6,12,17,24],'unresulted-orders':[15,7,4,8,13,9,25,5,14],tasks:[9,7,12,43,19,5,5]}as const
 const cleanCell=(value:string)=>value.replace(/\|/g,'/').replace(/\r?\n/g,' ')

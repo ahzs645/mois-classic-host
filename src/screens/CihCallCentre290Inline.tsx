@@ -1,6 +1,5 @@
 import{CihAppointmentChangedWarning}from './CihAppointmentChangedWarning'
-import{PBInput,PBSelect,PBButton,PBRadio,usePBInstrumentation}from'../pb'
-import{ModalWindow}from'./dialogKit'
+import{PBInput,PBSelect,PBButton,usePBInstrumentation}from'../pb'
 import{AdvancedLookupDialog}from'./AdvancedLookupDialog'
 import{usePatientRoster}from'../data/patient-context'
 import{useEncounterSession}from'../host/encounterArea'

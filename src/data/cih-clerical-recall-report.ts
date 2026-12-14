@@ -1,4 +1,3 @@
-import type {Patient} from './patients'
 import {publishCihSavedRecalls,cihSavedRecallStore} from './cih-saved-recalls'
 import type {ReportSpec,RSContext} from './reportSpecs/types'
 import {CLERICAL_RECALL_PATIENTS} from './cih-source-roster-contract'

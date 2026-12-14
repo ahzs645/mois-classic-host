@@ -1,4 +1,4 @@
-import{BIRTH287_VALUES,TRAINING287_FIXTURE,PNR288_FIXTURE,TRAINING287_FORM,PNR288_FORM,BIRTH287_EDITION,PNR288_EDITION,TRAINING287_PATHS}from './cih-historical-training287-contract'
+import{BIRTH287_VALUES,TRAINING287_FORM,PNR288_FORM,BIRTH287_EDITION,PNR288_EDITION}from './cih-historical-training287-contract'
 import{createStore}from'./sessionStore'
 import type{CihHearingForm}from'./cih-dynamic-form-session'
 import type{Patient}from'./patients'

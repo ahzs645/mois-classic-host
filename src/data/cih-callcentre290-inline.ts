@@ -1,6 +1,6 @@
 import{createStore}from'./sessionStore'
-import{call290,isCall290,validCall290Appointment,confirmCall290Double,rememberCall290Lookup}from'./cih-callcentre290-source'
-import{CALL290_CHART,CALL290_LOCATION,CALL290_PROVIDER}from'./cih-callcentre290-contract'
+import{isCall290,validCall290Appointment,confirmCall290Double,rememberCall290Lookup}from'./cih-callcentre290-source'
+import{CALL290_CHART}from'./cih-callcentre290-contract'
 import{schedulerStore,offsetOfStamp,type DayRow}from'./schedulerStore'
 import{COVID_SNIPPETS}from'./cih-vaccination-clinic'
 import{saveCihEncounterMetadata}from'./cihEncounterMetadata'

@@ -2,7 +2,7 @@ import {patientSavedEdits} from './patient-edits'
 import {BILLING252_REVIEW_PATIENT} from './cih-billing252-review-contract'
 import {createStore} from './sessionStore'
 import type {SentClaim,UnsentClaim,ClaimForm} from './claims'
-import {BILLING252_REVIEW_FIXTURES,billing252ReviewRows,BILLING252_ROLE,type Billing252ReviewKind} from './cih-billing252-review-contract'
+import {BILLING252_REVIEW_FIXTURES,billing252ReviewRows,type Billing252ReviewKind} from './cih-billing252-review-contract'
 export const billing252Review=createStore<{kind:Billing252ReviewKind|null}>({kind:null})
 export function enableBilling252Review(fixture:string){const kind=BILLING252_REVIEW_FIXTURES[fixture as keyof typeof BILLING252_REVIEW_FIXTURES];if(kind)billing252Review.set({kind})}
 export const currentBilling252SentRows=()=>{const kind=billing252Review.get().kind;return kind?billing252ReviewRows(kind):[]}

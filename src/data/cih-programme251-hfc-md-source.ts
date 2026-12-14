@@ -1,4 +1,4 @@
-import {isProgramme251Hfc,programme251,programme251Snapshot} from './cih-programme251-source'
+import {isProgramme251Hfc,programme251} from './cih-programme251-source'
 import {censusInitialEncounterSession} from './cih-census-encounters'
 import {cihEncounterMetadata} from './cihEncounterMetadata'
 import {cihRows,cihGroupSaved} from '../screens/cih-demographics-session'

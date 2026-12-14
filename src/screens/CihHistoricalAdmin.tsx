@@ -1,6 +1,6 @@
 import {CihHistoricalWaitProcedures} from './CihHistoricalWaitProcedures'
 import {useState} from 'react'
-import {PBViewHeader,PBCommandRow,PBDataWindow,PBInput,PBTextArea,PBSelect,PBTabs,PBBand} from '../pb'
+import {PBViewHeader,PBCommandRow,PBDataWindow,PBInput,PBTextArea,PBSelect,PBTabs} from '../pb'
 import {usePatient,ChartHeaderIdentity} from '../data/patient-context'
 import {useScreenReport} from '../host/screen-state'
 import {historicalAdmin,historicalWaitOutcomes,historicalAlertOutcomes,saveHistoricalWait,saveHistoricalAlert,type HistoricalWait,type HistoricalAlert} from '../data/cih-historical-admin'

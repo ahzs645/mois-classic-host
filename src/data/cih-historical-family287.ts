@@ -1,4 +1,4 @@
-import{FAMILY287_FIXTURE,FAMILY287_CHILD,FAMILY287_MOTHER,FAMILY287_OLD,FAMILY287_CORRECT,FAMILY287_PATHS}from './cih-historical-family287-contract'
+import{FAMILY287_CHILD,FAMILY287_MOTHER,FAMILY287_OLD,FAMILY287_CORRECT}from './cih-historical-family287-contract'
 import{carePlanRecords}from'./carePlanRecords'
 import{createStore}from'./sessionStore'
 import{cihFamilyStore}from'./cih-family-history'

@@ -6,7 +6,7 @@ import {documentAttachmentBinding} from './cih-document-attachments'
 import {cihDocuments} from './cih-document-session'
 import {trainingTextPdf} from './cih-patient-prescription-report'
 import type {ChartAttachment} from './charts/types'
-import {SOURCE_MEASURES_CHART,SOURCE_MEASURES_DATE,SOURCE_MEASURE_PANELS,SOURCE_POCT_WORKSHEET,sourceMeasurePanelId,sourceSlotValid,type SourceMeasurePanel} from './cih-measures-70457124-contract'
+import {SOURCE_MEASURES_CHART,SOURCE_MEASURE_PANELS,SOURCE_POCT_WORKSHEET,sourceMeasurePanelId,sourceSlotValid,type SourceMeasurePanel} from './cih-measures-70457124-contract'
 export const measures70457124=createStore(()=>({chart:'',commits:0,lastPanel:'',trendOpen:false}))
 export const isMeasures70457124=(chart:string)=>chart===SOURCE_MEASURES_CHART&&measures70457124.get().chart===chart
 const worksheet=trainingTextPdf('FICTIONAL SUPPLIED POCT WORKSHEET\nAdministrative training attachment only.\nQualified fictional clinician supplies that Troponin T point-of-care testing was completed.\nNo numeric acute result, units, diagnosis or clinical recommendation is supplied.\nDate: 2026.09.18. Retain this actual PDF on the corresponding Measure.\nSource70457124v44: local workflow replica, not an accredited clinical report.')

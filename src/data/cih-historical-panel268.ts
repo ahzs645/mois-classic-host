@@ -1,5 +1,4 @@
 import type {MoisRecord} from './charts'
-import type {Patient} from './patients'
 import {createStore} from './sessionStore'
 import {CURRENT_USER} from './tasks'
 import {cihReportMove,emptyReportFolder,reportScope} from './cih-report-move'

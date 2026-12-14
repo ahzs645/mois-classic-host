@@ -17,7 +17,7 @@ import {REC563_FIXTURE,REC563_PEER_FIXTURE,REC563_PATHS} from '../data/cih-downt
 import {DT563_FIXTURE,DT563_PATHS} from '../data/cih-downtime563-contract'
 import{DENTAL280_FIXTURE,DENTAL280_PATHS}from'../data/cih-dental280-reaction-contract'
 import {SLIDE182_FIXTURE,SLIDE182_PATHS} from '../data/cih-scheduler-slide182-contract'
-import {SOURCE770_FIXTURE,SOURCE770_FIXTURES,SOURCE770_PATHS} from '../data/cih-source770-contract'
+import {SOURCE770_FIXTURES,SOURCE770_PATHS} from '../data/cih-source770-contract'
 import{CALL292_FIXTURES,CALL292_PATHS}from '../data/cih-callcentre292-contract'
 import {SOURCE755_CASES,SOURCE755_PATHS} from '../data/cih-source755-contract'
 import {COVID810_CONFLICT_FIXTURE,COVID810_CONFLICT_PATHS} from '../data/cih-covid810-conflict-contract'

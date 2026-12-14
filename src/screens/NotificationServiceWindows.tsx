@@ -94,7 +94,7 @@ type Row = TaskRow & { __key: string }
 /* ---------------------------------------------------------------------------
    Task Reminder
    ------------------------------------------------------------------------ */
-export function TaskReminderWindow({ close, open, args }: AreaWindowProps) {
+export function TaskReminderWindow({ close, open }: AreaWindowProps) {
   const ws = useWorkspaceStore()
   const historicalReturn=aefiReturnEnabled()
   useScreenReport(aefiReturnOutcomes())
