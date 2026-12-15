@@ -113,8 +113,8 @@ export const LFP_TIME_CODES: { code: string; description: string; location: stri
   { code: '98219', description: 'LOCUM TRAVEL TIME', location: '' },
 ]
 
-/** The LFP "Time Patient" Teleplan requires on every time claim from
-    2026.02.23 (3166420, table "LFP 'Time Patient' for BC Teleplan"). The
+/** The LFP "Time Patient" Teleplan introduced on 2026.02.23 and required from
+    2026.05.01 (3166420, table "LFP 'Time Patient' for BC Teleplan"). The
     chart number is INFERRED — the article names the pseudo patient but not
     its chart. */
 export const LFP_TIME_PATIENT = { chart: '99990', last: 'TIME', first: 'LFP', dob: '2005.01.01', phn: '9646191917' }
@@ -154,16 +154,15 @@ export const PAYMENT_MODES: { code: LfpProvider['mode']; label: string }[] = [
   { code: 'MSP', label: 'Fee For Service (MSP)' },
 ]
 
-/* The registration claim codes are INFERRED: 3166420 says a claim is made
-   for each item ticked in Update LFP Enrollment / Service Registration and
-   prints no code. The descriptions are the dialog's own item captions. */
+/* BC LFP schedule (1 September 2026), enrolment and setting registrations.
+   The registration dialog supplies the descriptions. */
 export const LFP_REG_CODES: Record<'family' | 'locum' | LfpService, { code: string; description: string }> = {
   family: { code: '98000', description: 'LFP ENROLMENT - FAMILY PHYSICIAN' },
-  locum: { code: '98001', description: 'LFP ENROLMENT - LOCUM PHYSICIAN' },
+  locum: { code: '98005', description: 'LFP ENROLMENT - LOCUM PHYSICIAN' },
   clinic: { code: '98002', description: 'LFP REGISTRATION - CLINIC BASED CARE' },
   ltc: { code: '98003', description: 'LFP REGISTRATION - LTC/PALLIATIVE CARE' },
   inpatient: { code: '98004', description: 'LFP REGISTRATION - INPATIENT SERVICE' },
-  pregnancy: { code: '98005', description: 'LFP REGISTRATION - PREGNANCY AND NEWBORN' },
+  pregnancy: { code: '98006', description: 'LFP REGISTRATION - PREGNANCY AND NEWBORN' },
 }
 
 export type TimeCode = 'direct' | 'indirect' | 'clinical'

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import {
-  appointmentsFor, billingPrograms, claimLines, entriesFor, hhmm, hours, isDuplicateClaim, LFP_TIME_PATIENT, LFP_TODAY,
+  appointmentsFor, billingPrograms, claimLines, entriesFor, hhmm, hours, isDuplicateClaim, lfpProviderOf, LFP_TODAY,
   lfpRegisteredProviders, longDate, minutesOf, minutesOfEntry, overlapsFfs, round15, shiftStamp, TIME_CODES,
   useBillingPrograms, type ClaimLine, type TimeCode, type TimeEntry,
 } from '../data/billingPrograms'
-import type { UnsentClaim } from '../data/claims'
+import { timeDraft } from '../data/lfpPractice'
 import { pad2 } from '../data/clock'
 import { schedulerStore, stampOf } from '../data/schedulerStore'
 import { useScreenReport } from '../host/screen-state'
@@ -506,10 +506,11 @@ export function TimeClaimsWindow({ args, close, open }: AreaWindowProps) {
   }
   const finish = (answers: string[]) => {
     const made = billingPrograms.createTimeClaims(provider, date, lines.map((l, i) => ({ ...l, sub: answers[i] ?? 'R' })))
-    sink(made.map((c): UnsentClaim => ({
-      chart: LFP_TIME_PATIENT.chart, last: LFP_TIME_PATIENT.last, first: LFP_TIME_PATIENT.first,
-      service: date, doctor: provider, fee: c.fee, dob: LFP_TIME_PATIENT.dob, insrBy: 'BC', insrNbr: LFP_TIME_PATIENT.phn,
-      billed: '0.00', compl: true, hold: false, sub: c.sub, location: 'L', origin: 'saved',
+    const profile = lfpProviderOf(s, provider)
+    sink(made.map(c => timeDraft({
+      doctor: provider, date, fee: c.fee, start: c.start, stop: c.stop, units: c.units,
+      sub: c.sub, facility: profile?.facility ?? '', payee: profile?.payee ?? '',
+      location: s.lfpSetup.locations[c.fee] || profile?.location || '',
     })))
     setSubs(answers)
     setAsking(null)
@@ -543,7 +544,7 @@ export function TimeClaimsWindow({ args, close, open }: AreaWindowProps) {
         </div>
         <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', margin: '0 10px', border: '1px solid #a0a0a0' }}>
           <div style={{ background: '#c9dcf6', flex: 'none', padding: '4px 8px 2px' }}>
-            <b>Time Claim Review</b>
+            <b>Time Claim Review</b> · Historical wizard. For current examples use LFP Practice Day in Provider Time Summary.
             <div style={{ display: 'grid', gridTemplateColumns: '60px 60px 80px 80px 1fr 110px 1fr', color: '#555', paddingTop: 2 }}>
               <span>Start</span><span>Stop</span><span>No.<br />Services</span><span>Time<br />Code</span><span>Patient</span><span>Duration of<br />FFS Appts</span><span>MSP Note</span>
             </div>
@@ -584,6 +585,10 @@ export function TimeClaimsWindow({ args, close, open }: AreaWindowProps) {
           <div className="pb-modal-layer" style={{ zIndex: 5 }}>
             <WorkspaceDialogFrame id="time-claim-wizard" title="Time Claim Wizard" width={452} height={590} controls={false} onClose={back} zIndex={5}>
               <div style={{ background: '#fff', flex: '1 1 auto', padding: '4px 14px', overflowY: 'auto' }}>
+                <div style={{ background: '#fff4ce', padding: 5 }}>
+                  Historical options. For current rules use LFP Practice Day. Keep minutes separate by code,
+                  use TIME, LFP for time and check D on later claims of the same time code.
+                </div>
                 {group('Optimize Time Segments', opt('optimize', 'Optimize Time Segments', <>
                   Unbilled time will be combined to create additional msp time claims.&nbsp; Unbilled time happens when a time entry is not a multiple of 15 minutes.
                   <div style={{ paddingTop: 6 }}>For example:</div>
