@@ -468,3 +468,23 @@ Waiting List Summary route. Captured choices can be partial site-specific lists;
 clipped or absent rows are not inferred. These remain local training interactions
 without a claim of live saves, code-set completeness or current-build parity.
 See the parent report for exact per-interface evidence gaps and deferred checks.
+
+### LFP Practice Day
+
+In **Billing → LFP Management → Provider Time Summary**, select **LFP Practice Day**.
+The host window ID is `lfp-practice-day`. This is an educational extension to the
+captured screens. It assumes an enrolled physician, one registered clinic, two
+different patients and non-overlapping work. The role switch changes the example
+without changing the clinic’s registration records. Try replacing the phone visit
+with an ICBC report or the clinical review with ordering supplies.
+
+**Save held drafts** adds a single practice batch per session. Use **Unsent Claims
+→ Prompt - Patient** and reopen the records dated 2026.09.15. Check TIME, LFP
+for time, the patient identity for each interaction and Referred by on locum
+time. The panel checks are independent. The exercise has no MSP or PAS connection.
+
+The [1 September 2026 BC LFP schedule](https://www2.gov.bc.ca/assets/gov/health/practitioner-pro/medical-services-plan/longitudinal-family-physician/lfp_payment_schedule-sept_1_2026.pdf)
+supplies registration codes, full units per code, interaction examples and panel
+rules (§§30–33, 45–47 and 54). Example totals precede limits and adjustments.
+The existing **New Entry** path reproduces historical wizard options, including
+rounding and patient choices. Use the separate practice window for the dated example.

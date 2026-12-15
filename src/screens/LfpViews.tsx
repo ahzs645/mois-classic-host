@@ -4,6 +4,7 @@ import {
   lfpRegisteredProviders, minutesOfEntry, PAYMENT_MODES, shiftStamp, useBillingPrograms,
   type LfpProvider, type LfpService, type LfpSetup, type LfpState,
 } from '../data/billingPrograms'
+import { LfpPracticeWindow } from './LfpPracticeWindow'
 import { useScreenReport } from '../host/screen-state'
 import { registerScreenWindows, useScreenWindow } from '../host/screen-windows'
 import {
@@ -474,8 +475,9 @@ export function LfpTimeSummaryView({ onClose }: { onClose?: () => void }) {
     <>
       <PBViewHeader title="LFP Provider Time Review" />
       <PBCommandRow commands={[
-      { label: 'Refresh', onClick: () => requireEnabled(() => setStamp((n) => n + 1)) },
-      { label: 'New Entry', onClick: () => requireEnabled(() => openWindow('time-entry', { provider: lfpRegisteredProviders(s)[0], date: LFP_TODAY, pick: true })) },
+        { label: 'Refresh', onClick: () => requireEnabled(() => setStamp((n) => n + 1)) },
+        { label: 'LFP Practice Day', width: 110, onClick: () => requireEnabled(() => openWindow('lfp-practice-day')) },
+        { label: 'New Entry', onClick: () => requireEnabled(() => openWindow('time-entry', { provider: lfpRegisteredProviders(s)[0], date: LFP_TODAY, pick: true })) },
         { label: 'Close Window', onClick: onClose },
       ]} />
       {disabledNotice && <PBMessageBox title="Feature Not Enabled" icon="warn"
@@ -532,6 +534,7 @@ export function LfpTimeSummaryView({ onClose }: { onClose?: () => void }) {
     exports, so the registration survives a bundler that drops side-effect
     imports. */
 export function registerLfpWindows() {
+  registerAreaWindow('lfp-practice-day', LfpPracticeWindow)
   registerAreaWindow('lfp-update-registration', UpdateLfpRegistrationWindow)
 }
 registerLfpWindows()
